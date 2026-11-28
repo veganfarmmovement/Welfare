@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.animation.ValueAnimator;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,6 +35,7 @@ public class MainActivity extends Activity {
     private FrameLayout appRoot;
     private View splashView;
     private ProgressBar pageProgress;
+    private ValueAnimator logoPulse;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -94,6 +97,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                if (logoPulse != null) logoPulse.cancel();
                 splashView.animate().alpha(0f).setDuration(220).withEndAction(() -> {
                     splashView.setVisibility(View.GONE);
                     splashView.setAlpha(1f);
@@ -155,9 +159,22 @@ public class MainActivity extends Activity {
         ImageView logo = new ImageView(this);
         logo.setImageResource(com.veganfarm.movement.R.drawable.ic_veganfarm);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setContentDescription("VEGANFARM logo");
         LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(126), dp(126));
         logoParams.bottomMargin = dp(18);
         content.addView(logo, logoParams);
+
+        logoPulse = ValueAnimator.ofFloat(0.96f, 1.045f);
+        logoPulse.setDuration(1050);
+        logoPulse.setRepeatMode(ValueAnimator.REVERSE);
+        logoPulse.setRepeatCount(ValueAnimator.INFINITE);
+        logoPulse.setInterpolator(new AccelerateDecelerateInterpolator());
+        logoPulse.addUpdateListener(animation -> {
+            float scale = (float) animation.getAnimatedValue();
+            logo.setScaleX(scale);
+            logo.setScaleY(scale);
+        });
+        logoPulse.start();
 
         TextView name = new TextView(this);
         name.setText("VEGANFARM");
