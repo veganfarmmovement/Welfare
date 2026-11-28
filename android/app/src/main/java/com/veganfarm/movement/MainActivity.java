@@ -40,15 +40,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Color.rgb(255, 253, 242));
+        getWindow().setStatusBarColor(Color.rgb(24, 59, 50));
         getWindow().setNavigationBarColor(Color.rgb(255, 253, 242));
         getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
             View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         );
 
         appRoot = new FrameLayout(this);
         appRoot.setBackgroundColor(Color.rgb(255, 253, 242));
+        // Keep WebView content clear of Android system bars on edge-to-edge devices.
+        appRoot.setOnApplyWindowInsetsListener((view, insets) -> {
+            view.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom());
+            return insets;
+        });
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.rgb(255, 253, 242));
