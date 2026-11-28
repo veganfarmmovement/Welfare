@@ -3,8 +3,12 @@ package com.veganfarm.movement;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -12,6 +16,11 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
@@ -21,19 +30,40 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
+    private FrameLayout appRoot;
+    private View splashView;
+    private ProgressBar pageProgress;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(android.graphics.Color.rgb(255, 253, 242));
-        getWindow().setNavigationBarColor(android.graphics.Color.rgb(255, 253, 242));
+        getWindow().setStatusBarColor(Color.rgb(255, 253, 242));
+        getWindow().setNavigationBarColor(Color.rgb(255, 253, 242));
         getWindow().getDecorView().setSystemUiVisibility(
-            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
-            android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
+            View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         );
 
+        appRoot = new FrameLayout(this);
+        appRoot.setBackgroundColor(Color.rgb(255, 253, 242));
+
         webView = new WebView(this);
-        setContentView(webView);
+        webView.setBackgroundColor(Color.rgb(255, 253, 242));
+        appRoot.addView(webView, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        pageProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        pageProgress.setMax(100);
+        pageProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(40, 107, 54)));
+        FrameLayout.LayoutParams progressParams = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(3), Gravity.TOP);
+        appRoot.addView(pageProgress, progressParams);
+        pageProgress.setVisibility(View.GONE);
+
+        splashView = createSplashView();
+        appRoot.addView(splashView, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(appRoot);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -45,6 +75,8 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false);
 
@@ -58,18 +90,36 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return handleNavigation(Uri.parse(url));
             }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                splashView.animate().alpha(0f).setDuration(220).withEndAction(() -> {
+                    splashView.setVisibility(View.GONE);
+                    splashView.setAlpha(1f);
+                }).start();
+                pageProgress.setVisibility(View.GONE);
+            }
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int progress) {
+                if (progress < 100 && splashView.getVisibility() == View.GONE) {
+                    pageProgress.setVisibility(View.VISIBLE);
+                    pageProgress.setProgress(progress);
+                } else if (progress >= 100) {
+                    pageProgress.setVisibility(View.GONE);
+                }
+            }
+
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                     FileChooserParams params) {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = callback;
-
-                Intent intent;
                 try {
-                    intent = params.createIntent();
+                    Intent intent = params.createIntent();
                     startActivityForResult(intent, FILE_CHOOSER_REQUEST);
                     return true;
                 } catch (ActivityNotFoundException ex) {
@@ -87,19 +137,69 @@ public class MainActivity extends Activity {
         });
 
         if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState);
+            if (webView.restoreState(savedInstanceState) == null) webView.loadUrl(HOME_URL);
         } else {
             webView.loadUrl(HOME_URL);
         }
+    }
+
+    private View createSplashView() {
+        FrameLayout background = new FrameLayout(this);
+        background.setBackgroundColor(Color.rgb(255, 253, 242));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER);
+        content.setPadding(dp(28), dp(24), dp(28), dp(24));
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(com.veganfarm.movement.R.drawable.ic_veganfarm);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(126), dp(126));
+        logoParams.bottomMargin = dp(18);
+        content.addView(logo, logoParams);
+
+        TextView name = new TextView(this);
+        name.setText("VEGANFARM");
+        name.setTextColor(Color.rgb(24, 43, 40));
+        name.setTextSize(25);
+        name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        name.setLetterSpacing(0.10f);
+        name.setGravity(Gravity.CENTER);
+        content.addView(name);
+
+        TextView tagline = new TextView(this);
+        tagline.setText("PEOPLE  •  ANIMALS  •  PLANET");
+        tagline.setTextColor(Color.rgb(91, 112, 91));
+        tagline.setTextSize(11);
+        tagline.setLetterSpacing(0.12f);
+        tagline.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams taglineParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        taglineParams.topMargin = dp(9);
+        content.addView(tagline, taglineParams);
+
+        ProgressBar spinner = new ProgressBar(this);
+        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.rgb(40, 107, 54)));
+        LinearLayout.LayoutParams spinnerParams = new LinearLayout.LayoutParams(dp(30), dp(30));
+        spinnerParams.topMargin = dp(34);
+        content.addView(spinner, spinnerParams);
+
+        FrameLayout.LayoutParams contentParams = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        background.addView(content, contentParams);
+        return background;
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
     private boolean handleNavigation(Uri uri) {
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
 
-        if ("https".equals(scheme) && INTERNAL_HOST.equals(host)) {
-            return false;
-        }
+        if ("https".equals(scheme) && INTERNAL_HOST.equals(host)) return false;
 
         if ("http".equals(scheme) || "https".equals(scheme) ||
             "tel".equals(scheme) || "mailto".equals(scheme) ||
@@ -113,8 +213,7 @@ public class MainActivity extends Activity {
         }
 
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-            startActivity(intent);
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (Exception ignored) {
             Toast.makeText(this, "This link cannot be opened on this device.", Toast.LENGTH_SHORT).show();
         }
@@ -133,11 +232,8 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
     }
 
     @Override
