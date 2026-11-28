@@ -5,5 +5,8 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowBackground">#FFFDF2</item>
+        <item name="android:navigationBarColor">#FFFDF2</item>
+        <item name="android:statusBarColor">#FFFDF2</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>
