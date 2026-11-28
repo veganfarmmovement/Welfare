@@ -1,4 +1,4 @@
-name: Build VEGANFARM Android APK
+name: Build and publish VEGANFARM Android APK
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -32,10 +32,26 @@ jobs:
         working-directory: android
         run: gradle --no-daemon assembleDebug
 
-      - name: Upload APK
+      - name: Upload APK build artifact
         uses: actions/upload-artifact@v4
         with:
           name: VEGANFARM-Android-debug-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish direct APK download to GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p downloads
+          cp android/app/build/outputs/apk/debug/app-debug.apk downloads/VEGANFARM-Android.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/VEGANFARM-Android.apk
+          if git diff --cached --quiet; then
+            echo "Published APK is already up to date."
+          else
+            git commit -m "Publish latest VEGANFARM Android APK"
+            git push origin HEAD:main
+          fi
