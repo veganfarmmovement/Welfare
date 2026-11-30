@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vf-build" content="2026-11-27-help-1">
+<meta name="vf-build" content="2026-11-30-performance-1">
 <meta name="description" content="VEGANFARM Movement is an independent, currently unregistered welfare movement working on animal welfare, vegan awareness and education. Donations are made to the named beneficiary shown on the Donate page.">
 <link rel="canonical" href="https://veganfarmmovement.github.io/Welfare/">
 <meta name="application-name" content="VEGANFARM Movement">
@@ -24,7 +24,7 @@
 }
 </script>
 <meta name="theme-color" content="#F8F7F2">
-<link rel="preload" as="image" href="https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&amp;fit=crop&amp;w=1440&amp;q=75">
+
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E">
 <title>VEGANFARM Movement – Animal Welfare, Vegan Awareness & Education</title>
 <meta property="og:title" content="VEGANFARM Movement | Compassion in Action">
@@ -32,6 +32,7 @@
 <meta name="robots" content="index,follow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap">
 
 
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -50,8 +51,8 @@
 
 
 
-<link rel="stylesheet" href="assets/veganfarm-frontend-v2.css?v=20261125-fonts-1">
-<link rel="stylesheet" href="assets/veganfarm-luxury-cinematic.css?v=20261125-founder-console-2">
+<link rel="stylesheet" href="assets/veganfarm-frontend-v2.css?v=20261130-performance-1">
+<link rel="stylesheet" href="assets/veganfarm-luxury-cinematic.css?v=20261130-performance-1">
 
 </head><body>
 
@@ -1068,7 +1069,7 @@ function refreshPublicAppeals(){return window.vfRefreshPublicData?window.vfRefre
 /* Public case data is loaded after auth/role resolution below. */
 /* Keep the public dashboard fresh while the page remains open. */
 if(window.vfPublicRefreshTimer)clearInterval(window.vfPublicRefreshTimer);
-window.vfPublicRefreshTimer=setInterval(function(){if(document.visibilityState!=='hidden')refreshPublicAppeals()},30000);
+window.vfPublicRefreshTimer=setInterval(function(){if(document.visibilityState!=='hidden')refreshPublicAppeals()},120000);
 window.vfAfterLogin=function(){if(window.vfRole!=='team')return Promise.resolve();
 return me().then(function(id){return sb.from('rescue_cases').select(TEAMCASECOLS).eq('submitted_by',id).order('created_at',{ascending:false})}).then(function(r){
 if(r.error)return console.error(r.error);APP.length=0;r.data.forEach(function(c){var a=mapCase(c);a.src='team';APP.push(a)});go(true)})};
@@ -2554,7 +2555,7 @@ currentUser().then(function(u){
 })();
 </script>
 
-<script src="impact-enhancements.js?v=20261125-impact-3" defer></script>
+<script src="impact-enhancements.js?v=20261130-performance-1" defer></script>
 
 <script>
 /* Public appeal presentation: active cases only; financial totals remain in the private ledger. */
@@ -2584,10 +2585,10 @@ currentUser().then(function(u){
 
 <script id="vf-back-to-top-feature">(function(){if(document.getElementById('vf-back-top'))return;var b=document.createElement('button');b.id='vf-back-top';b.type='button';b.setAttribute('aria-label','Back to top');b.textContent='↑';b.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});document.body.appendChild(b);window.addEventListener('scroll',function(){b.classList.toggle('is-visible',window.scrollY>500);},{passive:true});})();</script>
 
-<script src="assets/veganfarm-private-case-photos.js?v=20261124-1"></script>
+<script src="assets/veganfarm-private-case-photos.js?v=20261130-performance-1"></script>
 
-<script src="assets/veganfarm-frontend-v2.js?v=20261125-impact-education-4"></script>
-<script src="assets/veganfarm-luxury-cinematic.js?v=20261125-reveal-2"></script>
-<script src="assets/veganfarm-public-applications.js?v=20261128-adoption-dashboard-4"></script>
-<script src="assets/veganfarm-founder-admin.js?v=20261127-adoption-live-1" defer></script>
-<script src="assets/veganfarm-help-assistant.js?v=20261128-ai-1" defer></script>\n</body></html>
+<script src="assets/veganfarm-frontend-v2.js?v=20261130-performance-1"></script>
+<script src="assets/veganfarm-luxury-cinematic.js?v=20261130-performance-1"></script>
+<script src="assets/veganfarm-public-applications.js?v=20261130-performance-1"></script>
+<script src="assets/veganfarm-founder-admin.js?v=20261130-performance-1" defer></script>
+<script src="assets/veganfarm-help-assistant.js?v=20261130-performance-1" defer></script>\n</body></html>
