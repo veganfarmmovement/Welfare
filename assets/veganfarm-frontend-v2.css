@@ -613,7 +613,7 @@ html,body,#app{background:var(--vf2-ivory);color:var(--vf2-ink)}
    VEGANFARM / VISUAL IDENTITY RESET — NOVEMBER 2026
    Editorial, image-led, clean typography. No decorative text panels.
    ───────────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
+/* Fonts are loaded once from index.html to avoid a second blocking Google Fonts request. */
 :root{
  --vf2-ivory:#fbfaf6;--vf2-ink:#202b25;--vf2-forest:#315b43;--vf2-leaf:#6c8d52;
  --vf2-gold:#c2a36b;--vf2-stone:#fbfaf6;--vf2-muted:#68736b;--vf2-line:#dedfd6;
