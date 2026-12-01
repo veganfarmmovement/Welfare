@@ -5,7 +5,7 @@
 if(typeof P==='undefined'||!document.getElementById('app'))return;
 var app=document.getElementById('app');
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var photo=function(id,w){return 'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w='+w+'&q=88'};
+var photo=function(id,w){return 'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w='+w+'&q=75'};
 var cityPoints=[
  {key:'delhi',names:['delhi','new delhi'],x:53,y:28},{key:'mumbai',names:['mumbai','virar','palghar','thane'],x:37,y:55},
  {key:'pune',names:['pune'],x:42,y:59},{key:'ahmedabad',names:['ahmedabad'],x:32,y:43},
@@ -54,9 +54,9 @@ function homepage(){
  ];
  var focus=cards.map(function(c){return '<a class="vf-lx-focus-card vf-lx-reveal" href="'+c.href+'"><img src="'+photo(c.img,1000)+'" alt="'+esc(c.title)+' — illustrative photograph" loading="lazy" decoding="async"><div class="vf-lx-focus-content"><small>'+c.n+' / '+c.title.toUpperCase()+'</small><h3>'+c.title+'</h3><p>'+c.copy+'</p><b>'+c.link+' ↗</b></div></a>'}).join('');
  var campaigns='';try{campaigns=typeof CAMP==='function'?CAMP(3):'<p>No active public appeals at the moment.</p>'}catch(e){campaigns='<p>Current appeals could not be loaded. Please try again later.</p>'}
- var hero640=photo('photo-1552053831-71594a27632d',640).replace('q=88','q=72');
- var hero960=photo('photo-1552053831-71594a27632d',960).replace('q=88','q=72');
- var hero1440=photo('photo-1552053831-71594a27632d',1440).replace('q=88','q=72');
+ var hero640=photo('photo-1552053831-71594a27632d',640).replace('q=75','q=72');
+ var hero960=photo('photo-1552053831-71594a27632d',960).replace('q=75','q=72');
+ var hero1440=photo('photo-1552053831-71594a27632d',1440).replace('q=75','q=72');
  return '<div class="vf-lx-home">'+
  '<section class="vf-lx-hero vf2-home-hero"><img class="vf-lx-hero-media" src="'+hero1440+'" srcset="'+hero640+' 640w, '+hero960+' 960w, '+hero1440+' 1440w" sizes="100vw" width="1600" height="1067" loading="eager" decoding="async" fetchpriority="high" alt="Dog outdoors in natural light — illustrative animal-welfare photograph"><div class="vf-lx-hero-frame"></div><div class="vf-lx-hero-inner"><div class="vf-lx-hero-copy"><span class="vf-lx-kicker">INDEPENDENT WELFARE MOVEMENT · INDIA</span><h1>A kinder world is built <em>one action at a time.</em></h1><p>VEGANFARM Movement brings people together to support animal welfare, expand access to education and encourage a more compassionate way of living.</p><div class="vf-lx-actions"><a class="vf-lx-btn vf-lx-btn-primary" href="#cases">Support a rescue <span>↗</span></a><a class="vf-lx-btn vf-lx-btn-ghost" href="#about">Discover the movement <span>↗</span></a></div></div><div class="vf-lx-hero-index"><b>01</b> / CARE · LEARNING · COMPASSION</div></div></section>'+
  '<div class="vf-lx-trustline"><div><span>01</span>Independent movement</div><div><span>02</span>Animal welfare</div><div><span>03</span>Education support</div><div><span>04</span>Transparent reporting</div></div>'+
