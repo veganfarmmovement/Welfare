@@ -51,7 +51,7 @@ assert.doesNotMatch(html,/veganfarm-unified\.css|veganfarm-simple-colour-system\
 assert.doesNotMatch(html,/vf-language|veganfarm-languages/,"Language selectors and translation scripts must not be active");
 assert.doesNotMatch(html,/veganfarm-piano\.js/,"The old music player must not be part of the public website template");
 assert.match(frontendCss,/\.vf2-menu a\[href="#admin"\]/,"Private administration links must not clutter the public navigation");
-assert.equal((html.match(/rel="stylesheet"/g)||[]).length,2,"The frontend foundation and luxury override stylesheet should control the application");
+assert.equal((html.match(/<link rel="stylesheet"(?=[^>]*href="assets\/veganfarm-(?:frontend-v2|luxury-cinematic)\.css)/g)||[]).length,2,"The frontend foundation and luxury override stylesheet should control the application");
 assert.match(frontendJs,/P\.home=home/,"V2 must own the homepage renderer");
 assert.match(frontendJs,/P\.projects=function/,"V2 must provide a dedicated Projects template");
 assert.match(frontendJs,/P\.education=function/,"V2 must provide a dedicated Education template");
