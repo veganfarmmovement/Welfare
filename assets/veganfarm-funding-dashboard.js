@@ -80,7 +80,7 @@
         var isGrant=a.appeal_kind==='Fund Grant';
         var selected=String(a.reference||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
         return '<article class="vf-funding-card">'+(a.photo_url?'<div class="vf-funding-card-image"><img src="'+esc(a.photo_url)+'" alt="'+esc(a.title)+'" loading="lazy" decoding="async"></div>':'')+
-          '<div class="vf-funding-card-body"><div class="vf-funding-meta">'+esc(a.type||'Approved appeal')+' · '+esc(a.reference||'')+'</div><h3>'+esc(a.title||'Approved appeal')+'</h3><p>'+esc(a.description||'This appeal has been reviewed and approved by VEGANFARM.')+'</p>'+
+          '<div class="vf-funding-card-body"><div class="vf-funding-meta">'+esc(a.appeal_kind||a.type||'Approved appeal')+(a.appeal_kind?' · '+esc(a.type||''):'')+' · '+esc(a.reference||'')+'</div><h3>'+esc(a.title||'Approved appeal')+'</h3><p>'+esc(a.description||'This appeal has been reviewed and approved by VEGANFARM.')+'</p>'+
           (a.location?'<div class="vf-funding-row"><span>Location</span><strong>'+esc(a.location)+'</strong></div>':'')+
           '<div class="vf-funding-row"><span>Target / requested</span><strong>'+(target?money(target):'Not specified')+'</strong></div><div class="vf-funding-row"><span>80% credited to appeal</span><strong>'+money(raised)+'</strong></div>'+
           '<div class="vf-funding-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'+
@@ -114,7 +114,7 @@
       if(window.vfFundingSelected){select.value=window.vfFundingSelected;}
     }
     if(window.vfApprovedGrantOptions){append();return;}
-    sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}}).then(function(r){if(r.data&&r.data.ok){window.vfApprovedGrantOptions=(r.data.appeals||[]).filter(function(a){return String(a.type||'').toLowerCase().indexOf('grant')>=0;}).map(function(a){return {reference:a.reference,label:a.type+' · '+a.location};});append();}}).catch(function(){});
+    sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}}).then(function(r){if(r.data&&r.data.ok){window.vfApprovedGrantOptions=(r.data.appeals||[]).filter(function(a){return a.appeal_kind==='Fund Grant';}).map(function(a){return {reference:a.reference,label:a.type+' · '+a.location};});append();}}).catch(function(){});
   }
   P.funding=function(){setTimeout(load,120);if(!bound){bound=true;document.addEventListener('click',function(e){var f=e.target.closest('[data-vf-funding-filter]');if(f){filter=f.getAttribute('data-vf-funding-filter');render();}if(e.target.closest('#vf-funding-refresh'))load();});document.addEventListener('change',function(e){if(e.target&&e.target.name==='cat')setTimeout(loadGrantOptions,80);});window.addEventListener('hashchange',function(){if(location.hash==='#funding'){setTimeout(load,100);if(timer)clearInterval(timer);timer=setInterval(load,30000);}else{if(timer){clearInterval(timer);timer=null;}if(location.hash==='#donate')setTimeout(loadGrantOptions,150);}});document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#funding')load();});}
     if(timer)clearInterval(timer);timer=setInterval(load,30000);return markup();};
