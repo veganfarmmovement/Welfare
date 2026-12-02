@@ -111,16 +111,18 @@ async function handle(req: Request) {
       if(caseResult.error||grantResult.error||donationResult.error) throw new Error("The approved funding dashboard could not be loaded.");
       const donations=donationResult.data||[];
       const cleanDonation=(d:Record<string,unknown>)=>{
-        const net=Number(d.amount)||0,operating=Number(d.operating_allocation)||0;
-        const gross=Number(d.gross_amount)||(net+operating);
-        return {donor:d.show_name===true?safe(d.donor_name,80)||"Supporter":"Anonymous",gross_amount:gross,operating_allocation:operating,appeal_amount:net,category:safe(d.category,80),target_label:safe(d.target_label,120),created_at:d.verified_at||d.created_at};
+        const hasSplit=d.gross_amount!==null && d.gross_amount!==undefined;
+        const net=hasSplit?(Number(d.amount)||0):0,operating=hasSplit?(Number(d.operating_allocation)||0):0;
+        const gross=hasSplit?(Number(d.gross_amount)||0):(Number(d.amount)||0);
+        return {donor:d.show_name===true?safe(d.donor_name,80)||"Supporter":"Anonymous",gross_amount:gross,operating_allocation:operating,appeal_amount:net,legacy_amount:hasSplit?0:gross,allocation_status:hasSplit?"80_20_applied":"legacy_allocation_not_recorded",category:safe(d.category,80),target_label:safe(d.target_label,120),created_at:d.verified_at||d.created_at};
       };
       const caseCards=[];
       for(const row of caseResult.data||[]) {
         const linked=donations.filter(d=>d.case_id===row.id||(!d.case_id&&!d.fund_grant_application_id&&safe(d.target_label,120)===safe(row.case_code,120)));
-        const raised=linked.reduce((n,d)=>n+(Number(d.amount)||0),0);
-        const gross=linked.reduce((n,d)=>n+(Number(d.gross_amount)||((Number(d.amount)||0)+(Number(d.operating_allocation)||0))),0);
-        const operating=linked.reduce((n,d)=>n+(Number(d.operating_allocation)||0),0);
+        const raised=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.amount)||0):0),0);
+        const gross=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.gross_amount)||0):0),0);
+        const operating=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.operating_allocation)||0):0),0);
+        const legacy=linked.reduce((n,d)=>n+(d.gross_amount===null||d.gross_amount===undefined?(Number(d.amount)||0):0),0);
         let photo=safe(row.photo_url,1000);
         if(!photo && row.photo_path) {
           const stored=safe(row.photo_path,600);
@@ -128,20 +130,23 @@ async function handle(req: Request) {
           else if(stored.startsWith("rescue-case-photos/")) photo=await signed("rescue-case-photos",stored.slice(19),3600)||"";
           else photo=await signed("case-photos",stored,3600)||await signed("rescue-case-photos",stored,3600)||"";
         }
-        caseCards.push({id:row.id,reference:row.case_code||"",title:row.animal_name||"Animal welfare appeal",type:row.kind||"Treatment",animal_type:row.animal_type||"Animal",location:row.location||"",description:safe(row.description,700),status:row.status||"Published",target_amount:Number(row.target_amount||row.fundraising_target)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,photo_url:photo,urgent:row.urgent===true,created_at:row.created_at,completed:/^(completed|recovered|closed)$/i.test(String(row.status||""))});
+        caseCards.push({id:row.id,reference:row.case_code||"",title:row.animal_name||"Animal welfare appeal",type:row.kind||"Treatment",animal_type:row.animal_type||"Animal",location:row.location||"",description:safe(row.description,700),status:row.status||"Published",target_amount:Number(row.target_amount||row.fundraising_target)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:photo,urgent:row.urgent===true,created_at:row.created_at,completed:/^(completed|recovered|closed)$/i.test(String(row.status||""))});
       }
       const grantCards=(grantResult.data||[]).map(row=>{
         const linked=donations.filter(d=>d.fund_grant_application_id===row.id||(!d.case_id&&safe(d.target_label,120)===safe(row.reference_code,120)));
-        const raised=linked.reduce((n,d)=>n+(Number(d.amount)||0),0);
-        const gross=linked.reduce((n,d)=>n+(Number(d.gross_amount)||((Number(d.amount)||0)+(Number(d.operating_allocation)||0))),0);
-        const operating=linked.reduce((n,d)=>n+(Number(d.operating_allocation)||0),0);
-        return {id:row.id,reference:row.reference_code||"",title:row.assistance_type||"Fund Grant appeal",type:"Fund Grant",location:[row.city,row.state].filter(Boolean).join(", "),description:"An assistance request reviewed and approved by VEGANFARM. Personal and supporting-document details remain private.",status:row.status,target_amount:Number(row.amount_requested)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,photo_url:"",urgent:false,created_at:row.created_at,completed:row.status==="assistance_provided"};
+        const raised=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.amount)||0):0),0);
+        const gross=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.gross_amount)||0):0),0);
+        const operating=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.operating_allocation)||0):0),0);
+        const legacy=linked.reduce((n,d)=>n+(d.gross_amount===null||d.gross_amount===undefined?(Number(d.amount)||0):0),0);
+        return {id:row.id,reference:row.reference_code||"",title:row.assistance_type||"Fund Grant appeal",type:row.assistance_type||"Other assistance",appeal_kind:"Fund Grant",location:[row.city,row.state].filter(Boolean).join(", "),description:"An assistance request reviewed and approved by VEGANFARM. Personal and supporting-document details remain private.",status:row.status,target_amount:Number(row.amount_requested)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:"",urgent:false,created_at:row.created_at,completed:row.status==="assistance_provided"};
       });
       const all=donations.map(cleanDonation);
-      const totalGross=donations.reduce((n,d)=>n+(Number(d.gross_amount)||((Number(d.amount)||0)+(Number(d.operating_allocation)||0))),0);
-      const totalProject=donations.reduce((n,d)=>n+(Number(d.amount)||0),0);
-      const totalOperating=donations.reduce((n,d)=>n+(Number(d.operating_allocation)||0),0);
-      return reply({ok:true,appeals:[...caseCards,...grantCards].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()),donations:all.slice(0,30),totals:{gross_amount:totalGross,appeal_amount:totalProject,operating_allocation:totalOperating,verified_donations:donations.length},generated_at:new Date().toISOString()});
+      const splitDonations=donations.filter(d=>d.gross_amount!==null&&d.gross_amount!==undefined);
+      const legacyAmount=donations.filter(d=>d.gross_amount===null||d.gross_amount===undefined).reduce((n,d)=>n+(Number(d.amount)||0),0);
+      const totalGross=splitDonations.reduce((n,d)=>n+(Number(d.gross_amount)||0),0);
+      const totalProject=splitDonations.reduce((n,d)=>n+(Number(d.amount)||0),0);
+      const totalOperating=splitDonations.reduce((n,d)=>n+(Number(d.operating_allocation)||0),0);
+      return reply({ok:true,appeals:[...caseCards,...grantCards].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()),donations:all.slice(0,30),totals:{gross_amount:totalGross,appeal_amount:totalProject,operating_allocation:totalOperating,legacy_verified_amount:legacyAmount,verified_donations:donations.length,split_donations:splitDonations.length},generated_at:new Date().toISOString()});
     }
 
     if(action==="list_adoptions") {
