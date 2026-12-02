@@ -131,7 +131,7 @@ async function handle(req: Request) {
           else if(stored.startsWith("rescue-case-photos/")) photo=await signed("rescue-case-photos",stored.slice(19),3600)||"";
           else photo=await signed("case-photos",stored,3600)||await signed("rescue-case-photos",stored,3600)||"";
         }
-        caseCards.push({id:row.id,reference:row.case_code||"",title:row.animal_name||"Animal welfare appeal",type:row.kind||"Treatment",animal_type:row.animal_type||"Animal",location:row.location||"",description:safe(row.description,700),status:row.status||"Published",target_amount:Number(row.target_amount||row.fundraising_target)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:photo,urgent:row.urgent===true,created_at:row.created_at,completed:/^(completed|recovered|closed)$/i.test(String(row.status||""))});
+        caseCards.push({id:row.id,reference:row.case_code||"",title:row.animal_name||"Animal welfare appeal",type:row.kind||"Treatment",animal_type:row.animal_type||"Animal",location:row.location||"",description:safe(row.description,700),status:row.status||"Published",target_amount:Number(row.target_amount||row.fundraising_target)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:photo,urgent:row.urgent===true,created_at:row.created_at,pending_amount:Number(row.extra&&row.extra.pending_amount)||0,completed:row.extra&&row.extra.completed===true||/^(completed|recovered|closed)$/i.test(String(row.status||""))});
       }
       const grantCards=(grantResult.data||[]).map(row=>{
         const linked=donations.filter(d=>d.fund_grant_application_id===row.id||(!d.case_id&&safe(d.target_label,120)===safe(row.reference_code,120)));
