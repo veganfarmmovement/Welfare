@@ -7,7 +7,7 @@
   var money=function(v){return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(v)||0);};
   var date=function(v){if(!v)return 'Date not available';var d=new Date(v);return isNaN(d.getTime())?'Date not available':d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});};
   var style=`
-  .vf-funding-dashboard{max-width:1180px;margin:0 auto;padding:28px 18px 70px;color:#243b2a}
+  .vf2-menu .vf2-funding-nav{color:#286b36;font-weight:800}\n  .vf-funding-dashboard{max-width:1180px;margin:0 auto;padding:28px 18px 70px;color:#243b2a}
   .vf-funding-intro{max-width:780px;margin:0 auto 28px;text-align:center}
   .vf-funding-intro h2{font-size:clamp(27px,4vw,42px);line-height:1.12;color:#1d4328;margin:8px 0 12px}
   .vf-funding-intro p{color:#66756a;line-height:1.7}
