@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   if (typeof P === 'undefined') return;
+  // The V2 frontend owns the live Impact renderer; do not replace it with this legacy renderer.
+  if (window.VeganFarmPresentation && window.VeganFarmPresentation.version === 2) return;
 
   var styleText = `
     .vf-impact-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(120px,.7fr);align-items:center;gap:22px;padding:clamp(22px,4vw,40px);margin:10px 0 26px;border-radius:22px;background:#f2f8e8;color:#285c31;border:1px solid #d8e4c8}
