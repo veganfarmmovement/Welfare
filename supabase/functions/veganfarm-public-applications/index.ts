@@ -102,6 +102,48 @@ async function handle(req: Request) {
   }
   const action=safe(body.action,60);
   try {
+    if(action==="list_funding_dashboard") {
+      const [caseResult,grantResult,donationResult]=await Promise.all([
+        db.from("rescue_cases").select("id,case_code,animal_name,animal_type,location,hospital,condition,treatment,description,kind,status,target_amount,fundraising_target,urgent,photo_path,photo_url,created_at,updated_at,extra").eq("publication","published").order("created_at",{ascending:false}).limit(150),
+        db.from("fund_grant_applications").select("id,reference_code,assistance_type,city,state,amount_requested,status,created_at,updated_at").in("status",["approved","assistance_provided"]).order("updated_at",{ascending:false}).limit(150),
+        db.from("donations").select("id,donor_name,show_name,amount,gross_amount,operating_allocation,category,target_label,case_id,fund_grant_application_id,created_at,verified_at").eq("status","verified").order("verified_at",{ascending:false}).limit(5000)
+      ]);
+      if(caseResult.error||grantResult.error||donationResult.error) throw new Error("The approved funding dashboard could not be loaded.");
+      const donations=donationResult.data||[];
+      const cleanDonation=(d:Record<string,unknown>)=>{
+        const net=Number(d.amount)||0,operating=Number(d.operating_allocation)||0;
+        const gross=Number(d.gross_amount)||(net+operating);
+        return {donor:d.show_name===true?safe(d.donor_name,80)||"Supporter":"Anonymous",gross_amount:gross,operating_allocation:operating,appeal_amount:net,category:safe(d.category,80),target_label:safe(d.target_label,120),created_at:d.verified_at||d.created_at};
+      };
+      const caseCards=[];
+      for(const row of caseResult.data||[]) {
+        const linked=donations.filter(d=>d.case_id===row.id||(!d.case_id&&!d.fund_grant_application_id&&safe(d.target_label,120)===safe(row.case_code,120)));
+        const raised=linked.reduce((n,d)=>n+(Number(d.amount)||0),0);
+        const gross=linked.reduce((n,d)=>n+(Number(d.gross_amount)||((Number(d.amount)||0)+(Number(d.operating_allocation)||0))),0);
+        const operating=linked.reduce((n,d)=>n+(Number(d.operating_allocation)||0),0);
+        let photo=safe(row.photo_url,1000);
+        if(!photo && row.photo_path) {
+          const stored=safe(row.photo_path,600);
+          if(stored.startsWith("case-photos/")) photo=await signed("case-photos",stored.slice(12),3600)||"";
+          else if(stored.startsWith("rescue-case-photos/")) photo=await signed("rescue-case-photos",stored.slice(19),3600)||"";
+          else photo=await signed("case-photos",stored,3600)||await signed("rescue-case-photos",stored,3600)||"";
+        }
+        caseCards.push({id:row.id,reference:row.case_code||"",title:row.animal_name||"Animal welfare appeal",type:row.kind||"Treatment",animal_type:row.animal_type||"Animal",location:row.location||"",description:safe(row.description,700),status:row.status||"Published",target_amount:Number(row.target_amount||row.fundraising_target)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,photo_url:photo,urgent:row.urgent===true,created_at:row.created_at,completed:/^(completed|recovered|closed)$/i.test(String(row.status||""))});
+      }
+      const grantCards=(grantResult.data||[]).map(row=>{
+        const linked=donations.filter(d=>d.fund_grant_application_id===row.id||(!d.case_id&&safe(d.target_label,120)===safe(row.reference_code,120)));
+        const raised=linked.reduce((n,d)=>n+(Number(d.amount)||0),0);
+        const gross=linked.reduce((n,d)=>n+(Number(d.gross_amount)||((Number(d.amount)||0)+(Number(d.operating_allocation)||0))),0);
+        const operating=linked.reduce((n,d)=>n+(Number(d.operating_allocation)||0),0);
+        return {id:row.id,reference:row.reference_code||"",title:row.assistance_type||"Fund Grant appeal",type:"Fund Grant",location:[row.city,row.state].filter(Boolean).join(", "),description:"An assistance request reviewed and approved by VEGANFARM. Personal and supporting-document details remain private.",status:row.status,target_amount:Number(row.amount_requested)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,photo_url:"",urgent:false,created_at:row.created_at,completed:row.status==="assistance_provided"};
+      });
+      const all=donations.map(cleanDonation);
+      const totalGross=donations.reduce((n,d)=>n+(Number(d.gross_amount)||((Number(d.amount)||0)+(Number(d.operating_allocation)||0))),0);
+      const totalProject=donations.reduce((n,d)=>n+(Number(d.amount)||0),0);
+      const totalOperating=donations.reduce((n,d)=>n+(Number(d.operating_allocation)||0),0);
+      return reply({ok:true,appeals:[...caseCards,...grantCards].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()),donations:all.slice(0,30),totals:{gross_amount:totalGross,appeal_amount:totalProject,operating_allocation:totalOperating,verified_donations:donations.length},generated_at:new Date().toISOString()});
+    }
+
     if(action==="list_adoptions") {
       const {data,error}=await db.from("adoption_cases")
         .select("id,case_code,animal_name,animal_type,breed,age_text,gender,animal_location,health_status,vaccination_status,sterilisation_status,adoption_reason,home_requirements,special_requirements,urgent,adoption_fee,description,photo_paths,published_at")
