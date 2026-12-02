@@ -104,7 +104,7 @@ async function handle(req: Request) {
   try {
     if(action==="list_funding_dashboard") {
       const [caseResult,grantResult,donationResult]=await Promise.all([
-        db.from("rescue_cases").select("id,case_code,animal_name,animal_type,location,hospital,condition,treatment,description,kind,status,target_amount,fundraising_target,urgent,photo_path,photo_url,created_at,updated_at,extra").eq("publication","published").order("created_at",{ascending:false}).limit(150),
+        db.from("rescue_cases").select("id,case_code,animal_name,animal_type,location,hospital,condition,treatment,description,kind,status,publication,target_amount,fundraising_target,urgent,photo_path,photo_url,created_at,updated_at,extra").in("publication",["published","archived"]).order("created_at",{ascending:false}).limit(150),
         db.from("fund_grant_applications").select("id,reference_code,assistance_type,city,state,amount_requested,status,created_at,updated_at").in("status",["approved","assistance_provided"]).order("updated_at",{ascending:false}).limit(150),
         db.from("donations").select("id,donor_name,show_name,amount,gross_amount,operating_allocation,category,target_label,case_id,fund_grant_application_id,created_at,verified_at").eq("status","verified").order("verified_at",{ascending:false}).limit(5000)
       ]);
@@ -118,6 +118,7 @@ async function handle(req: Request) {
       };
       const caseCards=[];
       for(const row of caseResult.data||[]) {
+        if(row.publication==="archived" && !(row.extra && row.extra.completed===true)) continue;
         const linked=donations.filter(d=>d.case_id===row.id||(!d.case_id&&!d.fund_grant_application_id&&safe(d.target_label,120)===safe(row.case_code,120)));
         const raised=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.amount)||0):0),0);
         const gross=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.gross_amount)||0):0),0);
