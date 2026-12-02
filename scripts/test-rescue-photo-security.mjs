@@ -56,6 +56,7 @@ assert.match(frontendJs,/P\.home=home/,"V2 must own the homepage renderer");
 assert.match(frontendJs,/P\.projects=function/,"V2 must provide a dedicated Projects template");
 assert.match(frontendJs,/P\.education=function/,"V2 must provide a dedicated Education template");
 assert.match(frontendJs,/P\.impact=function/,"V2 must provide a dedicated Impact template");
+assert.match(impactEnhancements,/window\.VeganFarmPresentation[\s\S]*version === 2/,"The legacy Impact script must defer to the live V2 renderer");
 assert.match(frontendJs,/Completed animal-support cases/,"Impact page must identify completed animal-support cases");
 assert.match(frontendJs,/x\.completed===true/,"Impact page must only include completed cases");
 assert.match(frontendJs,/x\.completed_amount/,"Impact cards must use recorded completed support amounts");
