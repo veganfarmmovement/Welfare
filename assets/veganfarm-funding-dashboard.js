@@ -11,7 +11,7 @@
   .vf-funding-intro{max-width:780px;margin:0 auto 28px;text-align:center}
   .vf-funding-intro h2{font-size:clamp(27px,4vw,42px);line-height:1.12;color:#1d4328;margin:8px 0 12px}
   .vf-funding-intro p{color:#66756a;line-height:1.7}
-  .vf-funding-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:24px 0}
+  .vf-funding-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:24px 0}
   .vf-funding-stat{padding:19px;border:1px solid #e3eadc;border-radius:17px;background:linear-gradient(145deg,#fff,#f6f9f0)}
   .vf-funding-stat strong{display:block;color:#245b30;font-size:clamp(20px,3vw,29px);line-height:1.2}
   .vf-funding-stat span{display:block;margin-top:7px;color:#718071;font-size:10px;letter-spacing:.1em;font-weight:800;text-transform:uppercase}
@@ -46,7 +46,7 @@
   .vf-funding-donation-amount small{color:#788479}
   .vf-funding-section-title{font-size:25px;color:#1d4328;margin:40px 0 8px}
   .vf-funding-last-updated{font-size:11px;color:#819083}
-  @media(max-width:650px){.vf-funding-stats{grid-template-columns:1fr}.vf-funding-stat{padding:15px}.vf-funding-donation{flex-direction:column}.vf-funding-donation-amount{text-align:left}.vf-funding-card-image{height:175px}}
+  @media(max-width:650px){.vf-funding-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vf-funding-stat{padding:15px}.vf-funding-donation{flex-direction:column}.vf-funding-donation-amount{text-align:left}.vf-funding-card-image{height:175px}}
   `;
   if(!document.getElementById('vf-funding-style')){var st=document.createElement('style');st.id='vf-funding-style';st.textContent=style;document.head.appendChild(st);}
   function markup(){
@@ -62,7 +62,7 @@
   function typeMatch(a){
     var t=String(a.type||'').toLowerCase();
     if(filter==='all')return true;
-    if(filter==='grants')return /grant/.test(t);
+    if(filter==='grants')return a.appeal_kind==='Fund Grant';
     if(filter==='education')return /education|school|learning/.test(t);
     if(filter==='feeding')return /feeding|food|ration/.test(t);
     if(filter==='treatment')return /treatment|medical|rescue|animal/.test(t)&&!/feeding|food|ration/.test(t);
@@ -71,28 +71,28 @@
   function render(){
     if(!cache)return;
     var t=cache.totals||{},stats=document.getElementById('vf-funding-stats');
-    if(stats)stats.innerHTML='<div class="vf-funding-stat"><strong>'+money(t.gross_amount)+'</strong><span>Total verified received</span></div><div class="vf-funding-stat"><strong>'+money(t.appeal_amount)+'</strong><span>80% appeal / project allocation</span></div><div class="vf-funding-stat"><strong>'+money(t.operating_allocation)+'</strong><span>20% operating allocation</span></div>';
+    if(stats)stats.innerHTML='<div class="vf-funding-stat"><strong>'+money(t.gross_amount)+'</strong><span>Total verified received</span></div><div class="vf-funding-stat"><strong>'+money(t.appeal_amount)+'</strong><span>80% appeal / project allocation</span></div><div class="vf-funding-stat"><strong>'+money(t.operating_allocation)+'</strong><span>20% operating allocation</span></div><div class="vf-funding-stat"><strong>'+money(t.legacy_verified_amount)+'</strong><span>Historical verified · allocation not recorded</span></div>';
     var appeals=document.getElementById('vf-funding-appeals');
     if(appeals){
       var rows=(cache.appeals||[]).filter(typeMatch);
       appeals.innerHTML=rows.length?rows.map(function(a){
         var target=Number(a.target_amount)||0,raised=Number(a.raised_amount)||0,pct=target>0?Math.min(100,Math.round(raised/target*100)):0;
-        var isGrant=String(a.type||'').toLowerCase().indexOf('grant')>=0;
+        var isGrant=a.appeal_kind==='Fund Grant';
         var selected=String(a.reference||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
         return '<article class="vf-funding-card">'+(a.photo_url?'<div class="vf-funding-card-image"><img src="'+esc(a.photo_url)+'" alt="'+esc(a.title)+'" loading="lazy" decoding="async"></div>':'')+
           '<div class="vf-funding-card-body"><div class="vf-funding-meta">'+esc(a.type||'Approved appeal')+' · '+esc(a.reference||'')+'</div><h3>'+esc(a.title||'Approved appeal')+'</h3><p>'+esc(a.description||'This appeal has been reviewed and approved by VEGANFARM.')+'</p>'+
           (a.location?'<div class="vf-funding-row"><span>Location</span><strong>'+esc(a.location)+'</strong></div>':'')+
           '<div class="vf-funding-row"><span>Target / requested</span><strong>'+(target?money(target):'Not specified')+'</strong></div><div class="vf-funding-row"><span>80% credited to appeal</span><strong>'+money(raised)+'</strong></div>'+
           '<div class="vf-funding-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'+
-          '<div class="vf-funding-row"><span>20% operating allocation</span><strong>'+money(a.operating_allocation)+'</strong></div>'+
+          '<div class="vf-funding-row"><span>20% operating allocation</span><strong>'+money(a.operating_allocation)+'</strong></div>'+(Number(a.legacy_amount)>0?'<div class="vf-funding-row"><span>Historical verified support (pre 80/20)</span><strong>'+money(a.legacy_amount)+'</strong></div>':'')+
           '<div class="vf-funding-card-foot"><span class="vf-funding-status">'+(a.completed?'Assistance provided':a.status==='assistance_provided'?'Assistance provided':'Admin approved')+'</span><a class="vf-funding-support" href="#donate" '+(isGrant?'onclick="window.vfFundingSelected=\''+esc(selected)+'\'"':'')+'>Support this appeal</a></div></div></article>';
       }).join(''):'<div class="vf-funding-empty">No approved appeals in this category are currently available. New appeals appear here after Founder approval.</div>';
     }
     var feed=document.getElementById('vf-funding-donations');
-    if(feed){var dons=cache.donations||[];feed.innerHTML=dons.length?dons.map(function(d){return '<article class="vf-funding-donation"><div><b>'+esc(d.donor||'Anonymous')+'</b><small>'+esc(d.category||'Verified contribution')+' · '+esc(d.target_label||'General support')+' · '+date(d.created_at)+'</small></div><div class="vf-funding-donation-amount"><strong>'+money(d.gross_amount)+' received</strong><small>20%: '+money(d.operating_allocation)+' · 80%: '+money(d.appeal_amount)+'</small></div></article>';}).join(''):'<div class="vf-funding-empty">No verified donations have been published yet.</div>';}
+    if(feed){var dons=cache.donations||[];feed.innerHTML=dons.length?dons.map(function(d){return '<article class="vf-funding-donation"><div><b>'+esc(d.donor||'Anonymous')+'</b><small>'+esc(d.category||'Verified contribution')+' · '+esc(d.target_label||'General support')+' · '+date(d.created_at)+'</small></div><div class="vf-funding-donation-amount"><strong>'+money(d.gross_amount)+' received</strong><small>'+(d.allocation_status==='80_20_applied'?'20%: '+money(d.operating_allocation)+' · 80%: '+money(d.appeal_amount):'Historical record · 80/20 allocation was not recorded')+'</small></div></article>';}).join(''):'<div class="vf-funding-empty">No verified donations have been published yet.</div>';}
     var updated=document.getElementById('vf-funding-last-updated');if(updated)updated.textContent='Last updated '+new Date(cache.generated_at||Date.now()).toLocaleTimeString('en-IN')+' · Automatically refreshes every 30 seconds.';
     document.querySelectorAll('[data-vf-funding-filter]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-vf-funding-filter')===filter?'true':'false');});
-    window.vfApprovedGrantOptions=(cache.appeals||[]).filter(function(a){return String(a.type||'').toLowerCase().indexOf('grant')>=0;}).map(function(a){return {reference:a.reference,label:a.type+' · '+a.location};});
+    window.vfApprovedGrantOptions=(cache.appeals||[]).filter(function(a){return a.appeal_kind==='Fund Grant';}).map(function(a){return {reference:a.reference,label:a.type+' · '+a.location};});
   }
   async function load(){
     if(loading||location.hash!=='#funding')return;loading=true;
@@ -110,7 +110,7 @@
     var select=document.getElementById('tg');if(!select)return;
     function append(){
       var opts=window.vfApprovedGrantOptions||[];
-      opts.forEach(function(g){if(!g.reference||select.querySelector('option[value="'+CSS.escape(g.reference)+'"]'))return;var o=document.createElement('option');o.value=g.reference;o.textContent='Approved Fund Grant · '+g.reference+(g.label?' · '+g.label:'');select.appendChild(o);});
+      opts.forEach(function(g){if(!g.reference||Array.prototype.some.call(select.options,function(o){return o.value===g.reference;}))return;var o=document.createElement('option');o.value=g.reference;o.textContent='Approved Fund Grant · '+g.reference+(g.label?' · '+g.label:'');select.appendChild(o);});
       if(window.vfFundingSelected){select.value=window.vfFundingSelected;}
     }
     if(window.vfApprovedGrantOptions){append();return;}
