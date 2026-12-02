@@ -125,16 +125,23 @@ Deno.serve(async (req:Request)=>{
         // when the Founder completes the appeal. Medical documents remain private.
         const storedPath=safe(current.photo_path,500);
         if(storedPath && !current.photo_url) {
-          const sourcePath=storedPath.startsWith("rescue-case-photos/")?storedPath.slice("rescue-case-photos/".length):storedPath;
-          const {data:photoBlob,error:photoReadError}=await db.storage.from("rescue-case-photos").download(sourcePath);
-          if(!photoReadError && photoBlob) {
+          const bucketPrefix=storedPath.startsWith("case-photos/")?"case-photos/":storedPath.startsWith("rescue-case-photos/")?"rescue-case-photos/":"";
+          const sourcePath=bucketPrefix?storedPath.slice(bucketPrefix.length):storedPath;
+          const sourceBuckets=bucketPrefix?[bucketPrefix.slice(0,-1)]:["case-photos","rescue-case-photos"];
+          let photoBlob:Blob|null=null,photoReadMessage="";
+          for(const sourceBucket of sourceBuckets){
+            const {data:blob,error:readError}=await db.storage.from(sourceBucket).download(sourcePath);
+            if(!readError&&blob){photoBlob=blob;break;}
+            photoReadMessage=readError?.message||"Image not found";
+          }
+          if(photoBlob) {
             const ext=(sourcePath.split(".").pop()||"jpg").toLowerCase();
-            const contentType=ext==="png"?"image/png":"image/jpeg";
+            const contentType=ext==="png"?"image/png":ext==="webp"?"image/webp":"image/jpeg";
             const publicPath="completed/"+id+"."+ext;
             const {error:photoWriteError}=await db.storage.from("case-photos").upload(publicPath,photoBlob,{contentType,upsert:true});
             if(!photoWriteError) patch.photo_url=URL+"/storage/v1/object/public/case-photos/"+publicPath;
             else console.error("Completed case photo copy failed",photoWriteError.message);
-          } else console.error("Completed case photo read failed",photoReadError?.message);
+          } else console.error("Completed case photo read failed",photoReadMessage);
         }
       } else {
         delete extra.completed; delete extra.completed_amount; delete extra.completed_at;
