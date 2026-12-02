@@ -112,7 +112,7 @@ async function handle(req: Request) {
       const donations=donationResult.data||[];
       const monthParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit"}).formatToParts(new Date());
       const currentMonth=monthParts.find(p=>p.type==="year")!.value+"-"+monthParts.find(p=>p.type==="month")!.value;
-      const monthlyDonors=(rows:Record<string,unknown>[])=>rows.map(d=>({donor:d.show_name===true?safe(d.donor_name,80)||"Supporter":"Anonymous",amount:Number(d.amount)||0,created_at:d.verified_at||d.created_at}));
+      const monthlyDonors=(rows:Record<string,unknown>[])=>rows.map(d=>({donor:d.show_name===true?safe(d.donor_name,80)||"Supporter":"Anonymous",amount:d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.gross_amount)||0):(Number(d.amount)||0),created_at:d.verified_at||d.created_at}));
       const creditedRaised=(rows:Record<string,unknown>[])=>rows.reduce((n,d)=>n+(Number(d.amount)||0),0);
       const cleanDonation=(d:Record<string,unknown>)=>{
         const hasSplit=d.gross_amount!==null && d.gross_amount!==undefined;
