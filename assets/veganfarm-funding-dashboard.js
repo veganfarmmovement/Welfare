@@ -51,13 +51,10 @@
   if(!document.getElementById('vf-funding-style')){var st=document.createElement('style');st.id='vf-funding-style';st.textContent=style;document.head.appendChild(st);}
   function markup(){
     return '<section class="vf-funding-dashboard">'+
-      '<div class="vf-funding-intro"><span class="vf-app-eyebrow">PUBLIC ACCOUNTABILITY · LIVE APPROVED APPEALS</span><h2>Funding Dashboard</h2><p>Browse appeals reviewed and approved by VEGANFARM. Only donations manually verified by the Founder are included in the funding figures. Pending appeals and unverified payments are excluded.</p></div>'+
-      '<div id="vf-funding-stats" class="vf-funding-stats" aria-live="polite"><div class="vf-funding-stat"><strong>—</strong><span>Total received</span></div><div class="vf-funding-stat"><strong>—</strong><span>80% appeal allocation</span></div><div class="vf-funding-stat"><strong>—</strong><span>20% operating allocation</span></div></div>'+
-      '<div class="vf-funding-allocation"><b>How every verified donation is allocated</b><br>80% is credited to the selected appeal or project. 20% is allocated to VEGANFARM Movement operating expenses. The full donation is paid to the beneficiary account displayed on the Donate page. The public dashboard reports the split transparently; it does not imply that the 20% is deducted by a bank or payment gateway.</div>'+
-      '<div class="vf-funding-toolbar"><div class="vf-funding-filters" role="group" aria-label="Filter funding appeals">'+[['all','All appeals'],['treatment','Treatment'],['feeding','Feeding'],['education','Education'],['grants','Fund grants']].map(function(x){return '<button type="button" class="vf-funding-filter" data-vf-funding-filter="'+x[0]+'" aria-pressed="'+(x[0]==='all'?'true':'false')+'">'+x[1]+'</button>';}).join('')+'</div><button type="button" id="vf-funding-refresh" class="vf-funding-refresh">Refresh dashboard</button></div>'+
-      '<p id="vf-funding-last-updated" class="vf-funding-last-updated" aria-live="polite">Loading live approved appeals…</p><div id="vf-funding-appeals" class="vf-funding-cards"><div class="vf-funding-empty">Loading approved appeals…</div></div>'+
-      '<h3 class="vf-funding-section-title">Recent verified donations</h3><p class="vf-funding-last-updated">Amounts below show the total payment, 20% operating allocation and 80% credited to the selected appeal/project. Donor names appear only when public display was authorised.</p><div id="vf-funding-donations" class="vf-funding-feed"><div class="vf-funding-empty">Loading verified donations…</div></div>'+
-      '<p class="vf-funding-last-updated" style="margin-top:18px">This dashboard refreshes automatically while open. Approval and donation verification remain Founder-controlled.</p></section>';
+      '<div class="vf-funding-intro"><span class="vf-app-eyebrow">PUBLIC · FOUNDER-APPROVED APPEALS</span><h2>Funding Dashboard</h2><p>Browse appeals reviewed and approved by VEGANFARM. Only approved appeals are displayed.</p></div>'+
+      '<div class="vf-funding-toolbar"><div class="vf-funding-filters" role="group" aria-label="Filter funding appeals">'+[['all','All appeals'],['treatment','Treatment'],['feeding','Feeding'],['education','Education'],['grants','Fund grants']].map(function(x){return '<button type="button" class="vf-funding-filter" data-vf-funding-filter="'+x[0]+'" aria-pressed="'+(x[0]==='all'?'true':'false')+'">'+x[1]+'</button>';}).join('')+'</div><button type="button" id="vf-funding-refresh" class="vf-funding-refresh">Refresh appeals</button></div>'+
+      '<p id="vf-funding-last-updated" class="vf-funding-last-updated" aria-live="polite">Loading approved appeals…</p><div id="vf-funding-appeals" class="vf-funding-cards"><div class="vf-funding-empty">Loading approved appeals…</div></div>'+
+      '<p class="vf-funding-last-updated" style="margin-top:18px">New appeals appear here after Founder approval.</p></section>';
   }
   function typeMatch(a){
     var t=String(a.type||'').toLowerCase();
@@ -70,29 +67,23 @@
   }
   function render(){
     if(!cache)return;
-    var t=cache.totals||{},stats=document.getElementById('vf-funding-stats');
-    if(stats)stats.innerHTML='<div class="vf-funding-stat"><strong>'+money(t.gross_amount)+'</strong><span>Total verified received</span></div><div class="vf-funding-stat"><strong>'+money(t.appeal_amount)+'</strong><span>80% appeal / project allocation</span></div><div class="vf-funding-stat"><strong>'+money(t.operating_allocation)+'</strong><span>20% operating allocation</span></div><div class="vf-funding-stat"><strong>'+money(t.legacy_verified_amount)+'</strong><span>Historical verified · allocation not recorded</span></div>';
     var appeals=document.getElementById('vf-funding-appeals');
     if(appeals){
-      var rows=(cache.appeals||[]).filter(typeMatch);
+      var rows=(cache.appeals||[]).filter(function(a){return !a.completed&&typeMatch(a);});
       appeals.innerHTML=rows.length?rows.map(function(a){
-        var target=Number(a.target_amount)||0,raised=Number(a.raised_amount)||0,pct=target>0?Math.min(100,Math.round(raised/target*100)):0;
+        var target=Number(a.target_amount)||0;
         var isGrant=a.appeal_kind==='Fund Grant';
         var selected=String(a.reference||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
         return '<article class="vf-funding-card">'+(a.photo_url?'<div class="vf-funding-card-image"><img src="'+esc(a.photo_url)+'" alt="'+esc(a.title)+'" loading="lazy" decoding="async"></div>':'')+
-          '<div class="vf-funding-card-body"><div class="vf-funding-meta">'+esc(a.appeal_kind||a.type||'Approved appeal')+(a.appeal_kind?' · '+esc(a.type||''):'')+' · '+esc(a.reference||'')+'</div><h3>'+esc(a.title||'Approved appeal')+'</h3><p>'+esc(a.description||'This appeal has been reviewed and approved by VEGANFARM.')+'</p>'+
+          '<div class="vf-funding-card-body"><div class="vf-funding-meta">'+esc(a.appeal_kind||a.type||'Approved appeal')+'</div><h3>'+esc(a.title||'Approved appeal')+'</h3>'+
           (a.location?'<div class="vf-funding-row"><span>Location</span><strong>'+esc(a.location)+'</strong></div>':'')+
-          '<div class="vf-funding-row"><span>Target / requested</span><strong>'+(target?money(target):'Not specified')+'</strong></div><div class="vf-funding-row"><span>Verified donation allocation recorded</span><strong>'+money(raised)+'</strong></div>'+(Number(a.pending_amount)>0?'<div class="vf-funding-row"><span>Remaining requirement (latest case update)</span><strong>'+money(a.pending_amount)+'</strong></div>':'')+''+
-          '<div class="vf-funding-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>'+
-          '<div class="vf-funding-row"><span>20% operating allocation</span><strong>'+money(a.operating_allocation)+'</strong></div>'+(Number(a.legacy_amount)>0?'<div class="vf-funding-row"><span>Historical verified support (pre 80/20)</span><strong>'+money(a.legacy_amount)+'</strong></div>':'')+
-          '<div class="vf-funding-card-foot"><span class="vf-funding-status">'+(a.completed?'Assistance provided':a.status==='assistance_provided'?'Assistance provided':'Admin approved')+'</span><a class="vf-funding-support" href="#donate" '+(isGrant?'onclick="window.vfFundingSelected=\''+esc(selected)+'\'"':'')+'>Support this appeal</a></div></div></article>';
-      }).join(''):'<div class="vf-funding-empty">No approved appeals in this category are currently available. New appeals appear here after Founder approval.</div>';
+          (target?'<div class="vf-funding-row"><span>Appeal amount</span><strong>'+money(target)+'</strong></div>':'')+
+          '<div class="vf-funding-card-foot"><span class="vf-funding-status">Admin approved</span><a class="vf-funding-support" href="#donate" '+(isGrant?'onclick="window.vfFundingSelected=\\''+esc(selected)+'\\'"':'')+'>Support this appeal</a></div></div></article>';
+      }).join(''):'<div class="vf-funding-empty">There are no open approved appeals at the moment. Completed cases are shown under Past Work.</div>';
     }
-    var feed=document.getElementById('vf-funding-donations');
-    if(feed){var dons=cache.donations||[];feed.innerHTML=dons.length?dons.map(function(d){return '<article class="vf-funding-donation"><div><b>'+esc(d.donor||'Anonymous')+'</b><small>'+esc(d.category||'Verified contribution')+' · '+esc(d.target_label||'General support')+' · '+date(d.created_at)+'</small></div><div class="vf-funding-donation-amount"><strong>'+money(d.gross_amount)+' received</strong><small>'+(d.allocation_status==='80_20_applied'?'20%: '+money(d.operating_allocation)+' · 80%: '+money(d.appeal_amount):'Historical record · 80/20 allocation was not recorded')+'</small></div></article>';}).join(''):'<div class="vf-funding-empty">No verified donations have been published yet.</div>';}
-    var updated=document.getElementById('vf-funding-last-updated');if(updated)updated.textContent='Last updated '+new Date(cache.generated_at||Date.now()).toLocaleTimeString('en-IN')+' · Automatically refreshes every 30 seconds.';
+    var updated=document.getElementById('vf-funding-last-updated');if(updated)updated.textContent='Updated '+new Date(cache.generated_at||Date.now()).toLocaleTimeString('en-IN')+' · Refreshes automatically.';
     document.querySelectorAll('[data-vf-funding-filter]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-vf-funding-filter')===filter?'true':'false');});
-    window.vfApprovedGrantOptions=(cache.appeals||[]).filter(function(a){return a.appeal_kind==='Fund Grant';}).map(function(a){return {reference:a.reference,label:a.type+' · '+a.location};});
+    window.vfApprovedGrantOptions=(cache.appeals||[]).filter(function(a){return a.appeal_kind==='Fund Grant'&&!a.completed;}).map(function(a){return {reference:a.reference,label:a.type+' · '+a.location};});
   }
   async function load(){
     if(loading||location.hash!=='#funding')return;loading=true;
