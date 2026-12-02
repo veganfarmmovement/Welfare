@@ -153,7 +153,19 @@ Deno.serve(async (req:Request)=>{
     if(!id||!["verified","rejected","reversed","pending"].includes(status)) return reply({error:"Invalid donation review."},400);
     const {data:old,error:readError}=await db.from("donations").select("*").eq("id",id).maybeSingle();
     if(readError||!old) return reply({error:"Donation not found."},404);
-    const {data,error}=await db.from("donations").update({status,verified_by:null,verified_at:status==="verified"?new Date().toISOString():null}).eq("id",id).select("*").single();
+    const donationPatch:Record<string,unknown>={status,verified_by:null,verified_at:status==="verified"?new Date().toISOString():null,fund_grant_application_id:null};
+    if(status==="verified" && !old.case_id) {
+      const target=safe(old.target_label,120);
+      if(target) {
+        const {data:caseMatch}=await db.from("rescue_cases").select("id").eq("case_code",target).eq("publication","published").maybeSingle();
+        if(caseMatch?.id) donationPatch.case_id=caseMatch.id;
+        else {
+          const {data:grantMatch}=await db.from("fund_grant_applications").select("id").eq("reference_code",target).in("status",["approved","assistance_provided"]).maybeSingle();
+          if(grantMatch?.id) donationPatch.fund_grant_application_id=grantMatch.id;
+        }
+      }
+    }
+    const {data,error}=await db.from("donations").update(donationPatch).eq("id",id).select("*").single();
     if(error) return reply({error:error.message},400);
     if(status==="verified") {
       const {error:feedError}=await db.from("public_donation_feed").upsert({
