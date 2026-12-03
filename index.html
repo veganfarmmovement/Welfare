@@ -2571,15 +2571,52 @@ currentUser().then(function(u){
 </script>
 
 <script id="vf-veganfarm-live-cases">
+/* Live, Founder-approved rescue cards. */
+(function(){
+  if(document.getElementById('vf-live-rescue-style'))return;
+  var style=document.createElement('style');style.id='vf-live-rescue-style';
+  style.textContent='.vf-live-rescue-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin:22px 0}.vf-live-rescue-card{overflow:hidden;border:1px solid #e2e9dc;border-radius:18px;background:#fff;box-shadow:0 12px 34px rgba(30,65,39,.07)}.vf-live-rescue-photo{display:block;width:100%;height:230px;object-fit:cover;background:#f3f5ef}.vf-live-rescue-body{padding:20px}.vf-live-rescue-kicker{font-size:10px;font-weight:800;letter-spacing:.1em;color:#56803b}.vf-live-rescue-body h3{font-size:23px;margin:8px 0;color:#1e452b}.vf-live-rescue-location{color:#657267;font-size:13px}.vf-live-rescue-finance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 0;margin:14px 0;border-top:1px solid #edf0e9;border-bottom:1px solid #edf0e9}.vf-live-rescue-finance small{display:block;font-size:9px;letter-spacing:.06em;color:#748174}.vf-live-rescue-finance strong{display:block;font-size:15px;color:#245b30;margin-top:5px}.vf-live-rescue-actions{display:flex;gap:9px;flex-wrap:wrap}.vf-live-rescue-actions .btn{font-size:12px}.vf-live-rescue-actions .btn.out{background:#f5f8f1;color:#286b36;border:1px solid #dce8d5}';
+  document.head.appendChild(style);
+})();
 /* VEGANFARM-only public rescue listing. Separate Trust modules are not loaded here. */
 (function(){
   if(typeof P==='undefined')return;
   P.cases=function(){
-    var live=(typeof cases!=='undefined'?cases:[]).filter(function(c){
-      return !c.completed&&!/^(Completed|Recovered|Closed)$/i.test(String(c.status||''));
-    });
+    var escLive=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+    var hostId='vf-live-rescue-appeals';
+    function renderAppeals(rows){
+      var host=document.getElementById(hostId);if(!host)return;
+      var active=(rows||[]).filter(function(a){return a&&a.completed!==true&&!/^(completed|recovered|closed)$/i.test(String(a.status||''))&&/dog|cat|animal|treatment|rescue/i.test(String(a.animal_type||a.type||''));});
+      if(!active.length){host.innerHTML='<div class="note">There are no active VEGANFARM animal-rescue appeals at the moment.</div>';return;}
+      host.innerHTML='<div class="vf-live-rescue-grid">'+active.map(function(a){
+        var goal=Number(a.target_amount)||0,raised=Number(a.raised_amount)||0,remaining=Math.max(0,goal-raised);
+        var share='Please support '+String(a.title||'this VEGANFARM rescue appeal')+'. Treatment target: ₹'+goal.toLocaleString('en-IN')+'. Raised: ₹'+raised.toLocaleString('en-IN')+'. Remaining: ₹'+remaining.toLocaleString('en-IN')+'. '+(a.location?'Location: '+a.location+'. ':'')+'Contribute: https://veganfarmmovement.github.io/Welfare/#funding';
+        return '<article class="vf-live-rescue-card">'+(a.photo_url?'<img class="vf-live-rescue-photo" src="'+escLive(a.photo_url)+'" alt="'+escLive(a.title||'Animal rescue case')+'" loading="lazy" decoding="async">':'')+
+          '<div class="vf-live-rescue-body"><span class="vf-live-rescue-kicker">FOUNDER-APPROVED · '+escLive(a.type||'Animal welfare')+'</span><h3>'+escLive(a.title||'Animal rescue appeal')+'</h3>'+
+          (a.location?'<p class="vf-live-rescue-location">'+escLive(a.location)+'</p>':'')+
+          (a.description?'<p>'+escLive(a.description)+'</p>':'')+
+          '<div class="vf-live-rescue-finance"><div><small>TREATMENT TARGET</small><strong>₹'+goal.toLocaleString('en-IN')+'</strong></div><div><small>RAISED</small><strong>₹'+raised.toLocaleString('en-IN')+'</strong></div><div><small>REMAINING</small><strong>₹'+remaining.toLocaleString('en-IN')+'</strong></div></div>'+
+          '<div class="vf-live-rescue-actions"><a href="#funding" class="btn">Support this case</a><a href="https://wa.me/?text='+encodeURIComponent(share)+'" target="_blank" rel="noopener noreferrer" class="btn out">Share on WhatsApp</a></div></div></article>';
+      }).join('')+'</div>';
+    }
+    function loadLiveAppeals(){
+      var host=document.getElementById(hostId);if(!host||location.hash!=='#cases')return;
+      var sb=window.vfSupabase;
+      if(!sb){host.innerHTML='<div class="note">Rescue appeals are temporarily unavailable. Please refresh the page.</div>';return;}
+      sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}}).then(function(r){
+        if(r.error||!r.data||r.data.ok!==true)throw r.error||new Error('Live rescue appeals unavailable');
+        renderAppeals(r.data.appeals||[]);
+      }).catch(function(){var node=document.getElementById(hostId);if(node)node.innerHTML='<div class="note">We could not load the live rescue appeals. Please try refreshing the page.</div>';});
+    }
+    setTimeout(loadLiveAppeals,120);
+    if(!window.__vfLiveRescueBound){
+      window.__vfLiveRescueBound=true;
+      window.addEventListener('hashchange',function(){if(location.hash==='#cases')setTimeout(loadLiveAppeals,120);});
+      document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#cases')loadLiveAppeals();});
+      window.setInterval(function(){if(location.hash==='#cases'&&!document.hidden)loadLiveAppeals();},30000);
+    }
     return head('Active rescue appeals','Only current, Founder-approved VEGANFARM animal-rescue cases are shown here.')+
-      S('<div class="grid">'+(live.length?live.map(ccard2).join(''):'<p class="note">There are no active VEGANFARM animal-rescue appeals at the moment.</p>')+'</div>');
+      S('<div id="'+hostId+'" aria-live="polite"><p class="note">Loading current Founder-approved rescue appeals…</p></div><section class="card" style="margin-top:28px"><div class="b"><h3>Donation enquiries</h3><p>For questions about a VEGANFARM rescue appeal, donation verification or payment details, contact VEGANFARM Movement through WhatsApp.</p><a class="btn" href="https://wa.me/919823762859?text=Hello%20VEGANFARM%20Movement%2C%20I%20would%20like%20to%20enquire%20about%20a%20donation%20or%20rescue%20appeal." target="_blank" rel="noopener noreferrer">Contact VEGANFARM on WhatsApp</a></div></section>');
   };
   if(location.hash==='#cases'&&typeof go==='function')go(true);
 })();
