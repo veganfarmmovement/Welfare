@@ -3,8 +3,8 @@
 .vf-admin-login-card{width:min(100%,410px);background:#fff;border:1px solid #e5e8df;border-radius:18px;padding:28px;box-shadow:0 24px 70px #17271918}
 .vf-admin-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:#214c36;color:#f4df9a;font-family:Georgia,serif;font-weight:800;font-size:20px;margin-bottom:22px}
 .vf-admin-kicker,.vf-admin-top span{font-size:10px;letter-spacing:.17em;font-weight:800;color:#8a7444}
-.vf-admin-login h1{font:500 clamp(27px,4vw,34px)/1.12 Georgia,serif;color:#1d3327;margin:12px 0}
-.vf-admin-login p{color:#69736b;line-height:1.65}
+.vf-admin-login h1{font:500 18px/1.25 Georgia,serif;color:#1d3327;margin:9px 0}
+.vf-admin-login p{color:#69736b;font-size:12px;line-height:1.5;margin:8px 0}
 .vf-admin-login label{display:block;font-size:13px;font-weight:700;margin:24px 0 8px;color:#2d4134}
 .vf-admin-login input{width:100%;padding:15px;border:1px solid #d9dfd5;border-radius:12px;background:#fbfcf9;font-size:16px}
 #vf-admin-login-error{min-height:20px;color:#a12c27;font-size:13px}#vf-admin-login-error.is-loading{color:#607264}
