@@ -2100,9 +2100,46 @@ currentUser().then(function(u){
     return '<section class="sec"><div class="wrap" style="max-width:1100px"><div class="row" style="justify-content:space-between"><h1 style="font-size:2rem">My submissions</h1><a class="btn out sm" href="#team">Back to portal</a></div><p class="mut">The Founder reviews every Feeding and Treatment submission before it becomes public.</p>'+
       (rows.length?tbl(['Case ID','Animal / group','Form type','Status','Founder note'],rows):'<p class="note">You have not submitted any cases yet.</p>')+'</div></section>';
   }
+  function bindTeamCaseDraft(form,kind){
+    if(!form||form.dataset.vfDraftBound)return;
+    form.dataset.vfDraftBound='1';
+    var key='vf_team_case_draft_v1_'+String(kind).toLowerCase();
+    var notice=document.createElement('p');
+    notice.className='vf-case-note';
+    notice.setAttribute('role','status');
+    notice.textContent='Draft autosaves in this browser tab. After a refresh, reselect uploaded photos, reports, bills and videos because browsers cannot restore file uploads. Do not use a shared device for private details.';
+    form.insertBefore(notice,form.firstChild);
+    function save(){
+      try{
+        var values={};
+        Array.prototype.forEach.call(form.elements,function(el){
+          if(!el.name||['file','submit','button'].includes(el.type))return;
+          if(el.type==='checkbox'||el.type==='radio')values[el.name]=el.checked;
+          else values[el.name]=el.value;
+        });
+        sessionStorage.setItem(key,JSON.stringify(values));
+      }catch(error){console.warn('Team draft could not be saved in this browser tab.',error);}
+    }
+    try{
+      var raw=sessionStorage.getItem(key);
+      if(raw){
+        var values=JSON.parse(raw);
+        Object.keys(values).forEach(function(name){
+          var el=form.elements.namedItem(name);if(!el)return;
+          if(el.type==='checkbox'||el.type==='radio')el.checked=!!values[name];
+          else if(el.type!=='file')el.value=values[name];
+        });
+        notice.textContent='Your saved draft has been restored. Please reselect any uploaded files before submitting.';
+      }
+    }catch(error){console.warn('Team draft could not be restored.',error);}
+    form.addEventListener('input',save);
+    form.addEventListener('change',save);
+  }
   window.showTeamCaseForm=function(kind){
     var target=document.getElementById('vf-team-case-form');if(!target)return;
     target.innerHTML=kind==='Feeding'?feedingForm():kind==='Treatment'?treatmentForm():'<p class="note">Select a form above.</p>';
+    var form=target.querySelector('form.vf-case-form');
+    if(form)bindTeamCaseDraft(form,kind);
   };
   window.TEAM2=function(h){
     if(window.vfRole==='team'){
@@ -2505,6 +2542,7 @@ currentUser().then(function(u){
       if(result.error)throw result.error;
       var data=result.data||{};
       if(data.ok!==true)throw new Error(data.error||'Case submission failed.');
+      try{sessionStorage.removeItem('vf_team_case_draft_v1_'+kind.toLowerCase());}catch(_draftError){}
       var target=document.getElementById('vf-team-case-form');
       if(target){
         target.innerHTML='<div class="note" role="status"><b>Case '+escapeHtml(data.case_code||'submitted')+' received.</b> Your '+escapeHtml(kind)+' submission has been saved to the database and sent to Founder → Rescue Appeals for review. It will not be published until the Founder approves it.'+(data.warning?'<br><span style="color:#92400e">'+escapeHtml(data.warning)+'</span>':'')+'</div>'+
