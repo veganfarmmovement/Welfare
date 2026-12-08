@@ -110,8 +110,36 @@ try{
  const submitHandler=await page.evaluate(()=>String(window.tNew));
  report.teamSubmitHandler={secureEdgeFunction:submitHandler.includes('veganfarm-team-gate'),usesGateToken:submitHandler.includes('gateToken()')&&submitHandler.includes("fd.set('token',token)"),usesFormData:submitHandler.includes('new FormData(form)')};
  if(!report.teamSubmitHandler.secureEdgeFunction||!report.teamSubmitHandler.usesGateToken||!report.teamSubmitHandler.usesFormData)report.errors.push({type:'team-submit-handler-not-secure',actual:report.teamSubmitHandler});
- await page.setViewportSize({width:1440,height:1000});
+ // Draft persistence regression checks: re-render Team forms and re-enter public forms after a full page refresh.
+ report.formDraftChecks=[];
+ for(const kind of ['Feeding','Treatment']){
+  await page.evaluate(k=>window.showTeamCaseForm(k),kind);
+  const form=page.locator('#vf-team-case-form form.vf-case-form');
+  const field=form.locator('[name="n"]');
+  await field.fill('Draft restore check '+kind);
+  await page.evaluate(k=>window.showTeamCaseForm(k),kind);
+  const restored=await page.locator('#vf-team-case-form form.vf-case-form [name="n"]').inputValue();
+  const passed=restored==='Draft restore check '+kind;
+  report.formDraftChecks.push({form:kind,passed,restored});
+  if(!passed)report.errors.push({type:'team-draft-restore-failed',kind,restored});
+ }
+ await page.evaluate(()=>sessionStorage.setItem('vf_adoption_draft_v1',JSON.stringify({applicant_name:'Adoption draft restore check',animal_name:'Draft animal'})));
+ await page.goto(base+'#adoption',{waitUntil:'domcontentloaded'});
+ await page.waitForTimeout(650);
+ const adoptionDraft=await page.evaluate(()=>({applicant:document.querySelector('#vf-adoption-form [name="applicant_name"]')?.value||'',animal:document.querySelector('#vf-adoption-form [name="animal_name"]')?.value||''}));
+ const adoptionDraftPassed=adoptionDraft.applicant==='Adoption draft restore check'&&adoptionDraft.animal==='Draft animal';
+ report.formDraftChecks.push({form:'Adoption',passed:adoptionDraftPassed,restored:adoptionDraft});
+ if(!adoptionDraftPassed)report.errors.push({type:'adoption-draft-restore-failed',actual:adoptionDraft});
+ await page.evaluate(()=>sessionStorage.setItem('vf_fund_grant_draft_v1',JSON.stringify({applicant_name:'Grant draft restore check',amount_requested:'1200',amount_arranged:'200',amount_pending:'1000'})));
+ await page.goto(base+'#fund-grant',{waitUntil:'domcontentloaded'});
+ await page.waitForTimeout(250);
+ const grantDraft=await page.evaluate(()=>({applicant:document.querySelector('#vf-grant-form [name="applicant_name"]')?.value||'',requested:document.querySelector('#vf-grant-form [name="amount_requested"]')?.value||'',pending:document.querySelector('#vf-grant-form [name="amount_pending"]')?.value||''}));
+ const grantDraftPassed=grantDraft.applicant==='Grant draft restore check'&&grantDraft.requested==='1200'&&grantDraft.pending==='1000';
+ report.formDraftChecks.push({form:'Fund Grant',passed:grantDraftPassed,restored:grantDraft});
+ if(!grantDraftPassed)report.errors.push({type:'fund-grant-draft-restore-failed',actual:grantDraft});
+ await page.evaluate(()=>{sessionStorage.removeItem('vf_adoption_draft_v1');sessionStorage.removeItem('vf_fund_grant_draft_v1');sessionStorage.removeItem('vf_team_case_draft_v1_feeding');sessionStorage.removeItem('vf_team_case_draft_v1_treatment');sessionStorage.removeItem('vf_team_case_form_kind');});
 
+ await page.setViewportSize({width:1440,height:1000});
  await page.goto(base+'#admin',{waitUntil:'domcontentloaded'});await page.waitForTimeout(200);report.founderGate={loginVisible:await page.locator('#app .vf-admin-login').count()>0,dashboardVisible:await page.locator('#app .vf-admin-shell').count()>0,bodyText:(await page.locator('#app').innerText()).slice(0,700)};if(!report.founderGate.loginVisible||report.founderGate.dashboardVisible)report.errors.push({type:'founder-access-gate-failed'});
  await page.goto(base+'#cases',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('#app')&&document.querySelector('#app').innerText.includes('Kaalu'),null,{timeout:12000}).catch(()=>{});
