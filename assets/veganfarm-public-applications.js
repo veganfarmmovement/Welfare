@@ -102,6 +102,39 @@ function bindGrant(){
 var emailForm=document.getElementById('vf-grant-email-form'),verifyForm=document.getElementById('vf-grant-verify-form'),grantForm=document.getElementById('vf-grant-form'),trackForm=document.getElementById('vf-grant-track-form');
 if(!emailForm||emailForm.dataset.bound)return;emailForm.dataset.bound='1';
 var otpInput=verifyForm&&verifyForm.elements.otp;
+var grantDraftKey='vf_fund_grant_draft_v1';
+if(grantForm){
+ var draftNotice=document.createElement('p');
+ draftNotice.className='vf-app-note';
+ draftNotice.setAttribute('role','status');
+ draftNotice.textContent='Your grant form autosaves in this browser tab. After a refresh, verify your email again to reopen the form, then reselect any uploaded documents. Do not use a shared device for private details.';
+ grantForm.insertBefore(draftNotice,grantForm.firstChild);
+ function saveGrantDraft(){
+  try{
+   var values={};
+   Array.prototype.forEach.call(grantForm.elements,function(el){
+    if(!el.name||['file','submit','button'].includes(el.type)||el.name==='website')return;
+    if(el.type==='checkbox'||el.type==='radio')values[el.name]=el.checked;
+    else values[el.name]=el.value;
+   });
+   sessionStorage.setItem(grantDraftKey,JSON.stringify(values));
+  }catch(error){console.warn('Fund Grant draft could not be saved in this browser tab.',error);}
+ }
+ try{
+  var saved=sessionStorage.getItem(grantDraftKey);
+  if(saved){
+   var values=JSON.parse(saved);
+   Object.keys(values).forEach(function(name){
+    var el=grantForm.elements.namedItem(name);if(!el)return;
+    if(el.type==='checkbox'||el.type==='radio')el.checked=!!values[name];
+    else if(el.type!=='file')el.value=values[name];
+   });
+   draftNotice.textContent='Your previous grant details have been restored. Verify your email again if prompted and reselect uploaded documents before submitting.';
+  }
+ }catch(error){console.warn('Fund Grant draft could not be restored.',error);}
+ grantForm.addEventListener('input',saveGrantDraft);
+ grantForm.addEventListener('change',saveGrantDraft);
+}
 if(otpInput){otpInput.addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,10);});otpInput.addEventListener('paste',function(){var el=this;setTimeout(function(){el.value=el.value.replace(/\D/g,'').slice(0,10);},0);});}
 async function requestGrantOtp(){
  var status=document.getElementById('vf-grant-email-status'),sendButton=emailForm.querySelector('button[type=submit]');
@@ -145,7 +178,7 @@ verifyForm.addEventListener('submit',async function(e){
  }finally{button.disabled=false;}
 });
 grantForm.addEventListener('submit',async function(e){e.preventDefault();var status=document.getElementById('vf-grant-submit-status'),button=grantForm.querySelector('button');status.hidden=false;status.className='vf-app-status';status.textContent='Submitting your private application…';button.disabled=true;
-try{var session=(await sb.auth.getSession()).data.session;if(!session||!session.user||!session.user.email_confirmed_at)throw new Error('Your verified email session has expired. Please verify your email again.');var fd=new FormData(grantForm);if(!fd.get('consent'))throw new Error('Please accept the declaration before submitting.');var req=Number(fd.get('amount_requested')),arr=Number(fd.get('amount_arranged')),pending=Number(fd.get('amount_pending'));if(!Number.isFinite(req)||!Number.isFinite(arr)||!Number.isFinite(pending)||Math.abs(req-arr-pending)>1)throw new Error('Requested amount must equal amount already arranged plus remaining amount required.');var files=fd.getAll('documents').filter(function(x){return x instanceof File&&x.size>0;});if(files.length>8)throw new Error('Upload a maximum of 8 documents.');var r=await sb.functions.invoke(endpoint,{body:(function(){fd.set('action','submit_grant');return fd;})()});if(r.error)throw r.error;if(!r.data||!r.data.ok)throw new Error(r.data&&r.data.error||'Application failed.');status.textContent='Application received. Your reference number is '+r.data.reference_code+'. Keep it safe to track your application.'+(r.data.warning?' Note: '+r.data.warning:'');grantForm.reset();var ref=trackForm.elements.reference_code;ref.value=r.data.reference_code;}
+try{var session=(await sb.auth.getSession()).data.session;if(!session||!session.user||!session.user.email_confirmed_at)throw new Error('Your verified email session has expired. Please verify your email again.');var fd=new FormData(grantForm);if(!fd.get('consent'))throw new Error('Please accept the declaration before submitting.');var req=Number(fd.get('amount_requested')),arr=Number(fd.get('amount_arranged')),pending=Number(fd.get('amount_pending'));if(!Number.isFinite(req)||!Number.isFinite(arr)||!Number.isFinite(pending)||Math.abs(req-arr-pending)>1)throw new Error('Requested amount must equal amount already arranged plus remaining amount required.');var files=fd.getAll('documents').filter(function(x){return x instanceof File&&x.size>0;});if(files.length>8)throw new Error('Upload a maximum of 8 documents.');var r=await sb.functions.invoke(endpoint,{body:(function(){fd.set('action','submit_grant');return fd;})()});if(r.error)throw r.error;if(!r.data||!r.data.ok)throw new Error(r.data&&r.data.error||'Application failed.');status.textContent='Application received. Your reference number is '+r.data.reference_code+'. Keep it safe to track your application.'+(r.data.warning?' Note: '+r.data.warning:'');grantForm.reset();try{sessionStorage.removeItem(grantDraftKey);}catch(e){}draftNotice.textContent='Your application has been submitted. The saved draft has been cleared from this browser tab.';var ref=trackForm.elements.reference_code;ref.value=r.data.reference_code;}
 catch(err){status.className='vf-app-status error';status.textContent=err.message||'Could not submit your application.';}finally{button.disabled=false;}});
 trackForm.addEventListener('submit',async function(e){e.preventDefault();var status=document.getElementById('vf-grant-track-status'),button=trackForm.querySelector('button');status.hidden=false;status.textContent='Checking your application…';button.disabled=true;
 try{var session=(await sb.auth.getSession()).data.session;if(!session||!session.user.email_confirmed_at)throw new Error('Verify the email address used for your application first.');var r=await invoke('track_grant',{reference_code:trackForm.elements.reference_code.value.trim()});status.innerHTML='<b>Status:</b> '+esc(String(r.application.status).replace(/_/g,' '))+'<br><b>Last updated:</b> '+esc(new Date(r.application.updated_at).toLocaleString())+(r.application.applicant_message?'<br><b>VEGANFARM update:</b> '+esc(r.application.applicant_message):'');}
