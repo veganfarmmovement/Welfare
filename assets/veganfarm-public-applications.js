@@ -67,7 +67,7 @@ function applyAdoptionDeepLinkShell(){
  var heading=wrap.querySelector(':scope > .vf-app-section-title');if(heading)heading.hidden=true;
  var leads=wrap.querySelectorAll(':scope > .vf-app-lead');if(leads.length)leads[0].hidden=true;
  ['vf-adoption-dashboard-stats','vf-adoption-refresh'].forEach(function(id){var el=document.getElementById(id);if(el)el.hidden=true;});
- var list=document.getElementById('vf-adoption-list');if(list){list.hidden=true;Array.prototype.forEach.call(list.querySelectorAll('.vf-app-card'),function(card){card.hidden=true;});}
+ var list=document.getElementById('vf-adoption-list');if(list&&!adoptionDeepLinkHandled){list.hidden=true;Array.prototype.forEach.call(list.querySelectorAll('.vf-app-card'),function(card){card.hidden=true;});}
  return code;
 }
 function applyAdoptionDeepLinkResult(){

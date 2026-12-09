@@ -49,6 +49,11 @@ async function assertSingleCaseView(expectedName){
   assert.match(text,/Recovering well/);
   assert.match(text,/Vaccination: Partially vaccinated/);
   assert.match(text,new RegExp(expectedName));
+  // Startup callbacks also run at 180ms, 500ms and 1000ms. The selected case
+  // must remain visible after all of them have completed.
+  await page.waitForTimeout(1300);
+  assert.equal(await page.locator('#vf-adoption-case-VF-DL-002').isVisible(),true,'Later startup callbacks must not hide the selected case');
+  assert.equal(await page.locator('#vf-adoption-list .vf-app-card:visible').count(),1,'The selected case must remain the only visible animal card');
 }
 
 try{
