@@ -68,6 +68,7 @@ try{
   await page.goto(sharedUrl.toString(),{waitUntil:'domcontentloaded'});
   await assertSingleCaseView('Virar');
   assert.ok(apiCalls.includes('list_adoptions'),'Adoption list must be requested from the public endpoint');
+  assert.equal(apiCalls.length,2,'Each page view should load the adoption list once, without duplicate startup requests');
   assert.deepEqual(pageErrors,[],'No JavaScript page errors should occur');
   console.log(JSON.stringify({passed:true,shareMessage:payload.text,sharedUrl:sharedUrl.toString(),apiCalls,visibleAnimalCards:1,formHidden:true,otherCasesHidden:true,pageErrors},null,2));
 }catch(error){
