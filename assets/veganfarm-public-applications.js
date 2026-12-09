@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 var sb=window.vfSupabase, endpoint='veganfarm-public-applications';
-var adoptionCache=[],adoptionLoading=false,waDigits='919823762859',grantEmail='',grantOtpSent=false;
+var adoptionCache=[],adoptionLoading=false,lastFocusedAdoptionCase='',waDigits='919823762859',grantEmail='',grantOtpSent=false;
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 var css=`
 .vf-app-wrap{max-width:1120px;margin:0 auto;padding:30px 20px 70px}
@@ -69,7 +69,7 @@ return '<article class="vf-app-card" id="vf-adoption-case-'+esc(String(c.case_co
 }).join(''):'<p class="vf-app-status">There are no approved adoption cases available at the moment.</p>';
 }catch(e){target.innerHTML='<p class="vf-app-status error">Approved adoption cases could not be loaded. Please refresh the page.</p>';}
 finally{adoptionLoading=false;}focusRequestedAdoptionCase();}
-function focusRequestedAdoptionCase(attempt){var requestedCase=new URLSearchParams(window.location.search).get('adoption_case');if(!requestedCase)return;attempt=attempt||0;var safeCode=requestedCase.replace(/[^a-zA-Z0-9_-]/g,'');var card=document.getElementById('vf-adoption-case-'+safeCode);if(card){card.style.scrollMarginTop='110px';card.scrollIntoView({behavior:'smooth',block:'center'});return;}if(attempt<4)setTimeout(function(){focusRequestedAdoptionCase(attempt+1);},350);}
+function focusRequestedAdoptionCase(attempt){var requestedCase=new URLSearchParams(window.location.search).get('adoption_case');if(!requestedCase)return;attempt=attempt||0;var safeCode=requestedCase.replace(/[^a-zA-Z0-9_-]/g,'');if(lastFocusedAdoptionCase===safeCode)return;var card=document.getElementById('vf-adoption-case-'+safeCode);if(card){lastFocusedAdoptionCase=safeCode;card.style.scrollMarginTop='110px';card.scrollIntoView({behavior:'smooth',block:'center'});return;}if(attempt<4)setTimeout(function(){focusRequestedAdoptionCase(attempt+1);},350);}
 
 function bindAdoption(){
  var form=document.getElementById('vf-adoption-form');if(!form||form.dataset.bound)return;form.dataset.bound='1';
