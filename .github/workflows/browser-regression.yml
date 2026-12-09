@@ -7,6 +7,7 @@ on:
       - 'assets/**'
       - 'scripts/browser-audit.mjs'
       - 'scripts/adoption-deeplink-audit.mjs'
+      - 'scripts/ios-safari-audit.mjs'
       - 'scripts/test-rescue-photo-security.mjs'
       - '.github/workflows/browser-regression.yml'
   push:
@@ -59,6 +60,52 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: veganfarm-browser-audit
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+
+  webkit-ios-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install Playwright WebKit
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps webkit
+      - name: Validate audit syntax
+        run: |
+          node --check scripts/browser-audit.mjs
+          node --check scripts/adoption-deeplink-audit.mjs
+      - name: Start local static preview
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory . > /tmp/veganfarm-preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/veganfarm-preview.log
+          exit 1
+      - name: Audit all routes and responsive layouts in iPhone Safari WebKit
+        env:
+          VF_BROWSER: webkit
+        run: node scripts/browser-audit.mjs
+      - name: Audit adoption share links in iPhone Safari WebKit
+        env:
+          VF_BROWSER: webkit
+        run: node scripts/adoption-deeplink-audit.mjs
+      - name: Upload iOS WebKit audit artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: veganfarm-ios-webkit-audit
           path: artifacts/
           if-no-files-found: warn
           retention-days: 14
