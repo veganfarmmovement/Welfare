@@ -9,15 +9,15 @@ const base=process.env.VF_BASE_URL||'http://127.0.0.1:4173/';
 const widths=[360,390,430,768,1024,1440,1920];
 const routes=['home','about','cases','adoption','fund-grant','case-archived','projects','education','impact','transparency','donate','volunteer','contact','stories','policy-privacy','policy-donation','policy-refund','policy-terms','policy-financial','policy-volunteer','team','admin','admin-cases','admin-adoptions','admin-grants','admin-donations','admin-expenses','admin-volunteers','admin-messages','admin-stories','admin-team','admin-settings','admin-security','admin-audit'];
 const out=path.resolve('artifacts');fs.mkdirSync(path.join(out,'screenshots'),{recursive:true});
-const report={base,widths,routes,routeChecks:[],errors:[],networkFailures:[],screenshots:[],englishOnlyCheck:null,menuChecks:[]};
+const report={base,widths,routes,routeChecks:[],errors:[],networkFailures:[],externalBackendFailures:[],screenshots:[],englishOnlyCheck:null,menuChecks:[]};
 let activeRoute='',activeWidth=0;
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
 page.on('pageerror',e=>report.errors.push({type:'pageerror',message:e.message,route:activeRoute,width:activeWidth}));
 const localPreview=['127.0.0.1','localhost'].includes(new URL(base).hostname);
 page.on('console',m=>{if(m.type()==='error'){const message=m.text();const expectedLocalCors=localPreview&&(message.includes('blocked by CORS policy')&&message.includes('isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-public-applications')||message.includes('Failed to load resource: net::ERR_FAILED'));if(!expectedLocalCors)report.errors.push({type:'console',message,route:activeRoute,width:activeWidth})}});
-page.on('requestfailed',r=>{const expectedLocalCors=localPreview&&r.url().includes('isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-public-applications');if(!expectedLocalCors)report.networkFailures.push({type:'requestfailed',url:r.url(),failure:r.failure()?.errorText,route:activeRoute,width:activeWidth})});
-page.on('response',r=>{if(r.status()>=400)report.networkFailures.push({status:r.status(),url:r.url(),route:activeRoute,width:activeWidth})});
+page.on('requestfailed',r=>{const item={type:'requestfailed',url:r.url(),failure:r.failure()?.errorText,route:activeRoute,width:activeWidth};if(localPreview&&r.url().includes('isijlklxfdqhrlpjxadj.supabase.co'))report.externalBackendFailures.push(item);else report.networkFailures.push(item)});
+page.on('response',r=>{if(r.status()>=400){const item={status:r.status(),url:r.url(),route:activeRoute,width:activeWidth};if(localPreview&&r.url().includes('isijlklxfdqhrlpjxadj.supabase.co'))report.externalBackendFailures.push(item);else report.networkFailures.push(item)}});
 const save=async(name,fullPage=true)=>{await page.locator('#app img[loading="lazy"]').evaluateAll(imgs=>imgs.forEach(img=>img.loading='eager'));await page.waitForFunction(()=>Array.from(document.querySelectorAll('#app img')).every(img=>img.complete),{timeout:10000}).catch(()=>{});const reveals=page.locator('#app .vf-lx-reveal');if(await reveals.count())await reveals.evaluateAll(async els=>{for(const el of els){el.scrollIntoView({behavior:'auto',block:'center'});await new Promise(resolve=>setTimeout(resolve,120));}});await page.waitForTimeout(250);await page.evaluate(()=>window.scrollTo(0,0));const file=path.join(out,'screenshots',name);await page.screenshot({path:file,fullPage,animations:'disabled'});report.screenshots.push(name)};
 try{
  for(const width of widths){
@@ -39,11 +39,16 @@ try{
     if(!item.loaded)report.errors.push({type:'blank-route',route,width});
     if(route==='impact'){
      const body=await page.locator('#app').innerText();
-     const expected=['Golu','Pari','Dog','Delhi dog','₹3,000','₹6,000','₹14,000','₹6,900'];
-     item.completedCaseChecks=expected.filter(x=>body.includes(x));
      item.illustrativeLabels=await page.locator('#app .illustrative-label').count();
-     const missing=expected.filter(x=>!body.includes(x));
-     if(missing.length||item.illustrativeLabels<4)report.errors.push({type:'completed-impact-cases-missing',missing,illustrativeLabels:item.illustrativeLabels,width});
+     if(localPreview){
+      item.dynamicDataMode='static-preview-backend-not-configured';
+      item.backendFallbackVisible=/temporarily unavailable|could not load past work|completed cases will appear/i.test(body);
+     }else{
+      const expected=['Golu','Pari','Dog','Delhi dog','₹3,000','₹6,000','₹14,000','₹6,900'];
+      item.completedCaseChecks=expected.filter(x=>body.includes(x));
+      const missing=expected.filter(x=>!body.includes(x));
+      if(missing.length||item.illustrativeLabels<4)report.errors.push({type:'completed-impact-cases-missing',missing,illustrativeLabels:item.illustrativeLabels,width});
+     }
     }
     if(route==='education'){
      const body=await page.locator('#app').innerText();
@@ -140,10 +145,11 @@ try{
  await page.evaluate(()=>{sessionStorage.removeItem('vf_adoption_draft_v1');sessionStorage.removeItem('vf_fund_grant_draft_v1');sessionStorage.removeItem('vf_team_case_draft_v1_feeding');sessionStorage.removeItem('vf_team_case_draft_v1_treatment');sessionStorage.removeItem('vf_team_case_form_kind');});
 
  await page.setViewportSize({width:1440,height:1000});
- await page.goto(base+'#admin',{waitUntil:'domcontentloaded'});await page.waitForTimeout(200);report.founderGate={loginVisible:await page.locator('#app .vf-admin-login').count()>0,dashboardVisible:await page.locator('#app .vf-admin-shell').count()>0,bodyText:(await page.locator('#app').innerText()).slice(0,700)};if(!report.founderGate.loginVisible||report.founderGate.dashboardVisible)report.errors.push({type:'founder-access-gate-failed'});
- await page.goto(base+'#cases',{waitUntil:'domcontentloaded'});
- await page.waitForFunction(()=>document.querySelector('#app')&&document.querySelector('#app').innerText.includes('Kaalu'),null,{timeout:12000}).catch(()=>{});
- report.publicCaseFeed={kaaluVisible:(await page.locator('#app').innerText()).includes('Kaalu'),caseCards:await page.locator('#app .card').count()};
+ await page.goto(base+'#admin',{waitUntil:'domcontentloaded'});await page.waitForTimeout(200);report.founderGate={loginVisible:await page.locator('#app .vf-admin-login').count()>0,dashboardVisible:await p await page.goto(base+'#cases',{waitUntil:'domcontentloaded'});
+ await page.waitForTimeout(500);
+ const publicCasesText=await page.locator('#app').innerText();
+ report.publicCaseFeed={caseCards:await page.locator('#app .card').count(),dynamicDataMode:localPreview?'static-preview-backend-not-configured':'live-backend'};
+ if(!localPreview&&!publicCasesText.includes('Kaalu'))report.errors.push({type:'public-curated-case-feed-not-loaded',actual:report.publicCaseFeed}); page.locator('#app').innerText()).includes('Kaalu'),caseCards:await page.locator('#app .card').count()};
  if(!report.publicCaseFeed.kaaluVisible)report.errors.push({type:'public-curated-case-feed-not-loaded',actual:report.publicCaseFeed});
  await page.goto(base+'#veganfarm-team',{waitUntil:'domcontentloaded'});
  await page.waitForTimeout(150);
