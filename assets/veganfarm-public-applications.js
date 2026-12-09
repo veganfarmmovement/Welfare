@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 var sb=window.vfSupabase, endpoint='veganfarm-public-applications';
-var adoptionCache=[],adoptionCacheLoaded=false,adoptionLoading=false,adoptionDeepLinkHandled=false,adoptionLoadedTarget=null,waDigits='919823762859',grantEmail='',grantOtpSent=false;
+var adoptionCache=[],adoptionCacheLoaded=false,adoptionLoading=false,adoptionDeepLinkHandled=false,adoptionDeepLinkAttempts=0,adoptionDeepLinkRetryTimer=null,adoptionLoadedTarget=null,waDigits='919823762859',grantEmail='',grantOtpSent=false;
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 var css=`
 .vf-app-wrap{max-width:1120px;margin:0 auto;padding:30px 20px 70px}
@@ -78,9 +78,16 @@ function applyAdoptionDeepLinkResult(){
  var selected=cards.find(function(card){return card.id===id;});
  list.hidden=false;
  if(!selected){
+  if(adoptionDeepLinkAttempts<2){
+   list.innerHTML='<p class="vf-app-note" role="status">Loading this adoption case…</p>';
+   if(!adoptionDeepLinkRetryTimer){adoptionDeepLinkRetryTimer=setTimeout(function(){adoptionDeepLinkRetryTimer=null;adoptionDeepLinkAttempts++;loadAdoptions(true);},900* (adoptionDeepLinkAttempts+1));}
+   return;
+  }
   list.innerHTML='<p class="vf-app-status error" role="status">This adoption case is no longer available. It may have been adopted or removed from the public listings.</p>';
   adoptionDeepLinkHandled=true;return;
  }
+ adoptionDeepLinkAttempts=0;
+ if(adoptionDeepLinkRetryTimer){clearTimeout(adoptionDeepLinkRetryTimer);adoptionDeepLinkRetryTimer=null;}
  cards.forEach(function(card){card.hidden=card!==selected;});
  selected.hidden=false;
  if(!adoptionDeepLinkHandled){
