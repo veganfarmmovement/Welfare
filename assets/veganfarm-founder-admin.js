@@ -26,7 +26,7 @@ function login(){
  document.getElementById('vf-admin-login-form').addEventListener('submit',async function(e){
   e.preventDefault();if(busy)return;busy=true;var btn=this.querySelector('button'),err=document.getElementById('vf-admin-login-error'),pin=this.elements.pin.value;
   btn.disabled=true;btn.textContent='Verifying securely…';err.textContent='';
-  try{var r=await sb.functions.invoke('veganfarm-founder-admin',{body:{action:'verify',pin:pin}});if(r.error)throw new Error(await errorText(r.error));if(!r.data||!r.data.ok||!r.data.token)throw new Error(r.data&&r.data.error||'Access denied.');setToken(r.data.token);this.reset();err.classList.add('is-loading');err.textContent='Access verified. Opening your dashboard…';busy=false;await refresh();}
+  try{var r=await sb.functions.invoke('veganfarm-founder-admin',{body:{action:'verify',pin:pin}});if(r.error)throw new Error(await errorText(r.error));if(!r.data||!r.data.ok||!r.data.token)throw new Error(r.data&&r.data.error||'Access denied.');setToken(r.data.token);err.classList.add('is-loading');err.textContent='Access verified. Opening your dashboard…';this.reset();busy=false;await refresh();}
   catch(x){err.textContent=await errorText(x);btn.disabled=false;btn.textContent='Unlock administration';}
   finally{busy=false;}
  });
