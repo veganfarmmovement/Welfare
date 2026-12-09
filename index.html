@@ -2100,9 +2100,48 @@ currentUser().then(function(u){
     return '<section class="sec"><div class="wrap" style="max-width:1100px"><div class="row" style="justify-content:space-between"><h1 style="font-size:2rem">My submissions</h1><a class="btn out sm" href="#team">Back to portal</a></div><p class="mut">The Founder reviews every Feeding and Treatment submission before it becomes public.</p>'+
       (rows.length?tbl(['Case ID','Animal / group','Form type','Status','Founder note'],rows):'<p class="note">You have not submitted any cases yet.</p>')+'</div></section>';
   }
+  function bindTeamCaseDraft(form,kind){
+    if(!form||form.dataset.vfDraftBound)return;
+    form.dataset.vfDraftBound='1';
+    var key='vf_team_case_draft_v1_'+String(kind).toLowerCase();
+    var notice=document.createElement('p');
+    notice.className='vf-case-note';
+    notice.setAttribute('role','status');
+    notice.textContent='Draft autosaves in this browser tab. After a refresh, reselect uploaded photos, reports, bills and videos because browsers cannot restore file uploads. Do not use a shared device for private details.';
+    form.insertBefore(notice,form.firstChild);
+    function save(){
+      try{
+        var values={};
+        Array.prototype.forEach.call(form.elements,function(el){
+          if(!el.name||['file','submit','button'].includes(el.type))return;
+          if(el.type==='checkbox'||el.type==='radio')values[el.name]=el.checked;
+          else values[el.name]=el.value;
+        });
+        sessionStorage.setItem(key,JSON.stringify(values));
+      }catch(error){console.warn('Team draft could not be saved in this browser tab.',error);}
+    }
+    try{
+      var raw=sessionStorage.getItem(key);
+      if(raw){
+        var values=JSON.parse(raw);
+        Object.keys(values).forEach(function(name){
+          var el=form.elements.namedItem(name);if(!el)return;
+          if(el.type==='checkbox'||el.type==='radio')el.checked=!!values[name];
+          else if(el.type!=='file')el.value=values[name];
+        });
+        notice.textContent='Your saved draft has been restored. Please reselect any uploaded files before submitting.';
+      }
+    }catch(error){console.warn('Team draft could not be restored.',error);}
+    form.addEventListener('input',save);
+    form.addEventListener('change',save);
+  }
   window.showTeamCaseForm=function(kind){
     var target=document.getElementById('vf-team-case-form');if(!target)return;
-    target.innerHTML=kind==='Feeding'?feedingForm():kind==='Treatment'?treatmentForm():'<p class="note">Select a form above.</p>';
+    if(kind!=='Feeding'&&kind!=='Treatment')return;
+    try{sessionStorage.setItem('vf_team_case_form_kind',kind);}catch(_e){}
+    target.innerHTML=kind==='Feeding'?feedingForm():treatmentForm();
+    var form=target.querySelector('form.vf-case-form');
+    if(form)bindTeamCaseDraft(form,kind);
   };
   window.TEAM2=function(h){
     if(window.vfRole==='team'){
@@ -2413,6 +2452,13 @@ currentUser().then(function(u){
         '<p class="vf-team-access-footnote">Access is verified securely. Do not share the Team access code outside the authorised team.</p>'+
         '</div></section>';
     }
+    var savedKind='';
+    try{savedKind=sessionStorage.getItem('vf_team_case_form_kind')||'';}catch(_e){}
+    if(savedKind==='Feeding'||savedKind==='Treatment'){
+      setTimeout(function(){
+        if(document.getElementById('vf-team-case-form')&&typeof window.showTeamCaseForm==='function')window.showTeamCaseForm(savedKind);
+      },60);
+    }
     return '<section class="sec"><div class="wrap" style="max-width:920px">'+
       '<div class="row" style="justify-content:space-between;align-items:center;gap:12px">'+
       '<div><h1 style="font-size:2.1rem">VEGANFARM Team</h1><p class="mut">Private case-submission workspace. Every appeal is reviewed by the Founder before publication.</p></div>'+
@@ -2505,6 +2551,10 @@ currentUser().then(function(u){
       if(result.error)throw result.error;
       var data=result.data||{};
       if(data.ok!==true)throw new Error(data.error||'Case submission failed.');
+      try{
+        sessionStorage.removeItem('vf_team_case_draft_v1_'+kind.toLowerCase());
+        sessionStorage.removeItem('vf_team_case_form_kind');
+      }catch(_draftError){}
       var target=document.getElementById('vf-team-case-form');
       if(target){
         target.innerHTML='<div class="note" role="status"><b>Case '+escapeHtml(data.case_code||'submitted')+' received.</b> Your '+escapeHtml(kind)+' submission has been saved to the database and sent to Founder → Rescue Appeals for review. It will not be published until the Founder approves it.'+(data.warning?'<br><span style="color:#92400e">'+escapeHtml(data.warning)+'</span>':'')+'</div>'+
@@ -2649,6 +2699,6 @@ currentUser().then(function(u){
 <script src="assets/veganfarm-funding-dashboard.js?v=20261202-donors-whatsapp-monthly"></script>
 <script src="assets/veganfarm-frontend-v2.js?v=20261202-impact-5"></script>
 <script src="assets/veganfarm-luxury-cinematic.js?v=20261130-performance-1"></script>
-<script src="assets/veganfarm-public-applications.js?v=20261202-monthly-appeals"></script>
+<script src="assets/veganfarm-public-applications.js?v=20261208-draft-autosave"></script>
 <script src="assets/veganfarm-founder-admin.js?v=20261202-funding-2" defer></script>
 <script src="assets/veganfarm-help-assistant.js?v=20261130-performance-1" defer></script>\n</body></html>
