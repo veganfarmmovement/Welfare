@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -11,8 +11,9 @@ const routes=['home','about','cases','adoption','fund-grant','case-archived','pr
 const out=path.resolve('artifacts');fs.mkdirSync(path.join(out,'screenshots'),{recursive:true});
 const report={base,widths,routes,routeChecks:[],errors:[],networkFailures:[],externalBackendFailures:[],screenshots:[],englishOnlyCheck:null,menuChecks:[]};
 let activeRoute='',activeWidth=0;
-const browser=await chromium.launch({headless:true});
-const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
+const useWebKit=process.env.VF_BROWSER==='webkit';
+const browser=await (useWebKit?webkit:chromium).launch({headless:true});
+const page=await browser.newPage(useWebKit?{...devices['iPhone 13'],viewport:{width:1440,height:1000}}:{viewport:{width:1440,height:1000},deviceScaleFactor:1});
 page.on('pageerror',e=>report.errors.push({type:'pageerror',message:e.message,route:activeRoute,width:activeWidth}));
 const localPreview=['127.0.0.1','localhost'].includes(new URL(base).hostname);
 const localSupabase400ConsoleEvents=[];
