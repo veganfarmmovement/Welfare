@@ -164,6 +164,6 @@ try{
  catch(e){report.baselineScreenshotUnavailable=e.message}
  finally{await baselinePage.close()}
  fs.writeFileSync(path.join(out,'browser-audit.json'),JSON.stringify(report,null,2));
- console.log(JSON.stringify({routeChecks:report.routeChecks.length,errors:report.errors,networkFailures:report.networkFailures.length,screenshots:report.screenshots.length,englishOnlyCheck:report.englishOnlyCheck,menuChecks:report.menuChecks,team:report.team,founderGate:report.founderGate},null,2));
+ console.log(JSON.stringify({routeChecks:report.routeChecks.length,errors:report.errors,networkFailures:report.networkFailures.length,externalBackendFailures:report.externalBackendFailures.length,screenshots:report.screenshots.length,englishOnlyCheck:report.englishOnlyCheck,menuChecks:report.menuChecks,team:report.team,formDraftChecks:report.formDraftChecks,founderGate:report.founderGate},null,2));
 }finally{await browser.close()}
 if(report.errors.length||report.networkFailures.length)process.exitCode=1;
