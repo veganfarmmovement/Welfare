@@ -48,7 +48,6 @@ function field(label,name,type,required,placeholder){return '<label class="vf-ap
 function selectField(label,name,opts,required){return '<label class="vf-app-field">'+esc(label)+(required?' *':'')+'<select name="'+esc(name)+'" '+(required?'required':'')+'><option value="">Select</option>'+opts.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('')+'</select></label>';}
 function area(label,name,required,rows){return '<label class="vf-app-field">'+esc(label)+(required?' *':'')+'<textarea name="'+esc(name)+'" rows="'+(rows||3)+'" '+(required?'required':'')+'></textarea></label>';}
 function adoptionPage(){
-if((new URLSearchParams(window.location.search).get('a')||new URLSearchParams(window.location.search).get('adoption_case'))){var deepLinkPanel=document.getElementById('vf-adoption-submit-panel');if(deepLinkPanel)deepLinkPanel.style.display='none';}
 scheduleAdoptionLoad();
 setTimeout(bindAdoption,120);
 return '<section class="vf-app-wrap"><div class="vf2-page-hero"><span class="vf-app-eyebrow">VEGANFARM · ADOPTION NETWORK</span><h1 class="vf-app-title">Help an animal find a home.</h1><p class="vf-app-lead">Submit an animal for adoption. Every listing is reviewed by VEGANFARM before it becomes visible to the public.</p></div>'+
@@ -59,17 +58,47 @@ area('Health condition / medical information','health_status',false)+area('Why d
 '<label class="vf-app-field" style="font-weight:500"><span><input type="checkbox" name="consent" required> I confirm that I have permission to submit these details and photographs, and agree that VEGANFARM may publish selected adoption information after approval.</span></label><label class="vf-app-honey">Website <input name="website" tabindex="-1" autocomplete="off"></label><p id="vf-adoption-status" class="vf-app-status" role="status" aria-live="polite" hidden></p><button class="vf-app-btn" type="submit">Submit adoption case for review</button></form></div>'+
 '<h2 class="vf-app-section-title">Adoption Live Dashboard</h2><p class="vf-app-lead">Browse verified, approved animals currently listed by VEGANFARM. Share an individual case to help it reach more potential adopters. The dashboard refreshes automatically while this page is open.</p><div id="vf-adoption-dashboard-stats" class="vf-app-dashboard" aria-live="polite"><div class="vf-app-stat"><strong>—</strong><span>Live cases</span></div><div class="vf-app-stat"><strong>—</strong><span>Dogs</span></div><div class="vf-app-stat"><strong>—</strong><span>Cats</span></div><div class="vf-app-stat"><strong>—</strong><span>Urgent cases</span></div></div><button class="vf-app-btn secondary" type="button" id="vf-adoption-refresh">Refresh live dashboard</button><div id="vf-adoption-list" class="vf-app-cards"><p class="vf-app-note">Loading approved adoption cases…</p></div></section>';
 }
-function scheduleAdoptionLoad(){[0,180,500,1000].forEach(function(delay){setTimeout(function(){if(location.hash==='#adoption'||document.getElementById('vf-adoption-list')){loadWa();loadAdoptions();bindAdoption();}},delay);});}
+function adoptionDeepLinkCode(){var p=new URLSearchParams(window.location.search);return p.get('a')||p.get('adoption_case')||'';}
+function applyAdoptionDeepLinkShell(){
+ var code=adoptionDeepLinkCode();if(!code)return '';
+ var wrap=document.querySelector('#app .vf-app-wrap');if(!wrap)return code;
+ var panel=document.getElementById('vf-adoption-submit-panel');if(panel){panel.hidden=true;panel.style.display='none';}
+ var hero=wrap.querySelector('.vf2-page-hero');if(hero)hero.hidden=true;
+ var heading=wrap.querySelector(':scope > .vf-app-section-title');if(heading)heading.hidden=true;
+ var leads=wrap.querySelectorAll(':scope > .vf-app-lead');if(leads.length)leads[0].hidden=true;
+ ['vf-adoption-dashboard-stats','vf-adoption-refresh'].forEach(function(id){var el=document.getElementById(id);if(el)el.hidden=true;});
+ var list=document.getElementById('vf-adoption-list');if(list){list.hidden=true;Array.prototype.forEach.call(list.querySelectorAll('.vf-app-card'),function(card){card.hidden=true;});}
+ return code;
+}
+function applyAdoptionDeepLinkResult(){
+ var code=applyAdoptionDeepLinkShell();if(!code)return;
+ var list=document.getElementById('vf-adoption-list');if(!list)return;
+ var id='vf-adoption-case-'+code.replace(/[^a-zA-Z0-9_-]/g,'');
+ var cards=Array.prototype.slice.call(list.querySelectorAll('.vf-app-card'));
+ var selected=cards.find(function(card){return card.id===id;});
+ list.hidden=false;
+ if(!selected){
+  list.innerHTML='<p class="vf-app-status error" role="status">This adoption case is no longer available. It may have been adopted or removed from the public listings.</p>';
+  adoptionDeepLinkHandled=true;return;
+ }
+ cards.forEach(function(card){card.hidden=card!==selected;});
+ selected.hidden=false;
+ if(!adoptionDeepLinkHandled){
+  adoptionDeepLinkHandled=true;
+  setTimeout(function(){selected.scrollIntoView({behavior:'auto',block:'start'});selected.setAttribute('tabindex','-1');selected.focus({preventScroll:true});},120);
+ }
+}
+function scheduleAdoptionLoad(){[0,180,500,1000].forEach(function(delay){setTimeout(function(){if(location.hash==='#adoption'||document.getElementById('vf-adoption-list')){applyAdoptionDeepLinkShell();loadWa();loadAdoptions();bindAdoption();}},delay);});}
 async function loadAdoptions(){
 var target=document.getElementById('vf-adoption-list');if(!target||adoptionLoading)return;
-adoptionLoading=true;
-try{var r=await invoke('list_adoptions');adoptionCache=r.cases||[];var stats=document.getElementById('vf-adoption-dashboard-stats');if(stats){var dogs=adoptionCache.filter(function(c){return String(c.animal_type||'').toLowerCase()==='dog';}).length,cats=adoptionCache.filter(function(c){return String(c.animal_type||'').toLowerCase()==='cat';}).length,urgent=adoptionCache.filter(function(c){return c.urgent===true||String(c.urgent).toLowerCase()==='true';}).length;stats.innerHTML='<div class="vf-app-stat"><strong>'+adoptionCache.length+'</strong><span>Live cases</span></div><div class="vf-app-stat"><strong>'+dogs+'</strong><span>Dogs</span></div><div class="vf-app-stat"><strong>'+cats+'</strong><span>Cats</span></div><div class="vf-app-stat"><strong>'+urgent+'</strong><span>Urgent cases</span></div>';}target.innerHTML=adoptionCache.length?adoptionCache.map(function(c){
+var loadSucceeded=false;adoptionLoading=true;
+try{var r=await invoke('list_adoptions');loadSucceeded=true;adoptionCache=r.cases||[];var stats=document.getElementById('vf-adoption-dashboard-stats');if(stats){var dogs=adoptionCache.filter(function(c){return String(c.animal_type||'').toLowerCase()==='dog';}).length,cats=adoptionCache.filter(function(c){return String(c.animal_type||'').toLowerCase()==='cat';}).length,urgent=adoptionCache.filter(function(c){return c.urgent===true||String(c.urgent).toLowerCase()==='true';}).length;stats.innerHTML='<div class="vf-app-stat"><strong>'+adoptionCache.length+'</strong><span>Live cases</span></div><div class="vf-app-stat"><strong>'+dogs+'</strong><span>Dogs</span></div><div class="vf-app-stat"><strong>'+cats+'</strong><span>Cats</span></div><div class="vf-app-stat"><strong>'+urgent+'</strong><span>Urgent cases</span></div>';}target.innerHTML=adoptionCache.length?adoptionCache.map(function(c){
 var msg='Hello VEGANFARM Movement, I am interested in adopting '+(c.animal_name||'this animal')+'. Case ID: '+c.case_code+'. Please connect me with the concerned person and guide me through the adoption process.';
 var link='https://wa.me/'+waDigits+'?text='+encodeURIComponent(msg);
 return '<article class="vf-app-card" id="vf-adoption-case-'+esc(String(c.case_code||'').replace(/[^a-zA-Z0-9_-]/g,''))+'">'+(c.photos&&c.photos[0]?'<img src="'+esc(c.photos[0])+'" alt="'+esc(c.animal_name)+' available for adoption">':'<div style="height:220px;background:#f2f4ed"></div>')+'<div class="vf-app-card-body"><div class="vf-app-meta">'+esc(c.case_code)+' · '+esc(c.animal_type||'Animal')+' · '+esc(c.animal_location||'')+'</div><h3>'+esc(c.animal_name)+'</h3><div class="vf-app-meta">'+[c.breed,c.age_text,c.gender].filter(Boolean).map(esc).join(' · ')+'</div><p>'+esc(c.adoption_reason||c.description||'This animal is looking for a responsible home.')+'</p>'+(c.health_status?'<p><b>Health:</b> '+esc(c.health_status)+'</p>':'')+'<p class="vf-app-meta">Vaccination: '+esc(c.vaccination_status||'Not specified')+' · Sterilisation: '+esc(c.sterilisation_status||'Not specified')+'</p><a class="vf-app-btn" target="_blank" rel="noopener noreferrer" href="'+esc(link)+'">I WANT TO ADOPT</a><button class="vf-app-btn secondary vf-app-share" type="button" data-share-adoption="'+esc(c.case_code)+'">Share case</button></div></article>';
 }).join(''):'<p class="vf-app-status">There are no approved adoption cases available at the moment.</p>';
 }catch(e){target.innerHTML='<p class="vf-app-status error">Approved adoption cases could not be loaded. Please refresh the page.</p>';}
-finally{adoptionLoading=false;}var requestedParams=new URLSearchParams(window.location.search),requestedCase=requestedParams.get('a')||requestedParams.get('adoption_case');if(requestedCase&&!adoptionDeepLinkHandled){var requestedId='vf-adoption-case-'+requestedCase.replace(/[^a-zA-Z0-9_-]/g,'');var requestedCard=document.getElementById(requestedId);if(requestedCard){adoptionDeepLinkHandled=true;setTimeout(function(){requestedCard.scrollIntoView({behavior:'smooth',block:'start'});requestedCard.setAttribute('tabindex','-1');requestedCard.focus({preventScroll:true});},180);}else if(!adoptionCache.length){/* Keep waiting for the live list to load. */}else{adoptionDeepLinkHandled=true;}}}
+finally{adoptionLoading=false;}if(loadSucceeded)applyAdoptionDeepLinkResult();}
 
 function bindAdoption(){
  var form=document.getElementById('vf-adoption-form');if(!form||form.dataset.bound)return;form.dataset.bound='1';
