@@ -80,7 +80,15 @@ function applyAdoptionDeepLinkResult(){
  if(!selected){
   if(adoptionDeepLinkAttempts<2){
    list.innerHTML='<p class="vf-app-note" role="status">Loading this adoption case…</p>';
-   if(!adoptionDeepLinkRetryTimer){adoptionDeepLinkRetryTimer=setTimeout(function(){adoptionDeepLinkRetryTimer=null;adoptionDeepLinkAttempts++;loadAdoptions(true);},900* (adoptionDeepLinkAttempts+1));}
+   if(!adoptionDeepLinkRetryTimer){
+    var retryDelay=900*(adoptionDeepLinkAttempts+1);
+    adoptionDeepLinkRetryTimer=setTimeout(function retryAdoptionDeepLink(){
+     if(adoptionLoading){adoptionDeepLinkRetryTimer=setTimeout(retryAdoptionDeepLink,150);return;}
+     adoptionDeepLinkRetryTimer=null;
+     adoptionDeepLinkAttempts++;
+     loadAdoptions(true);
+    },retryDelay);
+   }
    return;
   }
   list.innerHTML='<p class="vf-app-status error" role="status">This adoption case is no longer available. It may have been adopted or removed from the public listings.</p>';
