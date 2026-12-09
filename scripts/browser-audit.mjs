@@ -117,12 +117,12 @@ try{
  if(!report.teamSubmitHandler.secureEdgeFunction||!report.teamSubmitHandler.usesGateToken||!report.teamSubmitHandler.usesFormData)report.errors.push({type:'team-submit-handler-not-secure',actual:report.teamSubmitHandler});
  await page.setViewportSize({width:1440,height:1000});
 
- await page.goto(base+'#admin',{waitUntil:'domcontentloaded'});await page.waitForTimeout(200);report.founderGate={loginVisible:await page.locator('#app .vf-admin-login').count()>0,dashboardVisible:await p await page.goto(base+'#cases',{waitUntil:'domcontentloaded'});
+ await page.goto(base+'#admin',{waitUntil:'domcontentloaded'});await page.waitForTimeout(200);report.founderGate={loginVisible:await page.locator('#app .vf-admin-login').count()>0,dashboardVisible:await page.locator('#app .vf-admin-shell').count()>0,bodyText:(await page.locator('#app').innerText()).slice(0,700)};if(!report.founderGate.loginVisible||report.founderGate.dashboardVisible)report.errors.push({type:'founder-access-gate-failed'});
+ await page.goto(base+'#cases',{waitUntil:'domcontentloaded'});
  await page.waitForTimeout(500);
  const publicCasesText=await page.locator('#app').innerText();
  report.publicCaseFeed={caseCards:await page.locator('#app .card').count(),dynamicDataMode:localPreview?'static-preview-backend-not-configured':'live-backend'};
- if(!localPreview&&!publicCasesText.includes('Kaalu'))report.errors.push({type:'public-curated-case-feed-not-loaded',actual:report.publicCaseFeed}); page.locator('#app').innerText()).includes('Kaalu'),caseCards:await page.locator('#app .card').count()};
- if(!report.publicCaseFeed.kaaluVisible)report.errors.push({type:'public-curated-case-feed-not-loaded',actual:report.publicCaseFeed});
+ if(!localPreview&&!publicCasesText.includes('Kaalu'))report.errors.push({type:'public-curated-case-feed-not-loaded',actual:report.publicCaseFeed});
  await page.goto(base+'#veganfarm-team',{waitUntil:'domcontentloaded'});
  await page.waitForTimeout(150);
  const teamRouteText=await page.locator('#app').innerText();
@@ -136,6 +136,6 @@ try{
  catch(e){report.baselineScreenshotUnavailable=e.message}
  finally{await baselinePage.close()}
  fs.writeFileSync(path.join(out,'browser-audit.json'),JSON.stringify(report,null,2));
- console.log(JSON.stringify({routeChecks:report.routeChecks.length,errors:report.errors,networkFailures:report.networkFailures.length,screenshots:report.screenshots.length,englishOnlyCheck:report.englishOnlyCheck,menuChecks:report.menuChecks,team:report.team,founderGate:report.founderGate},null,2));
+ console.log(JSON.stringify({routeChecks:report.routeChecks.length,errors:report.errors,networkFailures:report.networkFailures.length,externalBackendFailures:report.externalBackendFailures.length,screenshots:report.screenshots.length,englishOnlyCheck:report.englishOnlyCheck,menuChecks:report.menuChecks,team:report.team,founderGate:report.founderGate},null,2));
 }finally{await browser.close()}
 if(report.errors.length||report.networkFailures.length)process.exitCode=1;
