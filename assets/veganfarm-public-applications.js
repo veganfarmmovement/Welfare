@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 var sb=window.vfSupabase, endpoint='veganfarm-public-applications';
-var adoptionCache=[],adoptionLoading=false,adoptionDeepLinkHandled=false,adoptionLoadedTarget=null,waDigits='919823762859',grantEmail='',grantOtpSent=false;
+var adoptionCache=[],adoptionCacheLoaded=false,adoptionLoading=false,adoptionDeepLinkHandled=false,adoptionLoadedTarget=null,waDigits='919823762859',grantEmail='',grantOtpSent=false;
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 var css=`
 .vf-app-wrap{max-width:1120px;margin:0 auto;padding:30px 20px 70px}
@@ -89,16 +89,23 @@ function applyAdoptionDeepLinkResult(){
  }
 }
 function scheduleAdoptionLoad(){[0,180,500,1000].forEach(function(delay){setTimeout(function(){var target=document.getElementById('vf-adoption-list');if(location.hash==='#adoption'||target){applyAdoptionDeepLinkShell();if(target&&target!==adoptionLoadedTarget)loadAdoptions();bindAdoption();}},delay);});}
-async function loadAdoptions(){
-var target=document.getElementById('vf-adoption-list');if(!target||adoptionLoading)return;
-var loadSucceeded=false;adoptionLoading=true;
-try{var r=await invoke('list_adoptions');loadSucceeded=true;adoptionLoadedTarget=target;adoptionCache=r.cases||[];var stats=document.getElementById('vf-adoption-dashboard-stats');if(stats){var dogs=adoptionCache.filter(function(c){return String(c.animal_type||'').toLowerCase()==='dog';}).length,cats=adoptionCache.filter(function(c){return String(c.animal_type||'').toLowerCase()==='cat';}).length,urgent=adoptionCache.filter(function(c){return c.urgent===true||String(c.urgent).toLowerCase()==='true';}).length;stats.innerHTML='<div class="vf-app-stat"><strong>'+adoptionCache.length+'</strong><span>Live cases</span></div><div class="vf-app-stat"><strong>'+dogs+'</strong><span>Dogs</span></div><div class="vf-app-stat"><strong>'+cats+'</strong><span>Cats</span></div><div class="vf-app-stat"><strong>'+urgent+'</strong><span>Urgent cases</span></div>';}target.innerHTML=adoptionCache.length?adoptionCache.map(function(c){
+function renderAdoptions(target){
+var stats=document.getElementById('vf-adoption-dashboard-stats');if(stats){var dogs=adoptionCache.filter(function(c){return String(c.animal_type||'').toLowerCase()==='dog';}).length,cats=adoptionCache.filter(function(c){return String(c.animal_type||'').toLowerCase()==='cat';}).length,urgent=adoptionCache.filter(function(c){return c.urgent===true||String(c.urgent).toLowerCase()==='true';}).length;stats.innerHTML='<div class="vf-app-stat"><strong>'+adoptionCache.length+'</strong><span>Live cases</span></div><div class="vf-app-stat"><strong>'+dogs+'</strong><span>Dogs</span></div><div class="vf-app-stat"><strong>'+cats+'</strong><span>Cats</span></div><div class="vf-app-stat"><strong>'+urgent+'</strong><span>Urgent cases</span></div>';}target.innerHTML=adoptionCache.length?adoptionCache.map(function(c){
 var msg='Hello VEGANFARM Movement, I am interested in adopting '+(c.animal_name||'this animal')+'. Case ID: '+c.case_code+'. Please connect me with the concerned person and guide me through the adoption process.';
 var link='https://wa.me/'+waDigits+'?text='+encodeURIComponent(msg);
 return '<article class="vf-app-card" id="vf-adoption-case-'+esc(String(c.case_code||'').replace(/[^a-zA-Z0-9_-]/g,''))+'">'+(c.photos&&c.photos[0]?'<img src="'+esc(c.photos[0])+'" alt="'+esc(c.animal_name)+' available for adoption">':'<div style="height:220px;background:#f2f4ed"></div>')+'<div class="vf-app-card-body"><div class="vf-app-meta">'+esc(c.case_code)+' · '+esc(c.animal_type||'Animal')+' · '+esc(c.animal_location||'')+'</div><h3>'+esc(c.animal_name)+'</h3><div class="vf-app-meta">'+[c.breed,c.age_text,c.gender].filter(Boolean).map(esc).join(' · ')+'</div><p>'+esc(c.adoption_reason||c.description||'This animal is looking for a responsible home.')+'</p>'+(c.health_status?'<p><b>Health:</b> '+esc(c.health_status)+'</p>':'')+'<p class="vf-app-meta">Vaccination: '+esc(c.vaccination_status||'Not specified')+' · Sterilisation: '+esc(c.sterilisation_status||'Not specified')+'</p><a class="vf-app-btn" target="_blank" rel="noopener noreferrer" href="'+esc(link)+'">I WANT TO ADOPT</a><button class="vf-app-btn secondary vf-app-share" type="button" data-share-adoption="'+esc(c.case_code)+'">Share case</button></div></article>';
 }).join(''):'<p class="vf-app-status">There are no approved adoption cases available at the moment.</p>';
-}catch(e){target.innerHTML='<p class="vf-app-status error">Approved adoption cases could not be loaded. Please refresh the page.</p>';}
-finally{adoptionLoading=false;}if(loadSucceeded)applyAdoptionDeepLinkResult();}
+adoptionLoadedTarget=target;
+}
+async function loadAdoptions(force){
+ var target=document.getElementById('vf-adoption-list');if(!target||adoptionLoading)return;
+ if(adoptionCacheLoaded&&!force){renderAdoptions(target);applyAdoptionDeepLinkResult();return;}
+ var loadSucceeded=false;adoptionLoading=true;
+ try{var r=await invoke('list_adoptions');adoptionCache=r.cases||[];adoptionCacheLoaded=true;renderAdoptions(target);loadSucceeded=true;}
+ catch(e){target.innerHTML='<p class="vf-app-status error">Approved adoption cases could not be loaded. Please refresh the page.</p>';}
+ finally{adoptionLoading=false;}
+ if(loadSucceeded)applyAdoptionDeepLinkResult();
+}
 
 function bindAdoption(){
  var form=document.getElementById('vf-adoption-form');if(!form||form.dataset.bound)return;form.dataset.bound='1';
@@ -186,9 +193,9 @@ P.adoption=adoptionPage;P['fund-grant']=grantPage;
 function injectNav(){var menu=document.getElementById('menu');if(!menu)return;[['adoption','Adoption'],['fund-grant','Fund Grant']].forEach(function(x){if(!menu.querySelector('a[href="#'+x[0]+'"]')){var a=document.createElement('a');a.className='l '+(location.hash==='#'+x[0]?'on':'');a.href='#'+x[0];a.textContent=x[1];menu.appendChild(a);}});}
 var oldGo=window.go;if(typeof oldGo==='function'){window.go=function(keep){var r=oldGo(keep);injectNav();return r;};}
 window.addEventListener('hashchange',function(){setTimeout(function(){injectNav();if(location.hash==='#adoption'){scheduleAdoptionLoad();}if(location.hash==='#fund-grant')bindGrant();},120);});
-document.addEventListener('click',function(e){if(e.target&&e.target.id==='vf-adoption-refresh')loadAdoptions();var shareButton=e.target&&e.target.closest?e.target.closest('[data-share-adoption]'):null;if(shareButton){var code=shareButton.getAttribute('data-share-adoption'),item=adoptionCache.find(function(c){return String(c.case_code)===String(code);});if(item)shareAdoptionCase(item,shareButton);}});
+document.addEventListener('click',function(e){if(e.target&&e.target.id==='vf-adoption-refresh')loadAdoptions(true);var shareButton=e.target&&e.target.closest?e.target.closest('[data-share-adoption]'):null;if(shareButton){var code=shareButton.getAttribute('data-share-adoption'),item=adoptionCache.find(function(c){return String(c.case_code)===String(code);});if(item)shareAdoptionCase(item,shareButton);}});
 async function shareAdoptionCase(c,button){var caseCode=String(c.case_code||''),animal=String(c.animal_name||'Animal'),locationText=String(c.animal_location||c.applicant_city||'Location not specified'),shareUrl=window.location.origin+window.location.pathname+'?a='+encodeURIComponent(caseCode)+'#adoption',copyText='🐾 '+animal+' is looking for a loving home.\n📍 Location: '+locationText+'\nVEGANFARM Adoption Case: '+caseCode+'\nView photos and details: '+shareUrl;var payload={title:'Adopt '+animal+' | VEGANFARM Movement',text:copyText};try{if(window.navigator&&typeof window.navigator.share==='function'){await window.navigator.share(payload);}else if(window.navigator&&window.navigator.clipboard&&window.isSecureContext){await window.navigator.clipboard.writeText(copyText);var old=button.textContent;button.textContent='Copied adoption message';setTimeout(function(){button.textContent=old;},2200);}else{window.prompt('Copy this adoption message:',copyText);}}catch(error){if(error&&error.name!=='AbortError'){try{window.prompt('Copy this adoption message:',copyText);}catch(ignore){}}}}
-setInterval(function(){if(location.hash==='#adoption'&&document.visibilityState==='visible')loadAdoptions();},20000);
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&location.hash==='#adoption')loadAdoptions();});
+setInterval(function(){if(location.hash==='#adoption'&&document.visibilityState==='visible')loadAdoptions(true);},20000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&location.hash==='#adoption')loadAdoptions(true);});
 injectNav();loadWa();if(!location.hash||location.hash==='#home'||location.hash==='#adoption'||location.hash==='#fund-grant'){if(typeof window.go==='function')window.go(true);}if(location.hash==='#adoption'){scheduleAdoptionLoad();}if(location.hash==='#fund-grant')bindGrant();
 })();
