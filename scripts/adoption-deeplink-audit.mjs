@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const base=process.env.VF_BASE_URL||'http://127.0.0.1:4173/';
 const cases=[
   {case_code:'VF-DL-001',animal_name:'Other Test Animal',animal_type:'Cat',animal_location:'Mumbai, Maharashtra',breed:'Indie',age_text:'2 years',gender:'Female',adoption_reason:'Second test case.',health_status:'Healthy',vaccination_status:'Fully vaccinated',sterilisation_status:'Sterilised',photos:[]},
-  {case_code:'VF-DL-002',animal_name:'Milo Test Animal',animal_type:'Dog',animal_location:'Virar, Maharashtra',breed:'Indie',age_text:'1 year',gender:'Male',adoption_reason:'Milo needs a safe and responsible home.',health_status:'Recovering well',vaccination_status:'Partially vaccinated',sterilisation_status:'Not sterilised',photos:[]}
+  {case_code:'VF-DL-002',animal_name:'Milo Test Animal',animal_type:'Dog',animal_location:'Virar, Maharashtra',breed:'Indie',age_text:'1 year',gender:'Male',adoption_reason:'Milo needs a safe and responsible home.',health_status:'Recovering well',vaccination_status:'Partially vaccinated',sterilisation_status:'Not sterilised',photos:['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=']}
 ];
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -32,7 +32,7 @@ await page.route('**/functions/v1/veganfarm-public-applications**',async route=>
     'access-control-allow-headers':'authorization, apikey, content-type, x-client-info',
     'access-control-allow-methods':'POST, OPTIONS',
     'content-type':'application/json'
-  },body:JSON.stringify({ok:true,cases})});
+  },body:JSON.stringify({ok:true,cases:apiCalls.length===2?[]:cases})});
 });
 async function assertSingleCaseView(expectedName){
   await page.locator('#vf-adoption-case-VF-DL-002').waitFor({state:'visible',timeout:15000});
@@ -47,6 +47,7 @@ async function assertSingleCaseView(expectedName){
   assert.match(text,/Virar, Maharashtra/);
   assert.match(text,/Milo needs a safe and responsible home/);
   assert.match(text,/Recovering well/);
+  assert.match(text,/Vaccination: Partially vaccinated/);
   assert.match(text,new RegExp(expectedName));
 }
 
@@ -68,7 +69,10 @@ try{
   await page.goto(sharedUrl.toString(),{waitUntil:'domcontentloaded'});
   await assertSingleCaseView('Virar');
   assert.ok(apiCalls.includes('list_adoptions'),'Adoption list must be requested from the public endpoint');
-  assert.equal(apiCalls.length,2,'Each page view should load the adoption list once, without duplicate startup requests');
+  assert.equal(apiCalls.length,3,'A transient empty first response for a direct link should trigger one automatic retry, without manual refresh');
+  const photo=page.locator('#vf-adoption-case-VF-DL-002 img');
+  await photo.waitFor({state:'visible'});
+  await page.waitForFunction(()=>{const img=document.querySelector('#vf-adoption-case-VF-DL-002 img');return !!img&&img.complete&&img.naturalWidth>0;});
   assert.deepEqual(pageErrors,[],'No JavaScript page errors should occur');
   console.log(JSON.stringify({passed:true,shareMessage:payload.text,sharedUrl:sharedUrl.toString(),apiCalls,visibleAnimalCards:1,formHidden:true,otherCasesHidden:true,pageErrors},null,2));
 }catch(error){
