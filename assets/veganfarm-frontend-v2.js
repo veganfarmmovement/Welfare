@@ -77,9 +77,14 @@ P.impact=function(){
     var safe=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
     var photo=x.photo_url?'<div class="vf2-project-image"><img src="'+safe(x.photo_url)+'" alt="'+safe(x.title||'Animal supported by VEGANFARM')+'" loading="lazy" decoding="async"></div>':'';
     var amount=Number(x.completed_amount||0);
+    var grossAmount=Number(x.completed_gross_amount||0);
+    var operatingAmount=Number(x.completed_operating_allocation||0);
+    var isMonthly=x.support_frequency==='Monthly'||x.monthly===true;
     var caseCode=x.case_code||x.reference||'';
     var medical=[x.hospital,x.condition].filter(Boolean).join(' · ');
-    return '<article class="vf-app-card">'+photo+'<div class="vf2-project-copy"><span class="vf2-eyebrow">COMPLETED RESCUE'+(caseCode?' · '+safe(caseCode):'')+'</span><h3>'+safe(x.title||'Animal support case')+'</h3>'+(x.location?'<p>'+safe(x.location)+'</p>':'')+(medical?'<p>'+safe(medical)+'</p>':'')+(amount?'<strong>₹'+amount.toLocaleString('en-IN')+' verified support recorded</strong>':'<p>Case marked completed. A total expenditure figure has not been published because it is not verified.</p>')+'</div></article>';
+    var supportLine=amount?'<strong class="vf2-impact-amount">₹'+amount.toLocaleString('en-IN')+' allocated to this case</strong>': '<p class="vf2-impact-no-amount">Verified case-support allocation has not been recorded.</p>';
+    var donationLine=grossAmount?'<p class="vf2-impact-finance">'+ '₹'+grossAmount.toLocaleString('en-IN')+' total verified contributions'+(operatingAmount?' · ₹'+operatingAmount.toLocaleString('en-IN')+' operating allocation':'')+'</p>':'';
+    return '<article class="vf-app-card">'+photo+'<div class="vf2-project-copy"><span class="vf2-eyebrow">COMPLETED RESCUE'+(caseCode?' · '+safe(caseCode):'')+'</span><h3>'+safe(x.title||'Animal support case')+'</h3><p class="vf2-impact-type">'+(isMonthly?'Monthly animal-feeding support':'One-time veterinary treatment')+'</p>'+(x.location?'<p>'+safe(x.location)+'</p>':'')+(medical?'<p>'+safe(medical)+'</p>':'')+supportLine+donationLine+'<p class="vf2-impact-status">Status: Completed</p></div></article>';
    }).join('');
    host.innerHTML=cards?'<div class="vf-app-cards">'+cards+'</div>':'<div class="vf2-impact-empty"><p>Completed cases will appear here after the Founder marks them completed.</p></div>';
   }).catch(function(){host.innerHTML='<p class="vf2-muted">Could not load past work. Please refresh the page.</p>';});
