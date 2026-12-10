@@ -137,7 +137,6 @@ try{
  const tabletReview=await page.evaluate(()=>({controlsColumns:getComputedStyle(document.querySelector('.vf-admin-case-controls')).gridTemplateColumns.split(' ').length,documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth}));
  report.tabletFounderReview={width:768,...tabletReview};
  if(tabletReview.documentWidth>tabletReview.viewportWidth)report.errors.push({type:'founder-case-review-tablet-overflow',actual:report.tabletFounderReview});
- document.body.classList.remove('vf-admin-active');
  
  await page.goto(base+'#cases',{waitUntil:'domcontentloaded'});
  await page.waitForTimeout(500);
