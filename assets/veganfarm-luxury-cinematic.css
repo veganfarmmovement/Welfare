@@ -478,3 +478,32 @@ body.vf-admin-active #app .vf-admin-login-card{border-radius:10px!important;bord
 .vf2-impact-page .vf2-impact-type{display:inline-flex;align-items:center;margin:8px 0;padding:6px 10px;border:1px solid rgba(40,107,54,.18);border-radius:99px;background:#f2f7e9;color:#286b36;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .vf2-impact-page .vf2-impact-finance,.vf2-impact-page .vf2-impact-no-amount{margin:6px 0;color:#66736a;font-size:13px;line-height:1.6}
 .vf2-impact-page .vf2-impact-status{margin-top:14px;color:#286b36;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+
+
+/* Professional animal-welfare Impact cards */
+.vf2-impact-page .vf-impact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:28px 0 52px}
+.vf2-impact-page .vf-impact-card{min-width:0;overflow:hidden;border:1px solid #e5e9dc;border-radius:20px;background:#fffdf7;box-shadow:0 12px 34px rgba(31,58,39,.07);transition:transform .2s ease,box-shadow .2s ease}
+.vf2-impact-page .vf-impact-card:hover{transform:translateY(-3px);box-shadow:0 18px 42px rgba(31,58,39,.11)}
+.vf2-impact-page .vf-impact-media{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;overflow:hidden;background:#eef2e8}
+.vf2-impact-page .vf-impact-media img{display:block;width:100%;height:100%;object-fit:cover}
+.vf2-impact-page .vf-impact-media-empty{flex-direction:column;gap:7px;background:linear-gradient(135deg,#f0f3e9,#e5ecdc);color:#657b62}
+.vf2-impact-page .vf-impact-media-empty span{font-size:10px;font-weight:800;letter-spacing:.18em}
+.vf2-impact-page .vf-impact-media-empty small{font-size:12px;color:#7b8878}
+.vf2-impact-page .vf-impact-body{padding:22px 24px 24px}
+.vf2-impact-page .vf-impact-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.vf2-impact-page .vf-impact-code{color:#286b36;font-size:11px;font-weight:800;letter-spacing:.12em}
+.vf2-impact-page .vf-impact-kind{padding:6px 9px;border-radius:99px;background:#f0f4e9;color:#526c4d;font-size:9px;font-weight:800;letter-spacing:.1em}
+.vf2-impact-page .vf-impact-body h3{margin:0;color:#203c2b;font-family:Georgia,serif;font-size:27px;font-weight:600;line-height:1.15}
+.vf2-impact-page .vf-impact-type{margin:9px 0 12px;color:#526d4e;font-size:12px;font-weight:700;letter-spacing:.025em}
+.vf2-impact-page .vf-impact-location{margin:0 0 6px;color:#334b3a;font-size:13px;font-weight:650}
+.vf2-impact-page .vf-impact-details{margin:0;color:#69766c;font-size:13px;line-height:1.55}
+.vf2-impact-page .vf-impact-money{display:flex;align-items:baseline;gap:11px;margin:20px 0 8px;padding-top:16px;border-top:1px solid #e8ecdf}
+.vf2-impact-page .vf-impact-money strong{color:#286b36;font-family:Georgia,serif;font-size:30px;font-weight:600;letter-spacing:-.03em}
+.vf2-impact-page .vf-impact-money span{color:#69766c;font-size:9px;font-weight:800;letter-spacing:.11em}
+.vf2-impact-page .vf-impact-no-money strong{color:#89948a}
+.vf2-impact-page .vf-impact-finance{margin:0;color:#647168;font-size:11px;line-height:1.55}
+.vf2-impact-page .vf-impact-finance span{padding:0 4px;color:#9aa397}
+.vf2-impact-page .vf-impact-status{display:inline-flex;align-items:center;margin-top:17px;padding:7px 10px;border-radius:7px;background:#edf4e8;color:#286b36;font-size:10px;font-weight:800;letter-spacing:.045em}
+.vf2-impact-page .vf-impact-status.is-support-closed{background:#f3f1e9;color:#756d50}
+@media(max-width:760px){.vf2-impact-page .vf-impact-grid{grid-template-columns:1fr;gap:18px;margin-top:20px}.vf2-impact-page .vf-impact-body{padding:18px}.vf2-impact-page .vf-impact-body h3{font-size:24px}.vf2-impact-page .vf-impact-money strong{font-size:27px}}
+@media(prefers-reduced-motion:reduce){.vf2-impact-page .vf-impact-card{transition:none}.vf2-impact-page .vf-impact-card:hover{transform:none}}
