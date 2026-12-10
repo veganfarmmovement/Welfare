@@ -507,3 +507,7 @@ body.vf-admin-active #app .vf-admin-login-card{border-radius:10px!important;bord
 .vf2-impact-page .vf-impact-status.is-support-closed{background:#f3f1e9;color:#756d50}
 @media(max-width:760px){.vf2-impact-page .vf-impact-grid{grid-template-columns:1fr;gap:18px;margin-top:20px}.vf2-impact-page .vf-impact-body{padding:18px}.vf2-impact-page .vf-impact-body h3{font-size:24px}.vf2-impact-page .vf-impact-money strong{font-size:27px}}
 @media(prefers-reduced-motion:reduce){.vf2-impact-page .vf-impact-card{transition:none}.vf2-impact-page .vf-impact-card:hover{transform:none}}
+
+.vf2-impact-page .vf-impact-media-illustrative{position:relative;background:#e8eee1}
+.vf2-impact-page .vf-impact-media-illustrative img{filter:saturate(.88)}
+.vf2-impact-page .vf-impact-photo-label{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:7px 10px;border:1px solid rgba(255,255,255,.38);border-radius:5px;background:rgba(24,43,29,.82);color:#fff;font-size:9px;font-weight:800;letter-spacing:.11em;line-height:1.35}
