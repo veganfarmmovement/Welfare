@@ -157,7 +157,11 @@ Deno.serve(async (req:Request)=>{
     }
     if(body.review_note!==undefined) patch.review_note=safe(body.review_note,2000);
     if(body.urgent!==undefined) { patch.urgent=body.urgent===true; patch.is_urgent=body.urgent===true; }
-    const {data,error}=await db.from("rescue_cases").update(patch).eq("id",id).select("id,case_code,publication,status,extra").maybeSingle();
+    const {data,error}=await db.rpc("vf_founder_case_review",{
+      p_token_hash:await sha(session),
+      p_case_id:id,
+      p_patch:patch
+    });
     if(error||!data) return reply({error:error?.message||"Case not found."},400);
     await audit("Rescue Appeals","Case "+publication,id,"Founder changed publication to "+publication);
     return reply({ok:true,case:data});
