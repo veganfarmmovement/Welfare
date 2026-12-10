@@ -4,6 +4,7 @@ import path from 'node:path';
 
 // Run the source-level preservation and security assertions before opening Chromium.
 await import('./test-rescue-photo-security.mjs');
+await import('./test-founder-admin-actions.mjs');
 
 const base=process.env.VF_BASE_URL||'http://127.0.0.1:4173/';
 const widths=[360,390,430,768,1024,1440,1920];
