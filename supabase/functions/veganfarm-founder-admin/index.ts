@@ -118,9 +118,16 @@ Deno.serve(async (req:Request)=>{
       if(currentError||!current) return reply({error:"Case not found."},404);
       const extra=(current.extra&&typeof current.extra==="object")?{...current.extra}:{};
       if(isComplete) {
-        const completedAmount=Number(body.completed_amount);
-        if(!Number.isFinite(completedAmount)||completedAmount<=0) return reply({error:"Enter the completed support amount before closing this case."},400);
-        extra.completed=true; extra.completed_amount=completedAmount; extra.completed_at=new Date().toISOString();
+        const rawCompletedAmount=body.completed_amount;
+        const hasCompletedAmount=rawCompletedAmount!==undefined && rawCompletedAmount!==null && String(rawCompletedAmount).trim()!=="";
+        if(hasCompletedAmount) {
+          const completedAmount=Number(rawCompletedAmount);
+          if(!Number.isFinite(completedAmount)||completedAmount<=0) return reply({error:"Enter a valid verified completed support amount, or leave it blank."},400);
+          extra.completed_amount=completedAmount;
+        } else {
+          delete extra.completed_amount;
+        }
+        extra.completed=true; extra.completed_at=new Date().toISOString();
         // Copy the submitted animal photograph into the public case-photos bucket only
         // when the Founder completes the appeal. Medical documents remain private.
         const storedPath=safe(current.photo_path,500);

@@ -5,6 +5,7 @@ const admin=fs.readFileSync(new URL('../assets/veganfarm-founder-admin.js',impor
 const adminCss=fs.readFileSync(new URL('../assets/veganfarm-founder-admin.css',import.meta.url),'utf8');
 const founderEdge=fs.readFileSync(new URL('../supabase/functions/veganfarm-founder-admin/index.ts',import.meta.url),'utf8');
 const applicationsEdge=fs.readFileSync(new URL('../supabase/functions/veganfarm-public-applications/index.ts',import.meta.url),'utf8');
+const frontend=fs.readFileSync(new URL('../assets/veganfarm-frontend-v2.js',import.meta.url),'utf8');
 
 const renderedActions=[...admin.matchAll(/data-vf-action="([^"]+)"/g)].map(match=>match[1]);
 assert.ok(renderedActions.length>=20,'Expected the full Founder action set to be present.');
@@ -22,7 +23,12 @@ for(const route of ['case_review','donation_review','expense_review','volunteer_
 for(const route of ['admin_load','adoption_review','grant_review']){
   assert.ok(applicationsEdge.includes('action==="'+route+'"'),'Missing secure application API route: '+route);
 }
+assert.ok(admin.includes('data-vf-action="case-complete"')&&admin.includes("action==='case-complete'?'archived'"),'Founder must have a direct action to complete and archive a rescue into Impact.');
 assert.ok(admin.includes('finally{')&&admin.includes('if(b.isConnected){b.disabled=false;b.removeAttribute(\'aria-busy\');}'),'Action buttons must recover after cancellation or request failure.');
 assert.ok(adminCss.includes('min-height:48px')&&adminCss.includes('touch-action:manipulation'),'Mobile Founder controls need reliable touch targets.');
 assert.ok(founderEdge.includes('extra.completed=true'),'Completed rescue cases must be tagged for the Impact feed.');
+assert.ok(founderEdge.includes('hasCompletedAmount')&&founderEdge.includes('delete extra.completed_amount'),'Completed cases must be allowed without inventing an expenditure amount.');
+assert.ok(!admin.includes('Enter the completed support amount before marking this case complete.'),'Founder UI must not block completion when expenditure is unknown.');
+assert.ok(applicationsEdge.includes('hospital:row.hospital||""')&&applicationsEdge.includes('condition:row.medical_condition||row.condition||""'),'Impact API must include verified hospital and condition details.');
+assert.ok(frontend.includes('total expenditure figure has not been published because it is not verified.'),'Impact card must explain when no verified expense total is available.');
 console.log('Founder Admin action coverage checks passed ('+new Set(renderedActions).size+' unique UI actions).');
