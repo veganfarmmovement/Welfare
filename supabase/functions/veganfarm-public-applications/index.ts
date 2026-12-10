@@ -104,7 +104,7 @@ async function handle(req: Request) {
   try {
     if(action==="list_funding_dashboard") {
       const [caseResult,grantResult,donationResult]=await Promise.all([
-        db.from("rescue_cases").select("id,case_code,animal_name,animal_type,location,hospital,condition,medical_condition,treatment,description,kind,status,publication,target_amount,fundraising_target,urgent,photo_path,photo_url,created_at,updated_at,extra").in("publication",["published","archived"]).order("created_at",{ascending:false}).limit(150),
+        db.from("rescue_cases").select("id,case_code,animal_name,animal_type,location,hospital,condition,medical_condition,treatment,treatment_status,description,kind,status,publication,target_amount,fundraising_target,urgent,photo_path,photo_url,created_at,updated_at,extra").in("publication",["published","archived"]).order("created_at",{ascending:false}).limit(150),
         db.from("fund_grant_applications").select("id,reference_code,assistance_type,city,state,amount_requested,amount_arranged,status,created_at,updated_at").in("status",["approved","assistance_provided"]).order("updated_at",{ascending:false}).limit(150),
         db.from("donations").select("id,donor_name,show_name,amount,gross_amount,operating_allocation,category,target_label,case_id,fund_grant_application_id,created_at,verified_at").eq("status","verified").order("verified_at",{ascending:false}).limit(5000)
       ]);

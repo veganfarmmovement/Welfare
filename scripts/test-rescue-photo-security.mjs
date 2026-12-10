@@ -13,6 +13,7 @@ const luxuryJs=read("../assets/veganfarm-luxury-cinematic.js");
 const luxuryCss=read("../assets/veganfarm-luxury-cinematic.css");
 const browserAudit=read("./browser-audit.mjs");
 const edge=read("../supabase/functions/veganfarm-team-gate/index.ts");
+const edgeSource=read("../supabase/functions/veganfarm-public-applications/index.ts");
 const founderEdge=read("../supabase/functions/veganfarm-founder-admin/index.ts");
 const migration=read("../supabase-phase7-private-case-photo-storage.sql");
 const rollback=read("../supabase-phase7-private-case-photo-storage-rollback.sql");
@@ -60,6 +61,7 @@ assert.match(impactEnhancements,/window\.VeganFarmPresentation[\s\S]*version ===
 assert.match(frontendJs,/Support that reaches animals/,"Impact page must identify its animal-welfare support records");
 assert.match(frontendJs,/x\.support_completed===true/,"Impact page must only include Founder-completed support records");
 assert.match(frontendJs,/x\.treatment_completed/,"Impact page must distinguish treatment completion from fundraising closure");
+assert.match(edgeSource,/treatment_status/,"The public case query must select treatment status for accurate Impact labels.");
 assert.match(frontendJs,/Illustrative image not shown/,"Illustrative stock images must not appear as actual case photos");
 assert.match(frontendJs,/vf-impact-grid/,"Impact records must use the responsive card grid");
 assert.match(frontendJs,/x\.completed_amount/,"Impact cards must use recorded completed support amounts");
