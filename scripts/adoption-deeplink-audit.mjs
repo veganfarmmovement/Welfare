@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import assert from 'node:assert/strict';
 
 const base=process.env.VF_BASE_URL||'http://127.0.0.1:4173/';
@@ -6,8 +6,9 @@ const cases=[
   {case_code:'VF-DL-001',animal_name:'Other Test Animal',animal_type:'Cat',animal_location:'Mumbai, Maharashtra',breed:'Indie',age_text:'2 years',gender:'Female',adoption_reason:'Second test case.',health_status:'Healthy',vaccination_status:'Fully vaccinated',sterilisation_status:'Sterilised',photos:[]},
   {case_code:'VF-DL-002',animal_name:'Milo Test Animal',animal_type:'Dog',animal_location:'Virar, Maharashtra',breed:'Indie',age_text:'1 year',gender:'Male',adoption_reason:'Milo needs a safe and responsible home.',health_status:'Recovering well',vaccination_status:'Partially vaccinated',sterilisation_status:'Not sterilised',photos:['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=']}
 ];
-const browser=await chromium.launch({headless:true});
-const page=await browser.newPage({viewport:{width:390,height:844}});
+const useWebKit=process.env.VF_BROWSER==='webkit';
+const browser=await (useWebKit?webkit:chromium).launch({headless:true});
+const page=await browser.newPage(useWebKit?{...devices['iPhone 13'],viewport:{width:390,height:844}}:{viewport:{width:390,height:844}});
 const apiCalls=[];
 const pageErrors=[];
 page.on('pageerror',error=>pageErrors.push(error.message));

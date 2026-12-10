@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -11,12 +11,13 @@ const routes=['home','about','cases','adoption','fund-grant','case-archived','pr
 const out=path.resolve('artifacts');fs.mkdirSync(path.join(out,'screenshots'),{recursive:true});
 const report={base,widths,routes,routeChecks:[],errors:[],networkFailures:[],externalBackendFailures:[],screenshots:[],englishOnlyCheck:null,menuChecks:[]};
 let activeRoute='',activeWidth=0;
-const browser=await chromium.launch({headless:true});
-const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
-page.on('pageerror',e=>report.errors.push({type:'pageerror',message:e.message,route:activeRoute,width:activeWidth}));
+const useWebKit=process.env.VF_BROWSER==='webkit';
+const browser=await (useWebKit?webkit:chromium).launch({headless:true});
+const page=await browser.newPage(useWebKit?{...devices['iPhone 13'],viewport:{width:1440,height:1000}}:{viewport:{width:1440,height:1000},deviceScaleFactor:1});
+page.on('pageerror',e=>{const expectedLocalBackendCors=localPreview&&e.message.includes('isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-public-applications');if(!expectedLocalBackendCors)report.errors.push({type:'pageerror',message:e.message,route:activeRoute,width:activeWidth})});
 const localPreview=['127.0.0.1','localhost'].includes(new URL(base).hostname);
 const localSupabase400ConsoleEvents=[];
-page.on('console',m=>{if(m.type()==='error'){const message=m.text();const expectedLocalCors=localPreview&&(message.includes('blocked by CORS policy')&&message.includes('isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-public-applications')||message.includes('Failed to load resource: net::ERR_FAILED'));const matchedLocalSupabase400=localPreview&&message.includes('Failed to load resource: the server responded with a status of 400')&&localSupabase400ConsoleEvents.shift();if(!expectedLocalCors&&!matchedLocalSupabase400)report.errors.push({type:'console',message,route:activeRoute,width:activeWidth})}});
+page.on('console',m=>{if(m.type()==='error'){const message=m.text();const genericLocalResourceFailure=localPreview&&message==='Failed to load resource: net::ERR_FAILED';const expectedLocalCors=localPreview&&message.includes('isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-public-applications')&&(message.includes('blocked by CORS policy')||message.includes('not allowed by Access-Control-Allow-Origin')||message.includes('Failed to load resource: net::ERR_FAILED'));const matchedLocalSupabase400=localPreview&&message.includes('Failed to load resource: the server responded with a status of 400')&&localSupabase400ConsoleEvents.shift();if(!genericLocalResourceFailure&&!expectedLocalCors&&!matchedLocalSupabase400)report.errors.push({type:'console',message,route:activeRoute,width:activeWidth})}});
 page.on('requestfailed',r=>{const item={type:'requestfailed',url:r.url(),failure:r.failure()?.errorText,route:activeRoute,width:activeWidth};if(localPreview&&r.url().includes('isijlklxfdqhrlpjxadj.supabase.co'))report.externalBackendFailures.push(item);else report.networkFailures.push(item)});
 page.on('response',r=>{if(r.status()>=400){const item={status:r.status(),url:r.url(),route:activeRoute,width:activeWidth};if(localPreview&&r.url().includes('isijlklxfdqhrlpjxadj.supabase.co')){report.externalBackendFailures.push(item);if(r.status()===400)localSupabase400ConsoleEvents.push(true)}else report.networkFailures.push(item)}});
 const save=async(name,fullPage=true)=>{await page.locator('#app img[loading="lazy"]').evaluateAll(imgs=>imgs.forEach(img=>img.loading='eager'));await page.waitForFunction(()=>Array.from(document.querySelectorAll('#app img')).every(img=>img.complete),{timeout:10000}).catch(()=>{});const reveals=page.locator('#app .vf-lx-reveal');if(await reveals.count())await reveals.evaluateAll(async els=>{for(const el of els){el.scrollIntoView({behavior:'auto',block:'center'});await new Promise(resolve=>setTimeout(resolve,120));}});await page.waitForTimeout(250);await page.evaluate(()=>window.scrollTo(0,0));const file=path.join(out,'screenshots',name);await page.screenshot({path:file,fullPage,animations:'disabled'});report.screenshots.push(name)};
@@ -119,6 +120,24 @@ try{
  await page.setViewportSize({width:1440,height:1000});
 
  await page.goto(base+'#admin',{waitUntil:'domcontentloaded'});await page.waitForTimeout(200);report.founderGate={loginVisible:await page.locator('#app .vf-admin-login').count()>0,dashboardVisible:await page.locator('#app .vf-admin-shell').count()>0,bodyText:(await page.locator('#app').innerText()).slice(0,700)};if(!report.founderGate.loginVisible||report.founderGate.dashboardVisible)report.errors.push({type:'founder-access-gate-failed'});
+ 
+ // Exercise the Founder case-review layout at phone and tablet widths without touching live records.
+ await page.setViewportSize({width:390,height:844});
+ await page.evaluate(()=>{
+  document.body.classList.add('vf-admin-active');
+  document.querySelector('#app').innerHTML='<div class="vf-admin-shell"><aside class="vf-admin-sidebar"><a class="vf-admin-brand"><span>VF</span><div><b>VEGANFARM</b><small>FOUNDER WORKSPACE</small></div></a><nav><a>Overview</a><a>Rescue appeals</a><a>Adoption cases</a><a>Donations</a><a>Expenses</a><a>Security</a></nav><button class="vf-admin-logout">Lock dashboard</button></aside><main class="vf-admin-main"><header class="vf-admin-top"><div><span>PRIVATE ADMINISTRATION</span><h1>Rescue appeals</h1></div><button class="vf-admin-refresh">Refresh data</button></header><article class="vf-admin-record"><div class="vf-admin-record-head"><div><small>VF-TEST · TREATMENT</small><h3>Mobile review test</h3><p>Test location</p></div><span class="vf-admin-status pending_review">pending_review</span></div><div class="vf-admin-case-body"><div class="vf-admin-case-photo"></div><div><p>Test case description</p><div class="vf-admin-docs"><a>Supporting document</a></div></div></div><div class="vf-admin-case-controls"><label>Fundraising target<input type="number"></label><label>Case status<select><option>Awaiting treatment</option></select></label><label>Completed support amount<input type="number"></label><label>Founder review note<input></label><div class="vf-admin-actions"><button>Verify &amp; publish case</button><button>Save review</button><button>Reject</button><button>Unpublish</button></div></div></article></main></div>';
+ });
+ const mobileReview=await page.evaluate(()=>{
+  const controls=document.querySelector('.vf-admin-case-controls'),buttons=[...document.querySelectorAll('.vf-admin-actions button')],nav=document.querySelector('.vf-admin-sidebar nav'),fields=[...document.querySelectorAll('.vf-admin-case-controls input,.vf-admin-case-controls select')];
+  return {controlsColumns:getComputedStyle(controls).gridTemplateColumns.split(' ').length,actionButtons:buttons.length,minButtonHeight:Math.min(...buttons.map(b=>b.getBoundingClientRect().height)),minFieldHeight:Math.min(...fields.map(f=>f.getBoundingClientRect().height)),navScrollable:nav.scrollWidth>nav.clientWidth,documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
+ });
+ report.mobileFounderReview={width:390,...mobileReview};
+ if(mobileReview.controlsColumns!==1||mobileReview.actionButtons!==4||mobileReview.minButtonHeight<44||mobileReview.minFieldHeight<44||mobileReview.documentWidth>mobileReview.viewportWidth)report.errors.push({type:'founder-case-review-mobile-layout-failed',actual:report.mobileFounderReview});
+ await page.setViewportSize({width:768,height:1024});
+ const tabletReview=await page.evaluate(()=>({controlsColumns:getComputedStyle(document.querySelector('.vf-admin-case-controls')).gridTemplateColumns.split(' ').length,documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth}));
+ report.tabletFounderReview={width:768,...tabletReview};
+ if(tabletReview.documentWidth>tabletReview.viewportWidth)report.errors.push({type:'founder-case-review-tablet-overflow',actual:report.tabletFounderReview});
+ 
  await page.goto(base+'#cases',{waitUntil:'domcontentloaded'});
  await page.waitForTimeout(500);
  const publicCasesText=await page.locator('#app').innerText();

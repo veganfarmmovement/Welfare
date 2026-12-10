@@ -83,6 +83,8 @@ function reveal(){
  if(!('IntersectionObserver' in window)){items.forEach(function(el){el.classList.add('vf-lx-visible')});return}
  var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){entry.target.classList.add('vf-lx-visible');observer.unobserve(entry.target)}})},{threshold:.12,rootMargin:'0px 0px -35px 0px'});
  items.forEach(function(el){el.setAttribute('data-vf-observed','1');observer.observe(el)});
+ /* Safari/iOS safety net: never leave page content hidden if an observer callback is delayed or missed. */
+ window.setTimeout(function(){items.forEach(function(el){el.classList.add('vf-lx-visible')})},1800);
 }
 var revealScrollQueued=false;
 window.addEventListener('scroll',function(){

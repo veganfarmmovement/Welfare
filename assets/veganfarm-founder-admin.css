@@ -102,3 +102,99 @@ body.vf-admin-active #app .vf-admin-login small{
   body.vf-admin-active #app .vf-admin-login-card{padding:22px 20px!important}
   body.vf-admin-active #app .vf-admin-login h1{font-size:19px!important}
 }
+
+
+/* Mobile Founder case review: reliable touch targets and iOS-safe horizontal navigation. */
+body.vf-admin-active #app .vf-admin-shell{
+  width:100%;
+  min-width:0;
+  overflow-x:clip;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+body.vf-admin-active #app .vf-admin-sidebar nav{
+  min-width:0;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+}
+body.vf-admin-active #app .vf-admin-sidebar nav a{
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 auto;
+  padding:11px 14px;
+  touch-action:pan-x;
+}
+body.vf-admin-active #app .vf-admin-case-controls input,
+body.vf-admin-active #app .vf-admin-case-controls select,
+body.vf-admin-active #app .vf-admin-record input,
+body.vf-admin-active #app .vf-admin-record select,
+body.vf-admin-active #app .vf-admin-record textarea{
+  box-sizing:border-box;
+  min-height:44px;
+  font-size:16px;
+}
+body.vf-admin-active #app .vf-admin-actions button,
+body.vf-admin-active #app .vf-admin-record button,
+body.vf-admin-active #app .vf-admin-refresh,
+body.vf-admin-active #app .vf-admin-logout{
+  min-height:44px;
+  touch-action:manipulation;
+}
+body.vf-admin-active #app .vf-admin-record{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+body.vf-admin-active #app .vf-admin-status{
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+@media(max-width:560px){
+  body.vf-admin-active #app .vf-admin-main{
+    min-width:0;
+    padding:16px 12px calc(28px + env(safe-area-inset-bottom,0px));
+  }
+  body.vf-admin-active #app .vf-admin-sidebar{
+    position:relative;
+    padding:12px;
+  }
+  body.vf-admin-active #app .vf-admin-sidebar nav{
+    display:flex;
+    gap:7px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:2px 2px 8px;
+    scroll-snap-type:x proximity;
+  }
+  body.vf-admin-active #app .vf-admin-sidebar nav a{
+    scroll-snap-align:start;
+    font-size:12px;
+  }
+  body.vf-admin-active #app .vf-admin-case-controls{
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+  }
+  body.vf-admin-active #app .vf-admin-actions{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+  }
+  body.vf-admin-active #app .vf-admin-actions button{
+    width:100%;
+    min-width:0;
+    min-height:48px;
+    padding:10px 8px;
+    border-radius:12px;
+    font-size:12px;
+    line-height:1.25;
+    white-space:normal;
+  }
+  body.vf-admin-active #app .vf-admin-record-head{
+    align-items:flex-start;
+  }
+  body.vf-admin-active #app .vf-admin-case-body{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
