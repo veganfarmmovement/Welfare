@@ -26,6 +26,7 @@ for(const route of ['admin_load','adoption_review','grant_review']){
 assert.ok(admin.includes('data-vf-action="case-complete"')&&admin.includes("action==='case-complete'?'archived'"),'Founder must have a direct action to complete and archive a rescue into Impact.');
 assert.ok(admin.includes('finally{')&&admin.includes('if(b.isConnected){b.disabled=false;b.removeAttribute(\'aria-busy\');}'),'Action buttons must recover after cancellation or request failure.');
 assert.ok(adminCss.includes('min-height:48px')&&adminCss.includes('touch-action:manipulation'),'Mobile Founder controls need reliable touch targets.');
+assert.ok(founderEdge.includes('db.rpc("vf_founder_case_review"')&&founderEdge.includes('p_token_hash:await sha(session)'),'Case review must use the database RPC bound to a valid Founder gate session.');
 assert.ok(founderEdge.includes('extra.completed=true'),'Completed rescue cases must be tagged for the Impact feed.');
 assert.ok(founderEdge.includes('hasCompletedAmount')&&founderEdge.includes('delete extra.completed_amount'),'Completed cases must be allowed without inventing an expenditure amount.');
 assert.ok(!admin.includes('Enter the completed support amount before marking this case complete.'),'Founder UI must not block completion when expenditure is unknown.');
