@@ -75,8 +75,8 @@ P.impact=function(){
    var rows=(r.data.appeals||[]).filter(function(x){return (x.support_completed===true||x.completed===true)&&x.appeal_kind!=='Fund Grant'&&/dog|cat|animal|treatment|feeding|rescue/i.test(String(x.animal_type||x.type||''));});
    var cards=rows.map(function(x){
     var safe=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
-    var compact=function(v,n){var s=String(v==null?'':v).replace(/\\s+/g,' ').trim();return s.length>n?s.slice(0,n-1).replace(/[\\s,;:.·-]+$/,'')+'…':s;};
-    var generic=/^(dog|animal|completed animal case(?:\\s+\\d+)?)$/i.test(String(x.title||'').trim());
+    var compact=function(v,n){var s=String(v==null?'':v).replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1).replace(/[\s,;:.·-]+$/,'')+'…':s;};
+    var generic=/^(dog|animal|completed animal case(?:\s+\\d+)?)$/i.test(String(x.title||'').trim());
     var title=generic?'Animal welfare case':x.title||'Animal welfare case';
     var illustrative=x.photo_is_illustrative===true;
     var photo=!illustrative&&x.photo_url?'<div class="vf-impact-media"><img src="'+safe(x.photo_url)+'" alt="'+safe(title)+' — case photo" loading="lazy" decoding="async"></div>':'<div class="vf-impact-media vf-impact-media-empty"><span>CASE PHOTO</span><small>'+(illustrative?'Illustrative image not shown':'No case photograph provided')+'</small></div>';
@@ -85,10 +85,9 @@ P.impact=function(){
     var operatingAmount=Number(x.completed_operating_allocation||0);
     var isMonthly=x.support_frequency==='Monthly'||x.monthly===true;
     var caseCode=x.case_code||x.reference||'';
-    var clinic=String(x.hospital||'').split('(')[0].replace(/\\s+/g,' ').trim();
+    var clinic=String(x.hospital||'').split('(')[0].replace(/\s+/g,' ').trim();
     var condition=compact(x.condition,92);
     var details=[clinic,condition].filter(Boolean).join(' · ');
-    var amountLabel=x.completed_amount_source==='verified_donations'?'Verified case support':'Support amount recorded';
     var supportLine=amount?'<div class="vf-impact-money"><strong>₹'+amount.toLocaleString('en-IN')+'</strong><span>'+(x.completed_amount_source==='verified_donations'?'VERIFIED CASE SUPPORT':'SUPPORT AMOUNT RECORDED')+'</span></div>':'<div class="vf-impact-money vf-impact-no-money"><strong>—</strong><span>AMOUNT NOT RECORDED</span></div>';
     var financeLine=(grossAmount>amount&&operatingAmount>0)?'<p class="vf-impact-finance">₹'+grossAmount.toLocaleString('en-IN')+' total received <span>·</span> ₹'+operatingAmount.toLocaleString('en-IN')+' operating allocation</p>':'';
     var status=x.treatment_completed?'Treatment marked completed':'Funding closed · treatment outcome not confirmed';
