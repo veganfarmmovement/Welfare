@@ -79,7 +79,7 @@ P.impact=function(){
     var amount=Number(x.completed_amount||0);
     var caseCode=x.case_code||x.reference||'';
     var medical=[x.hospital,x.condition].filter(Boolean).join(' · ');
-    return '<article class="vf-app-card">'+photo+'<div class="vf2-project-copy"><span class="vf2-eyebrow">COMPLETED RESCUE'+(caseCode?' · '+safe(caseCode):'')+'</span><h3>'+safe(x.title||'Animal support case')+'</h3>'+(x.location?'<p>'+safe(x.location)+'</p>':'')+(medical?'<p>'+safe(medical)+'</p>':'')+(x.description?'<p>'+safe(x.description)+'</p>':'')+(amount?'<strong>₹'+amount.toLocaleString('en-IN')+' verified support recorded</strong>':'<p>Case marked completed. A total expenditure figure has not been published because it is not verified.</p>')+'</div></article>';
+    return '<article class="vf-app-card">'+photo+'<div class="vf2-project-copy"><span class="vf2-eyebrow">COMPLETED RESCUE'+(caseCode?' · '+safe(caseCode):'')+'</span><h3>'+safe(x.title||'Animal support case')+'</h3>'+(x.location?'<p>'+safe(x.location)+'</p>':'')+(medical?'<p>'+safe(medical)+'</p>':'')+(amount?'<strong>₹'+amount.toLocaleString('en-IN')+' verified support recorded</strong>':'<p>Case marked completed. A total expenditure figure has not been published because it is not verified.</p>')+'</div></article>';
    }).join('');
    host.innerHTML=cards?'<div class="vf-app-cards">'+cards+'</div>':'<div class="vf2-impact-empty"><p>Completed cases will appear here after the Founder marks them completed.</p></div>';
   }).catch(function(){host.innerHTML='<p class="vf2-muted">Could not load past work. Please refresh the page.</p>';});
