@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const admin=fs.readFileSync(new URL('../assets/veganfarm-founder-admin.js',import.meta.url),'utf8');
+const adminCss=fs.readFileSync(new URL('../assets/veganfarm-founder-admin.css',import.meta.url),'utf8');
+const founderEdge=fs.readFileSync(new URL('../supabase/functions/veganfarm-founder-admin/index.ts',import.meta.url),'utf8');
+const applicationsEdge=fs.readFileSync(new URL('../supabase/functions/veganfarm-public-applications/index.ts',import.meta.url),'utf8');
+
+const renderedActions=[...admin.matchAll(/data-vf-action="([^"]+)"/g)].map(match=>match[1]);
+assert.ok(renderedActions.length>=20,'Expected the full Founder action set to be present.');
+for(const action of new Set(renderedActions)){
+  assert.ok(admin.includes("action==='"+action+"'")||admin.includes('action===" '+action+'"')||admin.includes('action==="'+action+'"')||(
+    action.startsWith('case-')&&admin.includes("action.startsWith('case-')")||
+    action.startsWith('adoption-')&&admin.includes("action.startsWith('adoption-')")||
+    action.startsWith('donation-')&&admin.includes("action.startsWith('donation-')")||
+    action.startsWith('expense-')&&admin.includes("action.startsWith('expense-')")
+  ),'Rendered action has no handler branch: '+action);
+}
+for(const route of ['case_review','donation_review','expense_review','volunteer_review','message_handled','story_update','profile_update','setting_update','change_founder_code']){
+  assert.ok(founderEdge.includes('action==="'+route+'"'),'Missing secure Founder API route: '+route);
+}
+for(const route of ['admin_load','adoption_review','grant_review']){
+  assert.ok(applicationsEdge.includes('action==="'+route+'"'),'Missing secure application API route: '+route);
+}
+assert.ok(admin.includes('finally{')&&admin.includes('if(b.isConnected){b.disabled=false;b.removeAttribute(\'aria-busy\');}'),'Action buttons must recover after cancellation or request failure.');
+assert.ok(adminCss.includes('min-height:48px')&&adminCss.includes('touch-action:manipulation'),'Mobile Founder controls need reliable touch targets.');
+assert.ok(founderEdge.includes('extra.completed=true'),'Completed rescue cases must be tagged for the Impact feed.');
+console.log('Founder Admin action coverage checks passed ('+new Set(renderedActions).size+' unique UI actions).');

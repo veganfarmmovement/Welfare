@@ -131,21 +131,25 @@ async function refresh(){
 async function logout(){try{if(getToken())await api('logout',{});}catch(e){}setToken('');data=null;login();}
 async function handleAction(e){
  var b=e.currentTarget,id=b.dataset.id,action=b.dataset.vfAction;
+ if(!action||b.disabled)return;
+ b.disabled=true;b.setAttribute('aria-busy','true');
  try{
-  b.disabled=true;
   if(action.startsWith('case-')){
    var current=(data.cases||[]).find(function(x){return x.id===id;});
    var publication=action==='case-publish'?'published':action==='case-reject'?'rejected':action==='case-unpublish'?'unpublished':(current&&current.publication)||'pending_review';
-   var nextStatus=document.getElementById('status-'+id)?.value||'Awaiting treatment';var completedAmount=document.getElementById('completed-amount-'+id)?.value||'';if(/^(Completed|Recovered|Closed)$/i.test(nextStatus)&&!(Number(completedAmount)>0))throw new Error('Enter the completed support amount before marking this case complete.');await api('case_review',{id:id,publication:publication,target_amount:document.getElementById('target-'+id)?.value||0,status:nextStatus,completed_amount:completedAmount,review_note:document.getElementById('note-'+id)?.value||''});
+   var nextStatus=document.getElementById('status-'+id)?.value||'Awaiting treatment';
+   var completedAmount=document.getElementById('completed-amount-'+id)?.value||'';
+   if(/^(Completed|Recovered|Closed)$/i.test(nextStatus)&&!(Number(completedAmount)>0))throw new Error('Enter the completed support amount before marking this case complete.');
+   await api('case_review',{id:id,publication:publication,target_amount:document.getElementById('target-'+id)?.value||0,status:nextStatus,completed_amount:completedAmount,review_note:document.getElementById('note-'+id)?.value||''});
   }else if(action.startsWith('adoption-')){
-   var publication=action==='adoption-publish'?'published':action==='adoption-verify'?'under_verification':action==='adoption-reject'?'rejected':action==='adoption-unpublish'?'unpublished':action==='adoption-adopted'?'adopted':'closed';
-   await featureApi('adoption_review',{id:id,publication:publication,admin_note:document.getElementById('adopt-note-'+id)?.value||'',applicant_message:document.getElementById('adopt-message-'+id)?.value||''});
+   var adoptionPublication=action==='adoption-publish'?'published':action==='adoption-verify'?'under_verification':action==='adoption-reject'?'rejected':action==='adoption-unpublish'?'unpublished':action==='adoption-adopted'?'adopted':'closed';
+   await featureApi('adoption_review',{id:id,publication:adoptionPublication,admin_note:document.getElementById('adopt-note-'+id)?.value||'',applicant_message:document.getElementById('adopt-message-'+id)?.value||''});
   }else if(action==='grant-save'){
    await featureApi('grant_review',{id:id,status:document.getElementById('grant-status-'+id).value,admin_note:document.getElementById('grant-note-'+id)?.value||'',applicant_message:document.getElementById('grant-message-'+id)?.value||''});
   }else if(action.startsWith('donation-')){
-   var status=action==='donation-verify'?'verified':action==='donation-reject'?'rejected':'pending';
-   if(status==='verified'&&!confirm('Mark this payment as verified after checking the UPI/bank credit?'))return;
-   await api('donation_review',{id:id,status:status});
+   var donationStatus=action==='donation-verify'?'verified':action==='donation-reject'?'rejected':'pending';
+   if(donationStatus==='verified'&&!confirm('Mark this payment as verified after checking the UPI/bank credit?'))return;
+   await api('donation_review',{id:id,status:donationStatus});
   }else if(action.startsWith('expense-')){
    await api('expense_review',{id:id,status:action==='expense-approve'?'approved':'rejected'});
   }else if(action==='volunteer-review'||action==='volunteer-approve'||action==='volunteer-reject'){
@@ -156,9 +160,16 @@ async function handleAction(e){
    await api('story_update',{id:id,published:b.dataset.published==='true'});
   }else if(action==='profile-save'){
    await api('profile_update',{id:id,role:document.getElementById('role-'+id).value,status:document.getElementById('status-'+id).value.toLowerCase()});
+  }else{
+   throw new Error('This dashboard action is not connected yet. Please refresh the dashboard and try again.');
   }
   await refresh();
- }catch(x){alert(await errorText(x));b.disabled=false;}
+ }catch(x){
+  alert(await errorText(x));
+ }finally{
+  // A cancelled confirmation or failed request must never leave a live button disabled.
+  if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');}
+ }
 }
 async function handleForm(e){
  e.preventDefault();var f=e.currentTarget;
