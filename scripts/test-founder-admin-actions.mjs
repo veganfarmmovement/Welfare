@@ -22,6 +22,7 @@ for(const route of ['case_review','donation_review','expense_review','volunteer_
 for(const route of ['admin_load','adoption_review','grant_review']){
   assert.ok(applicationsEdge.includes('action==="'+route+'"'),'Missing secure application API route: '+route);
 }
+assert.ok(admin.includes('data-vf-action="case-complete"')&&admin.includes("action==='case-complete'?'archived'"),'Founder must have a direct action to complete and archive a rescue into Impact.');
 assert.ok(admin.includes('finally{')&&admin.includes('if(b.isConnected){b.disabled=false;b.removeAttribute(\'aria-busy\');}'),'Action buttons must recover after cancellation or request failure.');
 assert.ok(adminCss.includes('min-height:48px')&&adminCss.includes('touch-action:manipulation'),'Mobile Founder controls need reliable touch targets.');
 assert.ok(founderEdge.includes('extra.completed=true'),'Completed rescue cases must be tagged for the Impact feed.');
