@@ -82,7 +82,7 @@ P.impact=function(){
     var hasCasePhoto=!illustrative&&!!x.photo_url;
     var animalText=String(x.animal_type||x.type||title).toLowerCase();
     var illustrativePhoto=/cat|kitten|feline/.test(animalText)?'photo-1573865526739-10659fec78a5':'photo-1552053831-71594a27632d';
-    var photo=hasCasePhoto?'<div class="vf-impact-media"><img src="'+safe(x.photo_url)+'" alt="'+safe(title)+' — case photograph" loading="lazy" decoding="async"></div>':'<div class="vf-impact-media vf-impact-media-illustrative"><img src="'+photo(illustrativePhoto,900)+'" alt="Illustrative animal photograph; not a photograph of this rescue case" loading="lazy" decoding="async"><span class="vf-impact-photo-label">ILLUSTRATIVE IMAGE · NOT CASE PHOTO</span></div>';
+    var photoMarkup=hasCasePhoto?'<div class="vf-impact-media"><img src="'+safe(x.photo_url)+'" alt="'+safe(title)+' — case photograph" loading="lazy" decoding="async"></div>':'<div class="vf-impact-media vf-impact-media-illustrative"><img src="'+photo(illustrativePhoto,900)+'" alt="Illustrative animal photograph; not a photograph of this rescue case" loading="lazy" decoding="async"><span class="vf-impact-photo-label">ILLUSTRATIVE IMAGE · NOT CASE PHOTO</span></div>';
     var amount=Number(x.completed_amount||0);
     var grossAmount=Number(x.completed_gross_amount||0);
     var operatingAmount=Number(x.completed_operating_allocation||0);
@@ -95,7 +95,7 @@ P.impact=function(){
     var financeLine=(grossAmount>amount&&operatingAmount>0)?'<p class="vf-impact-finance">₹'+grossAmount.toLocaleString('en-IN')+' total received <span>·</span> ₹'+operatingAmount.toLocaleString('en-IN')+' operating allocation</p>':'';
     var status=x.treatment_completed?'Treatment marked completed':'Funding closed · treatment outcome not confirmed';
     var supportType=isMonthly?'Monthly animal-feeding support':(x.treatment_completed?'Veterinary treatment completed':'One-time veterinary support');
-    return '<article class="vf-impact-card">'+photo+'<div class="vf-impact-body"><div class="vf-impact-topline"><span class="vf-impact-code">'+safe(caseCode)+'</span><span class="vf-impact-kind">'+(isMonthly?'MONTHLY SUPPORT':'ONE-TIME SUPPORT')+'</span></div><h3>'+safe(title)+'</h3><p class="vf-impact-type">'+safe(supportType)+'</p>'+(x.location?'<p class="vf-impact-location">'+safe(x.location)+'</p>':'')+(details?'<p class="vf-impact-details">'+safe(details)+'</p>':'')+supportLine+financeLine+'<div class="vf-impact-status '+(x.treatment_completed?'is-complete':'is-support-closed')+'">'+safe(status)+'</div></div></article>';
+    return '<article class="vf-impact-card">'+photoMarkup+'<div class="vf-impact-body"><div class="vf-impact-topline"><span class="vf-impact-code">'+safe(caseCode)+'</span><span class="vf-impact-kind">'+(isMonthly?'MONTHLY SUPPORT':'ONE-TIME SUPPORT')+'</span></div><h3>'+safe(title)+'</h3><p class="vf-impact-type">'+safe(supportType)+'</p>'+(x.location?'<p class="vf-impact-location">'+safe(x.location)+'</p>':'')+(details?'<p class="vf-impact-details">'+safe(details)+'</p>':'')+supportLine+financeLine+'<div class="vf-impact-status '+(x.treatment_completed?'is-complete':'is-support-closed')+'">'+safe(status)+'</div></div></article>';
       }).join('');
    host.innerHTML=cards?'<div class="vf-impact-grid">'+cards+'</div>':'<div class="vf2-impact-empty"><p>Completed animal-welfare support records will appear here after Founder review.</p></div>';
   }).catch(function(){host.innerHTML='<p class="vf2-muted">Could not load past work. Please refresh the page.</p>';});
