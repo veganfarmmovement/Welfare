@@ -25,4 +25,8 @@ for(const route of ['admin_load','adoption_review','grant_review']){
 assert.ok(admin.includes('finally{')&&admin.includes('if(b.isConnected){b.disabled=false;b.removeAttribute(\'aria-busy\');}'),'Action buttons must recover after cancellation or request failure.');
 assert.ok(adminCss.includes('min-height:48px')&&adminCss.includes('touch-action:manipulation'),'Mobile Founder controls need reliable touch targets.');
 assert.ok(founderEdge.includes('extra.completed=true'),'Completed rescue cases must be tagged for the Impact feed.');
+assert.ok(founderEdge.includes('hasCompletedAmount')&&founderEdge.includes('delete extra.completed_amount'),'Completed cases must be allowed without inventing an expenditure amount.');
+assert.ok(!admin.includes('Enter the completed support amount before marking this case complete.'),'Founder UI must not block completion when expenditure is unknown.');
+assert.ok(publicEdge.includes('hospital:row.hospital||""')&&publicEdge.includes('condition:row.condition||""'),'Impact API must include verified hospital and condition details.');
+assert.ok(front.includes('total expenditure figure has not been published because it is not verified.'),'Impact card must explain when no verified expense total is available.');
 console.log('Founder Admin action coverage checks passed ('+new Set(renderedActions).size+' unique UI actions).');
