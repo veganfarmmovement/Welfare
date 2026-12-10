@@ -46,10 +46,11 @@ try{
       item.dynamicDataMode='static-preview-backend-not-configured';
       item.backendFallbackVisible=/temporarily unavailable|could not load past work|completed cases will appear/i.test(body);
      }else{
-      const expected=['Golu','Pari','Dog','Delhi dog','₹3,000','₹6,000','₹14,000','₹6,900'];
+      const expected=['Golu','Pari','VF-0013','VF-0014','VF-0015','VF-0016','VF-0017','VF-0018','VF-0020','₹2,000','₹2,800','₹3,000','₹6,000','₹6,900','₹14,000'];
       item.completedCaseChecks=expected.filter(x=>body.includes(x));
+      item.casePhotoPlaceholders=await page.locator('#app .vf-impact-media-empty').count();
       const missing=expected.filter(x=>!body.includes(x));
-      if(missing.length||item.illustrativeLabels<4)report.errors.push({type:'completed-impact-cases-missing',missing,illustrativeLabels:item.illustrativeLabels,width});
+      if(missing.length||item.casePhotoPlaceholders<4)report.errors.push({type:'completed-impact-cases-missing',missing,casePhotoPlaceholders:item.casePhotoPlaceholders,width});
      }
     }
     if(route==='education'){
