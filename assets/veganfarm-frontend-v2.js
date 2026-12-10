@@ -76,7 +76,7 @@ P.impact=function(){
    var cards=rows.map(function(x){
     var safe=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
     var compact=function(v,n){var s=String(v==null?'':v).replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1).replace(/[\s,;:.·-]+$/,'')+'…':s;};
-    var generic=/^(dog|animal|completed animal case(?:\s+\\d+)?)$/i.test(String(x.title||'').trim());
+    var generic=/^(dog|delhi dog|animal|completed animal case(?:\s+\d+)?)$/i.test(String(x.title||'').trim());
     var title=generic?'Animal welfare case':x.title||'Animal welfare case';
     var illustrative=x.photo_is_illustrative===true;
     var photo=!illustrative&&x.photo_url?'<div class="vf-impact-media"><img src="'+safe(x.photo_url)+'" alt="'+safe(title)+' — case photo" loading="lazy" decoding="async"></div>':'<div class="vf-impact-media vf-impact-media-empty"><span>CASE PHOTO</span><small>'+(illustrative?'Illustrative image not shown':'No case photograph provided')+'</small></div>';
