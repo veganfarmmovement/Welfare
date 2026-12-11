@@ -82,7 +82,9 @@ P.impact=function(){
     var hasCasePhoto=!illustrative&&!!x.photo_url;
     var animalText=String(x.animal_type||x.type||title).toLowerCase();
     var illustrativePhoto=/cat|kitten|feline/.test(animalText)?'photo-1573865526739-10659fec78a5':'photo-1552053831-71594a27632d';
-    var photoMarkup=hasCasePhoto?'<div class="vf-impact-media"><img src="'+safe(x.photo_url)+'" alt="'+safe(title)+' — case photograph" loading="lazy" decoding="async"></div>':'<div class="vf-impact-media vf-impact-media-illustrative"><img src="'+photo(illustrativePhoto,900)+'" alt="Illustrative animal photograph; not a photograph of this rescue case" loading="lazy" decoding="async"><span class="vf-impact-photo-label">ILLUSTRATIVE IMAGE · NOT CASE PHOTO</span></div>';
+    var fallbackPhoto=photo(illustrativePhoto,900);
+    var imageError="this.onerror=null;this.src='"+fallbackPhoto+"';this.alt='Illustrative animal photograph; not a photograph of this rescue case';var p=this.parentNode;p.classList.add('vf-impact-media-illustrative');var b=document.createElement('span');b.className='vf-impact-photo-label';b.textContent='ILLUSTRATIVE IMAGE · NOT CASE PHOTO';p.appendChild(b);";
+    var photoMarkup=hasCasePhoto?'<div class="vf-impact-media"><img src="'+safe(x.photo_url)+'" alt="'+safe(title)+' — case photograph" loading="lazy" decoding="async" onerror="'+imageError+'"></div>':'<div class="vf-impact-media vf-impact-media-illustrative"><img src="'+fallbackPhoto+'" alt="Illustrative animal photograph; not a photograph of this rescue case" loading="lazy" decoding="async" onerror="this.onerror=null;this.style.display=\'none\'"><span class="vf-impact-photo-label">ILLUSTRATIVE IMAGE · NOT CASE PHOTO</span></div>';
     var amount=Number(x.completed_amount||0);
     var grossAmount=Number(x.completed_gross_amount||0);
     var operatingAmount=Number(x.completed_operating_allocation||0);
