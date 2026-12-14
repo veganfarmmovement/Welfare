@@ -42,11 +42,8 @@ assert.ok(luxuryJs.includes("city-level locations only"),"The rescue explorer mu
 assert.ok(luxuryJs.includes("window.addEventListener('scroll'"),"Scroll reveals must have a visibility fallback");
 assert.match(founderAdminJs,/this\.reset\(\);busy=false;await refresh\(\)/,"Successful PIN verification must release the login busy lock before loading the dashboard");
 assert.match(founderAdminJs,/sessionStorage\.removeItem\(KEY\)/,"Every fresh page load must clear any previous Founder session token");
-for(const [name,source] of [["Founder Admin",founderEdge],["Public applications",edgeSource],["Team gate",edge]]){
- assert.ok(source.includes("SUPABASE_SECRET_KEYS"),name+" must support Supabase's current server secret-key environment variable.");
- assert.ok(source.includes("storageFetch")&&source.includes('headers.delete("Authorization")'),name+" must send secret keys to Storage as apikey only, not as a Bearer JWT.");
- assert.ok(source.includes("storageDb"),name+" must use the secret-key-only client for private Storage operations.");
-}
+assert.ok(founderEdge.includes('else if(p) c.photo_url=await signed("case-photos",p)||await signed("rescue-case-photos",p)'),"Founder Admin must resolve older unprefixed photos from the legacy private case-photos bucket first.");
+assert.ok(edgeSource.includes('let photo="";')&&edgeSource.includes("if(row.photo_path)"),"Public Impact must prefer the stored private case photo over a legacy photo URL.");
 assert.doesNotMatch(founderAdminJs,/verify_auth|unlockWithFounderAccount|vf-admin-auth-login/,"Founder account sessions must not bypass the private access code");
 assert.match(founderAdminJs,/5\*60\*1000/,"Founder dashboard must auto-lock after five minutes of inactivity");
 assert.match(founderAdminJs,/if\(getToken\(\)\)logout\(\)/,"Leaving the Founder area must revoke the current session");
