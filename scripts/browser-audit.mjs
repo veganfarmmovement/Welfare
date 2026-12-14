@@ -34,7 +34,7 @@ try{
      await page.waitForFunction(()=>{const t=document.querySelector('#app')?.innerText||'';return t.includes('VF-0020')||/could not load|temporarily unavailable|no completed cases/i.test(t);},null,{timeout:15000}).catch(()=>{});
     }
     if(!localPreview&&route==='cases'){
-     await page.waitForFunction(()=>{const t=document.querySelector('#app')?.innerText||'';return t.includes('Kaalu')||/no (active|current|published) rescue appeals|could not load|temporarily unavailable/i.test(t);},null,{timeout:15000}).catch(()=>{});
+     await page.waitForFunction(()=>{const t=document.querySelector('#app')?.innerText||'';return t.includes('VF-0022')||/no (active|current|published) rescue appeals|could not load|temporarily unavailable/i.test(t);},null,{timeout:15000}).catch(()=>{});
     }
     item.loaded=await page.locator('#app').evaluate(e=>e.innerText.trim().length>0);
     item.layout=route==='home'?await page.locator('#app .vf2-home-hero').count()>0:
@@ -154,11 +154,11 @@ try{
 
  await page.goto(base+'#admin',{waitUntil:'domcontentloaded'});await page.waitForTimeout(200);report.founderGate={loginVisible:await page.locator('#app .vf-admin-login').count()>0,dashboardVisible:await page.locator('#app .vf-admin-shell').count()>0,bodyText:(await page.locator('#app').innerText()).slice(0,700)};if(!report.founderGate.loginVisible||report.founderGate.dashboardVisible)report.errors.push({type:'founder-access-gate-failed'});
  await page.goto(base+'#cases',{waitUntil:'domcontentloaded'});
- if(!localPreview)await page.waitForFunction(()=>{const t=document.querySelector('#app')?.innerText||'';return t.includes('Kaalu')||/no (active|current|published) rescue appeals|could not load|temporarily unavailable/i.test(t);},null,{timeout:15000}).catch(()=>{});
+ if(!localPreview)await page.waitForFunction(()=>{const t=document.querySelector('#app')?.innerText||'';return t.includes('VF-0022')||/no (active|current|published) rescue appeals|could not load|temporarily unavailable/i.test(t);},null,{timeout:15000}).catch(()=>{});
  else await page.waitForTimeout(500);
  const publicCasesText=await page.locator('#app').innerText();
  report.publicCaseFeed={caseCards:await page.locator('#app .card').count(),dynamicDataMode:localPreview?'static-preview-backend-not-configured':'live-backend'};
- if(!localPreview&&!publicCasesText.includes('Kaalu'))report.errors.push({type:'public-curated-case-feed-not-loaded',actual:report.publicCaseFeed});
+ if(!localPreview&&!publicCasesText.includes('VF-0022'))report.errors.push({type:'public-curated-case-feed-not-loaded',actual:report.publicCaseFeed});
  await page.goto(base+'#veganfarm-team',{waitUntil:'domcontentloaded'});
  await page.waitForTimeout(150);
  const teamRouteText=await page.locator('#app').innerText();
