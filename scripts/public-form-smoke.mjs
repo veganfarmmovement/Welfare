@@ -61,7 +61,7 @@ try{
     await page.getByText('Thank you.',{exact:false}).waitFor({state:'visible',timeout:10000});
     assert.equal(captured.volunteer.name,'Audit Volunteer');
     assert.equal(captured.volunteer.email,'audit-volunteer@example.test');
-    assert.equal(captured.volunteer.status,'new');
+    assert.equal(captured.volunteer.status,undefined); // Database default is status='new'.
     assert.equal(captured.volunteer.payload.city,'Virar');
     assert.ok(captured.volunteer.payload.areas.includes('Animal rescue support'));
     await page.close();
@@ -81,7 +81,7 @@ try{
     assert.equal(captured.contact.name,'Audit Contact');
     assert.equal(captured.contact.email,'audit-contact@example.test');
     assert.equal(captured.contact.payload.msg,'Automated contact-form check only.');
-    assert.equal(captured.contact.handled,false);
+    assert.equal(captured.contact.handled,undefined); // Database default is handled=false.
     await page.close();
   }
 
