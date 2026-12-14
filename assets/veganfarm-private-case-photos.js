@@ -28,6 +28,10 @@
     if(!item)return Promise.resolve();
     var source=sourceFor(item.photoPath||item.ppath||'');
     if(!source)return Promise.resolve();
+    // Anonymous visitors may sign only published case photos. Team members may
+    // sign their own new-bucket uploads; the Founder can access every case.
+    var role=String(window.vfRole||'');
+    if(role!=='founder'&&item.pub!=='Published'&&!(role==='team'&&source.bucket==='rescue-case-photos'))return Promise.resolve();
     if(item.photo&&item.photoSignedAt&&Date.now()-item.photoSignedAt<RENEW_AFTER_MS)return Promise.resolve();
     return client.storage.from(source.bucket).createSignedUrl(source.path,SIGNED_URL_TTL).then(function(result){
       if(result.error||!result.data||!result.data.signedUrl){
