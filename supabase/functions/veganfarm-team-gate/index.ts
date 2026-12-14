@@ -1,7 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+let secretKeys:Record<string,string>={};
+try { secretKeys=JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); } catch { /* use the legacy service key below */ }
+const SERVICE_ROLE_KEY = secretKeys.default || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
 const ALLOWED_ORIGIN = "https://veganfarmmovement.github.io";
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
@@ -13,6 +15,8 @@ const corsHeaders = {
 const db = SUPABASE_URL && SERVICE_ROLE_KEY
   ? createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      // New sb_secret keys must be sent as apikey only, not as a Bearer JWT.
+      ...(SERVICE_ROLE_KEY.startsWith("sb_secret_") ? { accessToken: async () => null } : {}),
     })
   : null;
 
