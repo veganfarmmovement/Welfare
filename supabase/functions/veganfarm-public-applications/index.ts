@@ -5,10 +5,16 @@ let secretKeys:Record<string,string>={};
 try { secretKeys=JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); } catch { /* use the legacy service key below */ }
 const KEY = secretKeys.default || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
 const ORIGIN = "https://veganfarmmovement.github.io";
-const db = URL && KEY ? createClient(URL, KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
-  // New sb_secret keys must be sent as apikey only, not as a Bearer JWT.
-  ...(KEY.startsWith("sb_secret_") ? { accessToken: async () => null } : {}),
+const db = URL && KEY ? createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+function storageFetch(input:RequestInfo|URL,init?:RequestInit) {
+  const headers=new Headers(input instanceof Request ? input.headers : undefined);
+  new Headers(init?.headers).forEach((value,key)=>headers.set(key,value));
+  headers.delete("Authorization");
+  return fetch(input,{...init,headers});
+}
+const storageDb = URL && KEY ? createClient(URL,KEY,{
+  auth:{persistSession:false,autoRefreshToken:false},
+  ...(KEY.startsWith("sb_secret_")?{global:{fetch:storageFetch}}:{})
 }) : null;
 const headers = {
   "Access-Control-Allow-Origin": ORIGIN,
@@ -43,7 +49,7 @@ async function signatureOk(file: File) {
   return false;
 }
 async function signed(bucket: string, path: string, seconds=3600) {
-  const {data,error}=await db!.storage.from(bucket).createSignedUrl(path,seconds);
+  const {data,error}=await storageDb!.storage.from(bucket).createSignedUrl(path,seconds);
   return error ? null : data?.signedUrl || null;
 }
 function ip(req: Request) {
