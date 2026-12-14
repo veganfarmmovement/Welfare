@@ -86,7 +86,7 @@ async function uploadFiles(bucket: string, id: string, files: File[], max: numbe
       if(!validFile(file,max,types)) throw new Error("One or more files are too large or use an unsupported format.");
       if(!(await signatureOk(file))) throw new Error("A file does not match its declared file type.");
       const path=id+"/"+crypto.randomUUID()+"."+ext(file.type);
-      const {error}=await db!.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
+      const {error}=await storageDb!.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
       if(error) throw new Error("A supporting file could not be uploaded.");
       paths.push(path);
     }
@@ -97,7 +97,7 @@ async function uploadFiles(bucket: string, id: string, files: File[], max: numbe
   }
 }
 async function cleanFiles(bucket: string, paths: string[]) {
-  if(paths.length) await db!.storage.from(bucket).remove(paths);
+  if(paths.length) await storageDb!.storage.from(bucket).remove(paths);
 }
 async function handle(req: Request) {
   if(req.method==="OPTIONS") return new Response("ok",{headers});
