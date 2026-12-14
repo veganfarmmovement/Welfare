@@ -69,6 +69,24 @@ try{
      if(route==='contact'&&!String(item.form.handler||'').includes("fsub(event,'msg')"))report.errors.push({type:'contact-handler-missing',width});
      if(route==='donate'&&(!String(item.form.handler||'').includes('donSubmit(event)')||await page.locator('#app img[alt*="UPI QR code"]').count()===0))report.errors.push({type:'donation-form-or-qr-missing',width});
     }
+    if(route==='adoption'){
+     const form=page.locator('#app #vf-adoption-form');
+     item.adoptionForm=await form.evaluate(el=>({bound:el.dataset.bound==='1',fields:Array.from(el.querySelectorAll('input,select,textarea')).map(x=>x.name).filter(Boolean),required:Array.from(el.querySelectorAll('[required]')).map(x=>x.name).filter(Boolean),invalidWhenEmpty:!el.checkValidity()})).catch(()=>null);
+     const required=['applicant_name','applicant_phone','applicant_relationship','applicant_city','animal_name','animal_type','animal_location','adoption_reason','photos','consent'];
+     const missing=required.filter(x=>!item.adoptionForm||!item.adoptionForm.required.includes(x));
+     if(!item.adoptionForm||!item.adoptionForm.bound||missing.length||!item.adoptionForm.invalidWhenEmpty)report.errors.push({type:'adoption-form-validation-failed',missing,actual:item.adoptionForm,width});
+    }
+    if(route==='fund-grant'){
+     item.grantForms=await page.evaluate(()=>{
+      const get=id=>document.getElementById(id);
+      const fields=id=>get(id)?Array.from(get(id).querySelectorAll('input,select,textarea')).map(x=>x.name).filter(Boolean):[];
+      const required=id=>get(id)?Array.from(get(id).querySelectorAll('[required]')).map(x=>x.name).filter(Boolean):[];
+      return {email:!!get('vf-grant-email-form'),otp:!!get('vf-grant-verify-form')&&get('vf-grant-verify-form').hidden,application:!!get('vf-grant-form')&&get('vf-grant-form-panel').hidden,tracking:!!get('vf-grant-track-form'),emailRequired:required('vf-grant-email-form'),otpRequired:required('vf-grant-verify-form'),applicationFields:fields('vf-grant-form'),applicationRequired:required('vf-grant-form'),trackingRequired:required('vf-grant-track-form'),applicationInvalidWhenEmpty:get('vf-grant-form')?!get('vf-grant-form').checkValidity():false};
+     });
+     const required=['applicant_name','phone','city','state','applicant_type','assistance_type','amount_requested','amount_arranged','amount_pending','urgency','purpose','beneficiary_details','consent'];
+     const missing=required.filter(x=>!item.grantForms.applicationRequired.includes(x));
+     if(!item.grantForms.email||!item.grantForms.otp||!item.grantForms.application||!item.grantForms.tracking||!item.grantForms.emailRequired.includes('email')||!item.grantForms.otpRequired.includes('otp')||!item.grantForms.trackingRequired.includes('reference_code')||missing.length||!item.grantForms.applicationInvalidWhenEmpty)report.errors.push({type:'fund-grant-form-flow-failed',missing,actual:item.grantForms,width});
+    }
     if(width===1440)await save(route+'.png',true);
    }catch(e){item.error=e.message;report.errors.push({type:'route-exception',route,width,message:e.message})}
    report.routeChecks.push(item);
