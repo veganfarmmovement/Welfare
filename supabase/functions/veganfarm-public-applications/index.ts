@@ -134,13 +134,16 @@ async function handle(req: Request) {
         const gross=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.gross_amount)||0):(Number(d.amount)||0)),0);
         const operating=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.operating_allocation)||0):0),0);
         const legacy=linked.reduce((n,d)=>n+(d.gross_amount===null||d.gross_amount===undefined?(Number(d.amount)||0):0),0);
-        let photo=safe(row.photo_url,1000);
-        if(!photo && row.photo_path) {
+        // Prefer the private uploaded case photograph over any legacy photo_url.
+        // Older records may contain an invalid public URL for a private bucket.
+        let photo="";
+        if(row.photo_path) {
           const stored=safe(row.photo_path,600);
           if(stored.startsWith("case-photos/")) photo=await signed("case-photos",stored.slice(12),3600)||"";
           else if(stored.startsWith("rescue-case-photos/")) photo=await signed("rescue-case-photos",stored.slice(19),3600)||"";
           else photo=await signed("case-photos",stored,3600)||await signed("rescue-case-photos",stored,3600)||"";
         }
+        if(!photo) photo=safe(row.photo_url,1000);
         caseCards.push({id:row.id,reference:row.case_code||"",case_code:row.case_code||"",title:row.animal_name||"Animal welfare appeal",type:row.kind||"Treatment",animal_type:row.animal_type||"Animal",location:row.location||"",hospital:row.hospital||"",condition:row.medical_condition||row.condition||"",description:"",status:row.status||"Published",target_amount:isMonthlyFeeding?Number(row.extra&&row.extra.monthly_target_amount)||Number(row.target_amount||row.fundraising_target)||0:Number(row.target_amount||row.fundraising_target)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:photo,urgent:row.urgent===true,created_at:row.created_at,pending_amount:Number(row.extra&&row.extra.pending_amount)||0,completed_amount:recordedRaised>0?recordedRaised:Number(row.extra&&row.extra.completed_amount)||0,completed_amount_source:recordedRaised>0?"verified_donations":(Number(row.extra&&row.extra.completed_amount)>0?"founder_recorded":"unavailable"),completed_gross_amount:row.extra&&row.extra.completed===true?gross:0,completed_operating_allocation:row.extra&&row.extra.completed===true?operating:0,completed_at:row.extra&&row.extra.completed_at||null,support_completed:row.extra&&row.extra.completed===true||/^(completed|recovered|closed)$/i.test(String(row.status||"")),completed:row.extra&&row.extra.completed===true||/^(completed|recovered|closed)$/i.test(String(row.status||"")),treatment_completed:row.extra&&row.extra.treatment_completed===true||/^(completed|recovered)$/i.test(String(row.treatment_status||"")),photo_is_illustrative:row.extra&&row.extra.image_is_illustrative===true,target_label:isMonthlyFeeding?monthlyLabel:(row.case_code||""),support_category:"Animal Welfare",monthly:isMonthlyFeeding,support_frequency:isMonthlyFeeding?"Monthly":"One-time",month:currentMonth,donors:monthlyDonors(linked)});
       }
       const grantCards=(grantResult.data||[]).map(row=>{
