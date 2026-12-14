@@ -1,9 +1,15 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
-const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+let secretKeys:Record<string,string>={};
+try { secretKeys=JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); } catch { /* use the legacy service key below */ }
+const KEY = secretKeys.default || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
 const ORIGIN = "https://veganfarmmovement.github.io";
-const db = URL && KEY ? createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+const db = URL && KEY ? createClient(URL, KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+  // New sb_secret keys must be sent as apikey only, not as a Bearer JWT.
+  ...(KEY.startsWith("sb_secret_") ? { accessToken: async () => null } : {}),
+}) : null;
 const headers = {
   "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Methods": "POST, OPTIONS",
