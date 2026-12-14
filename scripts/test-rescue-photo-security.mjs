@@ -44,7 +44,8 @@ assert.match(founderAdminJs,/this\.reset\(\);busy=false;await refresh\(\)/,"Succ
 assert.match(founderAdminJs,/sessionStorage\.removeItem\(KEY\)/,"Every fresh page load must clear any previous Founder session token");
 for(const [name,source] of [["Founder Admin",founderEdge],["Public applications",edgeSource],["Team gate",edge]]){
  assert.ok(source.includes("SUPABASE_SECRET_KEYS"),name+" must support Supabase's current server secret-key environment variable.");
- assert.ok(source.includes("accessToken: async () => null"),name+" must not send an sb_secret key as a Bearer JWT.");
+ assert.ok(source.includes("storageFetch")&&source.includes('headers.delete("Authorization")'),name+" must send secret keys to Storage as apikey only, not as a Bearer JWT.");
+ assert.ok(source.includes("storageDb"),name+" must use the secret-key-only client for private Storage operations.");
 }
 assert.doesNotMatch(founderAdminJs,/verify_auth|unlockWithFounderAccount|vf-admin-auth-login/,"Founder account sessions must not bypass the private access code");
 assert.match(founderAdminJs,/5\*60\*1000/,"Founder dashboard must auto-lock after five minutes of inactivity");
