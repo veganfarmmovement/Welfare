@@ -1,9 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-let secretKeys:Record<string,string>={};
-try { secretKeys=JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); } catch { /* use the legacy service key below */ }
-const SERVICE_ROLE_KEY = secretKeys.default || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ALLOWED_ORIGIN = "https://veganfarmmovement.github.io";
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
@@ -15,18 +13,6 @@ const corsHeaders = {
 const db = SUPABASE_URL && SERVICE_ROLE_KEY
   ? createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    })
-  : null;
-function storageFetch(input:RequestInfo|URL,init?:RequestInit) {
-  const headers=new Headers(input instanceof Request ? input.headers : undefined);
-  new Headers(init?.headers).forEach((value,key)=>headers.set(key,value));
-  headers.delete("Authorization");
-  return fetch(input,{...init,headers});
-}
-const storageDb = SUPABASE_URL && SERVICE_ROLE_KEY
-  ? createClient(SUPABASE_URL,SERVICE_ROLE_KEY,{
-      auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
-      ...(SERVICE_ROLE_KEY.startsWith("sb_secret_")?{global:{fetch:storageFetch}}:{})
     })
   : null;
 
@@ -91,7 +77,7 @@ function getClientIp(req: Request) {
 
 async function removeUploaded(paths: { bucket: string; path: string }[]) {
   for (const item of paths) {
-    try { await storageDb!.storage.from(item.bucket).remove([item.path]); } catch (_error) { /* best effort cleanup */ }
+    try { await db!.storage.from(item.bucket).remove([item.path]); } catch (_error) { /* best effort cleanup */ }
   }
 }
 
@@ -233,7 +219,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const photoPath = `${caseId}/animal-${crypto.randomUUID()}.${extension(photo.type)}`;
-    const photoUpload = await storageDb.storage.from("rescue-case-photos").upload(photoPath, photo, {
+    const photoUpload = await db.storage.from("rescue-case-photos").upload(photoPath, photo, {
       contentType: photo.type,
       upsert: false,
     });
@@ -291,7 +277,7 @@ Deno.serve(async (req: Request) => {
     for (const [doc, documentType] of [[report, "medical_report"], [bill, "veterinary_bill"], [video, "treatment_video"]] as const) {
       if (!doc) continue;
       const path = `${caseId}/${documentType}-${crypto.randomUUID()}.${extension(doc.type)}`;
-      const upload = await storageDb.storage.from("case-documents").upload(path, doc, {
+      const upload = await db.storage.from("case-documents").upload(path, doc, {
         contentType: doc.type,
         upsert: false,
       });
@@ -308,7 +294,7 @@ Deno.serve(async (req: Request) => {
 
     for (const doc of attachments) {
       const path = `${caseId}/supporting-${crypto.randomUUID()}.${extension(doc.type)}`;
-      const upload = await storageDb.storage.from("case-documents").upload(path, doc, {
+      const upload = await db.storage.from("case-documents").upload(path, doc, {
         contentType: doc.type,
         upsert: false,
       });
