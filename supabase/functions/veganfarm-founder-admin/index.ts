@@ -1,9 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
-let secretKeys:Record<string,string>={};
-try { secretKeys=JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); } catch { /* use the legacy service key below */ }
-const KEY = secretKeys.default || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ORIGIN = "https://veganfarmmovement.github.io";
 const headers = {
   "Access-Control-Allow-Origin": ORIGIN,
@@ -12,16 +10,6 @@ const headers = {
   "Vary": "Origin",
 };
 const db = URL && KEY ? createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-function storageFetch(input:RequestInfo|URL,init?:RequestInit) {
-  const headers=new Headers(input instanceof Request ? input.headers : undefined);
-  new Headers(init?.headers).forEach((value,key)=>headers.set(key,value));
-  headers.delete("Authorization");
-  return fetch(input,{...init,headers});
-}
-const storageDb = URL && KEY ? createClient(URL,KEY,{
-  auth:{persistSession:false,autoRefreshToken:false},
-  ...(KEY.startsWith("sb_secret_")?{global:{fetch:storageFetch}}:{})
-}) : null;
 const reply = (data: Record<string, unknown>, status=200) => new Response(JSON.stringify(data), {
   status, headers: { ...headers, "Content-Type":"application/json", "Cache-Control":"no-store" }
 });
@@ -42,7 +30,7 @@ async function valid(tokenValue:string) {
 }
 async function signed(bucket:string,path:string) {
   if(!path) return null;
-  const {data,error}=await storageDb!.storage.from(bucket).createSignedUrl(path,900);
+  const {data,error}=await db!.storage.from(bucket).createSignedUrl(path,900);
   return error ? null : data?.signedUrl || null;
 }
 async function load() {
@@ -149,7 +137,7 @@ Deno.serve(async (req:Request)=>{
           const sourceBuckets=bucketPrefix?[bucketPrefix.slice(0,-1)]:["case-photos","rescue-case-photos"];
           let photoBlob:Blob|null=null,photoReadMessage="";
           for(const sourceBucket of sourceBuckets){
-            const {data:blob,error:readError}=await storageDb.storage.from(sourceBucket).download(sourcePath);
+            const {data:blob,error:readError}=await db.storage.from(sourceBucket).download(sourcePath);
             if(!readError&&blob){photoBlob=blob;break;}
             photoReadMessage=readError?.message||"Image not found";
           }
@@ -157,7 +145,7 @@ Deno.serve(async (req:Request)=>{
             const ext=(sourcePath.split(".").pop()||"jpg").toLowerCase();
             const contentType=ext==="png"?"image/png":ext==="webp"?"image/webp":"image/jpeg";
             const publicPath="completed/"+id+"."+ext;
-            const {error:photoWriteError}=await storageDb.storage.from("case-photos").upload(publicPath,photoBlob,{contentType,upsert:true});
+            const {error:photoWriteError}=await db.storage.from("case-photos").upload(publicPath,photoBlob,{contentType,upsert:true});
             if(!photoWriteError) patch.photo_url=URL+"/storage/v1/object/public/case-photos/"+publicPath;
             else console.error("Completed case photo copy failed",photoWriteError.message);
           } else console.error("Completed case photo read failed",photoReadMessage);
