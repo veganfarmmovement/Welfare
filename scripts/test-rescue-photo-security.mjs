@@ -42,6 +42,8 @@ assert.ok(luxuryJs.includes("city-level locations only"),"The rescue explorer mu
 assert.ok(luxuryJs.includes("window.addEventListener('scroll'"),"Scroll reveals must have a visibility fallback");
 assert.match(founderAdminJs,/this\.reset\(\);busy=false;await refresh\(\)/,"Successful PIN verification must release the login busy lock before loading the dashboard");
 assert.match(founderAdminJs,/sessionStorage\.removeItem\(KEY\)/,"Every fresh page load must clear any previous Founder session token");
+assert.ok(founderEdge.includes('else if(p) c.photo_url=await signed("case-photos",p)||await signed("rescue-case-photos",p)'),"Founder Admin must resolve older unprefixed photos from the legacy private case-photos bucket first.");
+assert.ok(edgeSource.includes('let photo="";')&&edgeSource.includes("if(row.photo_path)"),"Public Impact must prefer the stored private case photo over a legacy photo URL.");
 assert.doesNotMatch(founderAdminJs,/verify_auth|unlockWithFounderAccount|vf-admin-auth-login/,"Founder account sessions must not bypass the private access code");
 assert.match(founderAdminJs,/5\*60\*1000/,"Founder dashboard must auto-lock after five minutes of inactivity");
 assert.match(founderAdminJs,/if\(getToken\(\)\)logout\(\)/,"Leaving the Founder area must revoke the current session");
@@ -62,7 +64,9 @@ assert.match(frontendJs,/Support that reaches animals/,"Impact page must identif
 assert.match(frontendJs,/x\.support_completed===true/,"Impact page must only include Founder-completed support records");
 assert.match(frontendJs,/x\.treatment_completed/,"Impact page must distinguish treatment completion from fundraising closure");
 assert.match(edgeSource,/treatment_status/,"The public case query must select treatment status for accurate Impact labels.");
-assert.match(frontendJs,/Illustrative image not shown/,"Illustrative stock images must not appear as actual case photos");
+assert.match(frontendJs,/ILLUSTRATIVE IMAGE · NOT CASE PHOTO/,"Illustrative animal images must be visibly labelled and never presented as genuine case photographs");
+assert.match(frontendJs,/vf-impact-photo-label/,"Impact cards must render an explicit illustrative-photo label");
+assert.ok(edgeSource.includes('let photo="";')&&edgeSource.includes("if(row.photo_path)"),"The public Impact API must resolve the private uploaded case photo before considering a legacy photo URL");
 assert.match(frontendJs,/vf-impact-grid/,"Impact records must use the responsive card grid");
 assert.match(frontendJs,/x\.completed_amount/,"Impact cards must use recorded completed support amounts");
 assert.match(frontendJs,/x\.photo_url/,"Impact cards must use the case photo when available");

@@ -76,7 +76,18 @@ function expenses(){
 }
 function genericTable(title,rows,cols,buttons){
  if(!rows||!rows.length)return '<p class="vf-admin-empty">No '+title.toLowerCase()+' found.</p>';
- return '<div class="vf-admin-table-wrap"><table class="vf-admin-table"><thead><tr>'+cols.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+cols.map(function(k){var v=r[k.toLowerCase().replace(/ /g,'_')];if(v&&typeof v==='object')v=JSON.stringify(v);return '<td>'+esc(v||'—')+'</td>'}).join('')+'<td>'+(buttons?buttons(r):'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+ return '<div class="vf-admin-table-wrap"><table class="vf-admin-table"><thead><tr>'+cols.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+cols.map(function(k){var v=r[k.toLowerCase().replace(/ /g,'_')];if(v&&typeof v==='object')v=JSON.stringify(v);return k==='Message'?'<td class="vf-admin-message-cell" title="'+esc(v||'')+'">'+esc(v||'—')+'</td>':'<td>'+esc(v||'—')+'</td>'}).join('')+'<td>'+(buttons?buttons(r):'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+}
+function withPayload(row){
+ var payload=row&&row.payload&&typeof row.payload==='object'?row.payload:{};
+ var value=function(){for(var i=0;i<arguments.length;i++){var v=payload[arguments[i]];if(v==null||v==='')continue;return Array.isArray(v)?v.join(', '):String(v);}return '';};
+ return Object.assign({},row,{
+  city:value('city'),
+  areas:value('areas'),
+  availability:value('avail','availability'),
+  message:value('msg','message'),
+  handled_status:row&&row.handled?'Handled':'New'
+ });
 }
 function content(route){
  if(route==='admin')return overview();
@@ -85,8 +96,8 @@ function content(route){
  if(route==='admin-grants')return grantCards();
  if(route==='admin-donations')return donations();
  if(route==='admin-expenses')return expenses();
- if(route==='admin-volunteers')return genericTable('Volunteers',data.volunteers||[],['Name','Email','Phone','Status','Created at'],r=>'<button data-vf-action="volunteer-review" data-id="'+esc(r.id)+'">Mark reviewed</button> <button data-vf-action="volunteer-approve" data-id="'+esc(r.id)+'">Approve</button> <button class="danger" data-vf-action="volunteer-reject" data-id="'+esc(r.id)+'">Reject</button>');
- if(route==='admin-messages')return genericTable('Messages',data.messages||[],['Name','Email','Phone','Handled','Created at'],r=>'<button data-vf-action="message-toggle" data-id="'+esc(r.id)+'" data-handled="'+String(!r.handled)+'">'+(r.handled?'Reopen':'Mark handled')+'</button>');
+ if(route==='admin-volunteers')return genericTable('Volunteers',(data.volunteers||[]).map(withPayload),['Name','Email','Phone','City','Areas','Availability','Message','Status','Created at'],r=>'<button data-vf-action="volunteer-review" data-id="'+esc(r.id)+'">Mark reviewed</button> <button data-vf-action="volunteer-approve" data-id="'+esc(r.id)+'">Approve</button> <button class="danger" data-vf-action="volunteer-reject" data-id="'+esc(r.id)+'">Reject</button>');
+ if(route==='admin-messages')return genericTable('Messages',(data.messages||[]).map(withPayload),['Name','Email','Phone','Message','Handled status','Created at'],r=>'<button data-vf-action="message-toggle" data-id="'+esc(r.id)+'" data-handled="'+String(!r.handled)+'">'+(r.handled?'Reopen':'Mark handled')+'</button>');
  if(route==='admin-stories')return genericTable('Stories',data.stories||[],['Title','Location','Published','Created at'],r=>'<button data-vf-action="story-toggle" data-id="'+esc(r.id)+'" data-published="'+String(!r.published)+'">'+(r.published?'Unpublish':'Publish')+'</button>');
  if(route==='admin-team')return genericTable('Team accounts',data.profiles||[],['Display name','Email','Role','Status','Created at'],r=>'<select id="role-'+esc(r.id)+'"><option value="team" '+(r.role==='team'?'selected':'')+'>Team</option><option value="founder" '+(r.role==='founder'?'selected':'')+'>Founder</option></select> <select id="status-'+esc(r.id)+'"><option>pending</option><option '+(r.status==='approved'?'selected':'')+'>approved</option><option '+(r.status==='rejected'?'selected':'')+'>rejected</option><option '+(r.status==='suspended'?'selected':'')+'>suspended</option></select> <button data-vf-action="profile-save" data-id="'+esc(r.id)+'">Save</button>');
  if(route==='admin-settings')return '<div class="vf-admin-record-list">'+(data.settings||[]).map(x=>'<form class="vf-admin-record" data-vf-form="setting"><h3>'+esc(x.key)+'</h3><input type="hidden" name="key" value="'+esc(x.key)+'"><textarea name="value" rows="4">'+esc(JSON.stringify(x.value))+'</textarea><button type="submit">Save setting</button></form>').join('')+'</div>';

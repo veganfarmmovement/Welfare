@@ -26,6 +26,8 @@ for(const route of ['admin_load','adoption_review','grant_review']){
 assert.ok(admin.includes('data-vf-action="case-complete"')&&admin.includes("action==='case-complete'?'archived'"),'Founder must have a direct action to complete and archive a rescue into Impact.');
 assert.ok(admin.includes('finally{')&&admin.includes('if(b.isConnected){b.disabled=false;b.removeAttribute(\'aria-busy\');}'),'Action buttons must recover after cancellation or request failure.');
 assert.ok(adminCss.includes('min-height:48px')&&adminCss.includes('touch-action:manipulation'),'Mobile Founder controls need reliable touch targets.');
+assert.ok(admin.includes('function withPayload(row)')&&admin.includes("'Areas'")&&admin.includes("'Availability'")&&admin.includes("'Message'"),'Founder Admin must display the full volunteer and contact form details, not only names and email addresses.');
+assert.ok(admin.includes('vf-admin-message-cell')&&admin.includes("k==='Message'"),'Founder Admin must wrap full message text so it remains readable on mobile.');
 assert.ok(founderEdge.includes('db.rpc("vf_founder_case_review"')&&founderEdge.includes('p_token_hash:await sha(session)'),'Case review must use the database RPC bound to a valid Founder gate session.');
 assert.ok(founderEdge.includes('extra.completed=true'),'Completed rescue cases must be tagged for the Impact feed.');
 assert.ok(founderEdge.includes('hasCompletedAmount')&&founderEdge.includes('delete extra.completed_amount'),'Completed cases must be allowed without inventing an expenditure amount.');
@@ -40,5 +42,7 @@ console.log('Founder Admin action coverage checks passed ('+new Set(renderedActi
 assert.ok(applicationsEdge.includes('treatment_completed:row.extra&&row.extra.treatment_completed===true||/^(completed|recovered)$/i.test(String(row.treatment_status||""))'),'Impact must not label a closed fundraiser as completed veterinary treatment.');
 assert.ok(applicationsEdge.includes('photo_is_illustrative:row.extra&&row.extra.image_is_illustrative===true'),'Impact API must identify illustrative photos so they are not presented as real case photographs.');
 assert.ok(applicationsEdge.includes('completed_amount:recordedRaised>0?recordedRaised:Number(row.extra&&row.extra.completed_amount)||0'),'Verified case donations must take priority over manually recorded support amounts.');
-assert.ok(frontend.includes('Funding closed · treatment outcome not confirmed')&&frontend.includes('Illustrative image not shown'),'Impact cards must distinguish funding closure from treatment completion and suppress illustrative photos.');
+assert.ok(frontend.includes('Funding closed · treatment outcome not confirmed')&&frontend.includes('ILLUSTRATIVE IMAGE · NOT CASE PHOTO'),'Impact cards must distinguish funding closure from treatment completion and label illustrative images.');
+assert.ok(founderEdge.includes('else if(p) c.photo_url=await signed("case-photos",p)||await signed("rescue-case-photos",p)'),"Founder Admin must resolve legacy unprefixed photo paths from the original private case-photos bucket first.");
+assert.ok(applicationsEdge.includes('let photo="";')&&applicationsEdge.includes("if(row.photo_path)"),"Public Impact must prefer a stored private case photo over a legacy URL.");
 assert.ok(frontend.includes('vf-impact-grid')&&frontend.includes('vf-impact-code'),'Impact cards must use the new responsive layout and show distinct case references.');

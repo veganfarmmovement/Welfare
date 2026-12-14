@@ -41,14 +41,14 @@ try{
     if(!item.loaded)report.errors.push({type:'blank-route',route,width});
     if(route==='impact'){
      const body=await page.locator('#app').innerText();
-     item.illustrativeLabels=await page.locator('#app .illustrative-label').count();
+     item.illustrativeLabels=await page.locator('#app .vf-impact-photo-label').count();
      if(localPreview){
       item.dynamicDataMode='static-preview-backend-not-configured';
       item.backendFallbackVisible=/temporarily unavailable|could not load past work|completed cases will appear/i.test(body);
      }else{
       const expected=['Golu','Pari','VF-0013','VF-0014','VF-0015','VF-0016','VF-0017','VF-0018','VF-0020','₹2,000','₹2,800','₹3,000','₹6,000','₹6,900','₹14,000'];
       item.completedCaseChecks=expected.filter(x=>body.includes(x));
-      item.casePhotoPlaceholders=await page.locator('#app .vf-impact-media-empty').count();
+      item.casePhotoPlaceholders=await page.locator('#app .vf-impact-media-illustrative').count();
       const missing=expected.filter(x=>!body.includes(x));
       if(missing.length||item.casePhotoPlaceholders<4)report.errors.push({type:'completed-impact-cases-missing',missing,casePhotoPlaceholders:item.casePhotoPlaceholders,width});
      }
@@ -69,6 +69,24 @@ try{
      if(route==='contact'&&!String(item.form.handler||'').includes("fsub(event,'msg')"))report.errors.push({type:'contact-handler-missing',width});
      if(route==='donate'&&(!String(item.form.handler||'').includes('donSubmit(event)')||await page.locator('#app img[alt*="UPI QR code"]').count()===0))report.errors.push({type:'donation-form-or-qr-missing',width});
     }
+    if(route==='adoption'){
+     const form=page.locator('#app #vf-adoption-form');
+     item.adoptionForm=await form.evaluate(el=>({bound:el.dataset.bound==='1',fields:Array.from(el.querySelectorAll('input,select,textarea')).map(x=>x.name).filter(Boolean),required:Array.from(el.querySelectorAll('[required]')).map(x=>x.name).filter(Boolean),invalidWhenEmpty:!el.checkValidity()})).catch(()=>null);
+     const required=['applicant_name','applicant_phone','applicant_relationship','applicant_city','animal_name','animal_type','animal_location','adoption_reason','photos','consent'];
+     const missing=required.filter(x=>!item.adoptionForm||!item.adoptionForm.required.includes(x));
+     if(!item.adoptionForm||!item.adoptionForm.bound||missing.length||!item.adoptionForm.invalidWhenEmpty)report.errors.push({type:'adoption-form-validation-failed',missing,actual:item.adoptionForm,width});
+    }
+    if(route==='fund-grant'){
+     item.grantForms=await page.evaluate(()=>{
+      const get=id=>document.getElementById(id);
+      const fields=id=>get(id)?Array.from(get(id).querySelectorAll('input,select,textarea')).map(x=>x.name).filter(Boolean):[];
+      const required=id=>get(id)?Array.from(get(id).querySelectorAll('[required]')).map(x=>x.name).filter(Boolean):[];
+      return {email:!!get('vf-grant-email-form'),otp:!!get('vf-grant-verify-form')&&get('vf-grant-verify-form').hidden,application:!!get('vf-grant-form')&&get('vf-grant-form-panel').hidden,tracking:!!get('vf-grant-track-form'),emailRequired:required('vf-grant-email-form'),otpRequired:required('vf-grant-verify-form'),applicationFields:fields('vf-grant-form'),applicationRequired:required('vf-grant-form'),trackingRequired:required('vf-grant-track-form'),applicationInvalidWhenEmpty:get('vf-grant-form')?!get('vf-grant-form').checkValidity():false};
+     });
+     const required=['applicant_name','phone','city','state','applicant_type','assistance_type','amount_requested','amount_arranged','amount_pending','urgency','purpose','beneficiary_details','consent'];
+     const missing=required.filter(x=>!item.grantForms.applicationRequired.includes(x));
+     if(!item.grantForms.email||!item.grantForms.otp||!item.grantForms.application||!item.grantForms.tracking||!item.grantForms.emailRequired.includes('email')||!item.grantForms.otpRequired.includes('otp')||!item.grantForms.trackingRequired.includes('reference_code')||missing.length||!item.grantForms.applicationInvalidWhenEmpty)report.errors.push({type:'fund-grant-form-flow-failed',missing,actual:item.grantForms,width});
+    }
     if(width===1440)await save(route+'.png',true);
    }catch(e){item.error=e.message;report.errors.push({type:'route-exception',route,width,message:e.message})}
    report.routeChecks.push(item);
@@ -84,6 +102,14 @@ try{
  if(report.luxuryHomepageCheck.reveals.total!==report.luxuryHomepageCheck.reveals.visible)report.errors.push({type:'scroll-reveal-failed',actual:report.luxuryHomepageCheck.reveals});
  await page.evaluate(()=>window.scrollTo(0,0));
  report.englishOnlyCheck=await page.evaluate(()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,languageControls:document.querySelectorAll('#vf-language,.vf-language-control,[aria-label*="Choose language"],[data-language-selector]').length,translationScripts:Array.from(document.scripts).filter(s=>(s.src||'').includes('veganfarm-languages')).length,nonEnglishOptions:Array.from(document.querySelectorAll('select option')).filter(o=>/^(hi|mr|gu|ur|ar|fr|es|ko|sd)$/i.test(o.value)).length}));
+ report.assetCacheCheck=await page.evaluate(()=>{
+  const required=['veganfarm-luxury-cinematic.css','veganfarm-founder-admin.css','veganfarm-frontend-v2.js','veganfarm-public-applications.js','veganfarm-founder-admin.js','veganfarm-luxury-cinematic.js'];
+  const refs=Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"][href]')).map(el=>el.src||el.href);
+  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null};});
+ });
+ const staleAssets=report.assetCacheCheck.filter(x=>x.version!=='20261214-live-audit-1');
+ if(staleAssets.length)report.errors.push({type:'stale-asset-cache-versions',assets:staleAssets});
+
  if(report.englishOnlyCheck.lang!=='en'||report.englishOnlyCheck.dir!=='ltr'||report.englishOnlyCheck.languageControls||report.englishOnlyCheck.translationScripts||report.englishOnlyCheck.nonEnglishOptions)report.errors.push({type:'english-only-check-failed',actual:report.englishOnlyCheck});
  await page.locator('#mb').click();const menuOpen=await page.locator('#menu').evaluate(e=>e.classList.contains('open'));report.menuChecks.push({width:390,opens:menuOpen});if(!menuOpen)report.errors.push({type:'mobile-menu-failed'});
  await save('home-mobile-390.png',true);

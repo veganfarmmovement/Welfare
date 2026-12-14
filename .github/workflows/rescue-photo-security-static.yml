@@ -13,6 +13,8 @@ on:
       - "PHOTO_CREDITS.md"
       - "assets/veganfarm-private-case-photos.js"
       - "supabase/functions/veganfarm-team-gate/**"
+      - "supabase/functions/veganfarm-founder-admin/**"
+      - "supabase/functions/veganfarm-public-applications/**"
       - "supabase-phase7-private-case-photo-storage*.sql"
       - "scripts/test-rescue-photo-security.mjs"
       - "scripts/browser-audit.mjs"
@@ -41,5 +43,9 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Type-check Founder Admin Edge Function
+        run: deno check --no-lock supabase/functions/veganfarm-founder-admin/index.ts
+      - name: Type-check Public Applications Edge Function
+        run: deno check --no-lock supabase/functions/veganfarm-public-applications/index.ts
       - name: Type-check Team Edge Function
         run: deno check --no-lock supabase/functions/veganfarm-team-gate/index.ts
