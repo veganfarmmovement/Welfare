@@ -15,8 +15,18 @@ const corsHeaders = {
 const db = SUPABASE_URL && SERVICE_ROLE_KEY
   ? createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-      // New sb_secret keys must be sent as apikey only, not as a Bearer JWT.
-      ...(SERVICE_ROLE_KEY.startsWith("sb_secret_") ? { accessToken: async () => null } : {}),
+    })
+  : null;
+function storageFetch(input:RequestInfo|URL,init?:RequestInit) {
+  const headers=new Headers(input instanceof Request ? input.headers : undefined);
+  new Headers(init?.headers).forEach((value,key)=>headers.set(key,value));
+  headers.delete("Authorization");
+  return fetch(input,{...init,headers});
+}
+const storageDb = SUPABASE_URL && SERVICE_ROLE_KEY
+  ? createClient(SUPABASE_URL,SERVICE_ROLE_KEY,{
+      auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+      ...(SERVICE_ROLE_KEY.startsWith("sb_secret_")?{global:{fetch:storageFetch}}:{})
     })
   : null;
 
@@ -81,7 +91,7 @@ function getClientIp(req: Request) {
 
 async function removeUploaded(paths: { bucket: string; path: string }[]) {
   for (const item of paths) {
-    try { await db!.storage.from(item.bucket).remove([item.path]); } catch (_error) { /* best effort cleanup */ }
+    try { await storageDb!.storage.from(item.bucket).remove([item.path]); } catch (_error) { /* best effort cleanup */ }
   }
 }
 
@@ -223,7 +233,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const photoPath = `${caseId}/animal-${crypto.randomUUID()}.${extension(photo.type)}`;
-    const photoUpload = await db.storage.from("rescue-case-photos").upload(photoPath, photo, {
+    const photoUpload = await storageDb.storage.from("rescue-case-photos").upload(photoPath, photo, {
       contentType: photo.type,
       upsert: false,
     });
