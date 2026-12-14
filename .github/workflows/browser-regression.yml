@@ -8,7 +8,10 @@ on:
       - 'scripts/browser-audit.mjs'
       - 'scripts/adoption-deeplink-audit.mjs'
       - 'scripts/test-rescue-photo-security.mjs'
+      - 'scripts/test-founder-admin-actions.mjs'
+      - 'supabase/functions/**'
       - '.github/workflows/browser-regression.yml'
+      - '.github/workflows/live-site-smoke.yml'
   push:
     branches: [main, development/platform-transformation, frontend/rebuild-v2]
   workflow_dispatch:
