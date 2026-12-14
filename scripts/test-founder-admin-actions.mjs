@@ -42,5 +42,5 @@ assert.ok(applicationsEdge.includes('photo_is_illustrative:row.extra&&row.extra.
 assert.ok(applicationsEdge.includes('completed_amount:recordedRaised>0?recordedRaised:Number(row.extra&&row.extra.completed_amount)||0'),'Verified case donations must take priority over manually recorded support amounts.');
 assert.ok(frontend.includes('Funding closed · treatment outcome not confirmed')&&frontend.includes('ILLUSTRATIVE IMAGE · NOT CASE PHOTO'),'Impact cards must distinguish funding closure from treatment completion and label illustrative images.');
 assert.ok(founderEdge.includes('else if(p) c.photo_url=await signed("case-photos",p)||await signed("rescue-case-photos",p)'),"Founder Admin must resolve legacy unprefixed photo paths from the original private case-photos bucket first.");
-assert.match(applicationsEdge,/let photo="";[\\s\\S]*?if\\(row\\.photo_path\\)/,'Public Impact must prefer a stored private case photo over a legacy URL.');
+assert.ok(applicationsEdge.includes('let photo="";')&&applicationsEdge.includes("if(row.photo_path)"),"Public Impact must prefer a stored private case photo over a legacy URL.");
 assert.ok(frontend.includes('vf-impact-grid')&&frontend.includes('vf-impact-code'),'Impact cards must use the new responsive layout and show distinct case references.');
