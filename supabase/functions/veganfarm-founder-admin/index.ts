@@ -157,7 +157,7 @@ Deno.serve(async (req:Request)=>{
             const ext=(sourcePath.split(".").pop()||"jpg").toLowerCase();
             const contentType=ext==="png"?"image/png":ext==="webp"?"image/webp":"image/jpeg";
             const publicPath="completed/"+id+"."+ext;
-            const {error:photoWriteError}=await db.storage.from("case-photos").upload(publicPath,photoBlob,{contentType,upsert:true});
+            const {error:photoWriteError}=await storageDb.storage.from("case-photos").upload(publicPath,photoBlob,{contentType,upsert:true});
             if(!photoWriteError) patch.photo_url=URL+"/storage/v1/object/public/case-photos/"+publicPath;
             else console.error("Completed case photo copy failed",photoWriteError.message);
           } else console.error("Completed case photo read failed",photoReadMessage);
