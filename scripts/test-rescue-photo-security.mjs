@@ -285,6 +285,23 @@ async function exercisePhotoHelper({otherReferences = false, deleteError = null}
   }
 }
 
+async function assertPhotoSignAccess(role,publication,path,expected){
+  const calls=[];
+  const client={storage:{from(bucket){return {createSignedUrl(photoPath,ttl){calls.push({bucket,path:photoPath,ttl});return Promise.resolve({data:{signedUrl:"https://signed.example/photo"},error:null});}};}}};
+  const record={id:"VF-GUARD",dbId:"db-guard",pub:publication,photoPath:path,ppath:path,live:{}};
+  const window={vfSupabase:client,addEventListener(){},setTimeout(){},setInterval(){},syncCases(){},go(){}};
+  if(role)window.vfRole=role;
+  const document={visibilityState:"visible",addEventListener(){}};
+  vm.runInNewContext(photoAsset,{window,document,APP:[record],Date,Promise,console:{warn(){},info(){},error(){}}});
+  await window.vfSignPrivateCasePhotos();
+  assert.equal(calls.length,expected,"Photo signing must respect role and publication access.");
+}
+await assertPhotoSignAccess(undefined,"Archived","legacy-id/animal.jpg",0);
+await assertPhotoSignAccess(undefined,"Published","legacy-id/animal.jpg",1);
+await assertPhotoSignAccess("team","Draft","rescue-case-photos/team-id/animal.jpg",1);
+await assertPhotoSignAccess("team","Draft","legacy-id/animal.jpg",0);
+await assertPhotoSignAccess("founder","Archived","legacy-id/animal.jpg",1);
+
 await exercisePhotoHelper();
 await exercisePhotoHelper({ otherReferences: true });
 await exercisePhotoHelper({ deleteError: { message: "simulated Storage failure" } });
