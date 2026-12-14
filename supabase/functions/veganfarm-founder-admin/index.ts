@@ -11,10 +11,16 @@ const headers = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Vary": "Origin",
 };
-const db = URL && KEY ? createClient(URL, KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
-  // New sb_secret keys must be sent as apikey only, not as a Bearer JWT.
-  ...(KEY.startsWith("sb_secret_") ? { accessToken: async () => null } : {}),
+const db = URL && KEY ? createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+function storageFetch(input:RequestInfo|URL,init?:RequestInit) {
+  const headers=new Headers(input instanceof Request ? input.headers : undefined);
+  new Headers(init?.headers).forEach((value,key)=>headers.set(key,value));
+  headers.delete("Authorization");
+  return fetch(input,{...init,headers});
+}
+const storageDb = URL && KEY ? createClient(URL,KEY,{
+  auth:{persistSession:false,autoRefreshToken:false},
+  ...(KEY.startsWith("sb_secret_")?{global:{fetch:storageFetch}}:{})
 }) : null;
 const reply = (data: Record<string, unknown>, status=200) => new Response(JSON.stringify(data), {
   status, headers: { ...headers, "Content-Type":"application/json", "Cache-Control":"no-store" }
@@ -36,7 +42,7 @@ async function valid(tokenValue:string) {
 }
 async function signed(bucket:string,path:string) {
   if(!path) return null;
-  const {data,error}=await db!.storage.from(bucket).createSignedUrl(path,900);
+  const {data,error}=await storageDb!.storage.from(bucket).createSignedUrl(path,900);
   return error ? null : data?.signedUrl || null;
 }
 async function load() {
@@ -143,7 +149,7 @@ Deno.serve(async (req:Request)=>{
           const sourceBuckets=bucketPrefix?[bucketPrefix.slice(0,-1)]:["case-photos","rescue-case-photos"];
           let photoBlob:Blob|null=null,photoReadMessage="";
           for(const sourceBucket of sourceBuckets){
-            const {data:blob,error:readError}=await db.storage.from(sourceBucket).download(sourcePath);
+            const {data:blob,error:readError}=await storageDb.storage.from(sourceBucket).download(sourcePath);
             if(!readError&&blob){photoBlob=blob;break;}
             photoReadMessage=readError?.message||"Image not found";
           }
