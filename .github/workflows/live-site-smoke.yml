@@ -50,6 +50,10 @@ jobs:
         env:
           VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
         run: node scripts/browser-audit.mjs
+      - name: Test live public forms with mocked database responses
+        env:
+          VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
+        run: node scripts/public-form-smoke.mjs
       - name: Audit live adoption share-link behavior
         env:
           VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
