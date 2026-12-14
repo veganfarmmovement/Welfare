@@ -291,7 +291,7 @@ Deno.serve(async (req: Request) => {
     for (const [doc, documentType] of [[report, "medical_report"], [bill, "veterinary_bill"], [video, "treatment_video"]] as const) {
       if (!doc) continue;
       const path = `${caseId}/${documentType}-${crypto.randomUUID()}.${extension(doc.type)}`;
-      const upload = await db.storage.from("case-documents").upload(path, doc, {
+      const upload = await storageDb.storage.from("case-documents").upload(path, doc, {
         contentType: doc.type,
         upsert: false,
       });
@@ -308,7 +308,7 @@ Deno.serve(async (req: Request) => {
 
     for (const doc of attachments) {
       const path = `${caseId}/supporting-${crypto.randomUUID()}.${extension(doc.type)}`;
-      const upload = await db.storage.from("case-documents").upload(path, doc, {
+      const upload = await storageDb.storage.from("case-documents").upload(path, doc, {
         contentType: doc.type,
         upsert: false,
       });
