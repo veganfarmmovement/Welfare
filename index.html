@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr"><head><meta charset="utf-8">
 <meta name="google-site-verification" content="Ld6MIGSyTa6r2-Qa4ie19kVaS6_mMKcKgTvUwgOkDYU" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vf-build" content="2026-11-30-performance-1">
+<meta name="vf-build" content="2026-12-14-live-audit-2">
 <meta name="description" content="VEGANFARM Movement is an independent, currently unregistered welfare organisation in India supporting animal rescue and treatment, education, vegan awareness and community welfare.">
 <link rel="canonical" href="https://veganfarmmovement.github.io/Welfare/">
 <meta name="application-name" content="VEGANFARM Movement">
@@ -2592,10 +2592,10 @@ currentUser().then(function(u){
       host.innerHTML='<div class="vf-live-share-all"><div><strong>Help these cases reach more people</strong><p>Share the active appeals or copy the details to send them anywhere.</p></div><div class="vf-live-rescue-actions"><button type="button" class="btn" data-vf-share-all>Share all appeals</button><button type="button" class="btn out" data-vf-copy-all>Copy all appeals</button></div></div>';
       if(!active.length){host.innerHTML+='<div class="note">There are no active VEGANFARM animal-rescue appeals at the moment.</div>';return;}
       host.innerHTML+='<div class="vf-live-rescue-grid">'+active.map(function(a){
-        var goal=Number(a.target_amount)||0,raised=Number(a.raised_amount)||0,remaining=Math.max(0,goal-raised);
+        var goal=Number(a.target_amount)||0,raised=Number(a.raised_amount)||0,remaining=Math.max(0,goal-raised),reference=String(a.reference||a.case_code||'');
         var share='Please support '+String(a.title||'this VEGANFARM rescue appeal')+'. Treatment target: ₹'+goal.toLocaleString('en-IN')+'. Raised: ₹'+raised.toLocaleString('en-IN')+'. Remaining: ₹'+remaining.toLocaleString('en-IN')+'. '+(a.location?'Location: '+a.location+'. ':'')+'Contribute: https://veganfarmmovement.github.io/Welfare/#funding';
         return '<article class="vf-live-rescue-card">'+(a.photo_url?'<img class="vf-live-rescue-photo" src="'+escLive(a.photo_url)+'" alt="'+escLive(a.title||'Animal rescue case')+'" loading="lazy" decoding="async">':'')+
-          '<div class="vf-live-rescue-body"><span class="vf-live-rescue-kicker">FOUNDER-APPROVED · '+escLive(a.type||'Animal welfare')+'</span><h3>'+escLive(a.title||'Animal rescue appeal')+'</h3>'+
+          '<div class="vf-live-rescue-body"><span class="vf-live-rescue-kicker">FOUNDER-APPROVED · '+escLive(a.type||'Animal welfare')+(reference?' · '+escLive(reference):'')+'</span><h3>'+escLive(a.title||'Animal rescue appeal')+'</h3>'+
           (a.location?'<p class="vf-live-rescue-location">'+escLive(a.location)+'</p>':'')+
           (a.description?'<p>'+escLive(a.description)+'</p>':'')+
           '<div class="vf-live-rescue-finance"><div><small>TREATMENT TARGET</small><strong>₹'+goal.toLocaleString('en-IN')+'</strong></div><div><small>RAISED</small><strong>₹'+raised.toLocaleString('en-IN')+'</strong></div><div><small>REMAINING</small><strong>₹'+remaining.toLocaleString('en-IN')+'</strong></div></div>'+
@@ -2644,7 +2644,7 @@ currentUser().then(function(u){
 
 <script id="vf-back-to-top-feature">(function(){if(document.getElementById('vf-back-top'))return;var b=document.createElement('button');b.id='vf-back-top';b.type='button';b.setAttribute('aria-label','Back to top');b.textContent='↑';b.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});document.body.appendChild(b);window.addEventListener('scroll',function(){b.classList.toggle('is-visible',window.scrollY>500);},{passive:true});})();</script>
 
-<script src="assets/veganfarm-private-case-photos.js?v=20261130-performance-1"></script>
+<script src="assets/veganfarm-private-case-photos.js?v=20261214-live-audit-2"></script>
 
 <script src="assets/veganfarm-funding-dashboard.js?v=20261202-donors-whatsapp-monthly"></script>
 <script src="assets/veganfarm-frontend-v2.js?v=20261214-live-audit-1"></script>

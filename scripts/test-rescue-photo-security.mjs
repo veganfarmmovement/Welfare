@@ -133,6 +133,7 @@ assert.ok(html.includes("client.functions.invoke('veganfarm-team-gate',{body:fd}
 
 assert.match(html,/client\.functions\.invoke\(\x27veganfarm-team-gate\x27/,"The active shared-code Team portal must use the existing Edge Function");
 assert.match(html,/assets\/veganfarm-private-case-photos\.js/,"The private signed-photo loader must remain included");
+assert.ok(photoAsset.includes("role!=='founder'&&item.pub!=='Published'&&!(role==='team'&&source.bucket==='rescue-case-photos')"),"Anonymous visitors must not attempt to sign archived or draft rescue photos; Founder and Team access remains role-scoped.");
 assert.ok(html.includes("if(window.vfRole!=='team'||!ids.length)return true;")&&html.indexOf("public_case_documents",html.indexOf("if(window.vfRole!=='team'||!ids.length)return true;"))>-1,"Anonymous visitors must not query restricted case attachments");
 assert.ok(html.includes("window.vfAfterLogin=function(){if(window.vfRole!=='team')return Promise.resolve();"),"Only authenticated Team sessions may load Team case attachments");
 assert.ok(html.includes("function enrichLoadedCases(){\n    if(window.vfRole!=='founder'&&window.vfRole!=='team')return Promise.resolve();"),"Anonymous visitors must not enrich private rescue-case records");
@@ -283,6 +284,24 @@ async function exercisePhotoHelper({otherReferences = false, deleteError = null}
     assert.ok(notices.some((message) => message.includes("private storage object deleted")));
   }
 }
+
+async function assertPhotoSignAccess(role,publication,path,expected){
+  const calls=[];
+  const client={storage:{from(bucket){return {createSignedUrl(photoPath,ttl){calls.push({bucket,path:photoPath,ttl});return Promise.resolve({data:{signedUrl:"https://signed.example/photo"},error:null});}};}}};
+  const record={id:"VF-GUARD",dbId:"db-guard",pub:publication,photoPath:path,ppath:path,photo:"cached-signed-url",photoUrl:"cached-signed-url",live:{photo:"cached-signed-url",photoUrl:"cached-signed-url"}};
+  const window={vfSupabase:client,addEventListener(){},setTimeout(){},setInterval(){},syncCases(){},go(){}};
+  if(role)window.vfRole=role;
+  const document={visibilityState:"visible",addEventListener(){}};
+  vm.runInNewContext(photoAsset,{window,document,APP:[record],Date,Promise,console:{warn(){},info(){},error(){}}});
+  await window.vfSignPrivateCasePhotos();
+  assert.equal(calls.length,expected,"Photo signing must respect role and publication access.");
+  if(expected===0){assert.equal(record.photo,"");assert.equal(record.photoUrl,"");assert.equal(record.live.photo,"");assert.equal(record.live.photoUrl,"");}
+}
+await assertPhotoSignAccess(undefined,"Archived","legacy-id/animal.jpg",0);
+await assertPhotoSignAccess(undefined,"Published","legacy-id/animal.jpg",1);
+await assertPhotoSignAccess("team","Draft","rescue-case-photos/team-id/animal.jpg",1);
+await assertPhotoSignAccess("team","Draft","legacy-id/animal.jpg",0);
+await assertPhotoSignAccess("founder","Archived","legacy-id/animal.jpg",1);
 
 await exercisePhotoHelper();
 await exercisePhotoHelper({ otherReferences: true });

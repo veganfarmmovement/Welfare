@@ -30,6 +30,12 @@ try{
     await page.goto(base+'#'+route,{waitUntil:'domcontentloaded',timeout:45000});
     await page.locator('#app').waitFor({state:'attached',timeout:15000});
     await page.waitForTimeout(180);
+    if(!localPreview&&route==='impact'){
+     await page.waitForFunction(()=>{const t=document.querySelector('#app')?.innerText||'';return t.includes('VF-0020')||/could not load|temporarily unavailable|no completed cases/i.test(t);},null,{timeout:15000}).catch(()=>{});
+    }
+    if(!localPreview&&route==='cases'){
+     await page.waitForFunction(()=>{const t=document.querySelector('#app')?.innerText||'';return t.includes('VF-0022')||/no (active|current|published) rescue appeals|could not load|temporarily unavailable/i.test(t);},null,{timeout:15000}).catch(()=>{});
+    }
     item.loaded=await page.locator('#app').evaluate(e=>e.innerText.trim().length>0);
     item.layout=route==='home'?await page.locator('#app .vf2-home-hero').count()>0:
       (route==='team'?await page.locator('#vf-team-code').count()>0:
@@ -103,11 +109,11 @@ try{
  await page.evaluate(()=>window.scrollTo(0,0));
  report.englishOnlyCheck=await page.evaluate(()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,languageControls:document.querySelectorAll('#vf-language,.vf-language-control,[aria-label*="Choose language"],[data-language-selector]').length,translationScripts:Array.from(document.scripts).filter(s=>(s.src||'').includes('veganfarm-languages')).length,nonEnglishOptions:Array.from(document.querySelectorAll('select option')).filter(o=>/^(hi|mr|gu|ur|ar|fr|es|ko|sd)$/i.test(o.value)).length}));
  report.assetCacheCheck=await page.evaluate(()=>{
-  const required=['veganfarm-luxury-cinematic.css','veganfarm-founder-admin.css','veganfarm-frontend-v2.js','veganfarm-public-applications.js','veganfarm-founder-admin.js','veganfarm-luxury-cinematic.js'];
+  const required=['veganfarm-luxury-cinematic.css','veganfarm-founder-admin.css','veganfarm-frontend-v2.js','veganfarm-public-applications.js','veganfarm-founder-admin.js','veganfarm-luxury-cinematic.js','veganfarm-private-case-photos.js'];
   const refs=Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"][href]')).map(el=>el.src||el.href);
-  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null};});
+  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null,expectedVersion:name==='veganfarm-private-case-photos.js'?'20261214-live-audit-2':'20261214-live-audit-1'};});
  });
- const staleAssets=report.assetCacheCheck.filter(x=>x.version!=='20261214-live-audit-1');
+ const staleAssets=report.assetCacheCheck.filter(x=>x.version!==x.expectedVersion);
  if(staleAssets.length)report.errors.push({type:'stale-asset-cache-versions',assets:staleAssets});
 
  if(report.englishOnlyCheck.lang!=='en'||report.englishOnlyCheck.dir!=='ltr'||report.englishOnlyCheck.languageControls||report.englishOnlyCheck.translationScripts||report.englishOnlyCheck.nonEnglishOptions)report.errors.push({type:'english-only-check-failed',actual:report.englishOnlyCheck});
@@ -148,10 +154,11 @@ try{
 
  await page.goto(base+'#admin',{waitUntil:'domcontentloaded'});await page.waitForTimeout(200);report.founderGate={loginVisible:await page.locator('#app .vf-admin-login').count()>0,dashboardVisible:await page.locator('#app .vf-admin-shell').count()>0,bodyText:(await page.locator('#app').innerText()).slice(0,700)};if(!report.founderGate.loginVisible||report.founderGate.dashboardVisible)report.errors.push({type:'founder-access-gate-failed'});
  await page.goto(base+'#cases',{waitUntil:'domcontentloaded'});
- await page.waitForTimeout(500);
+ if(!localPreview)await page.waitForFunction(()=>{const t=document.querySelector('#app')?.innerText||'';return t.includes('VF-0022')||/no (active|current|published) rescue appeals|could not load|temporarily unavailable/i.test(t);},null,{timeout:15000}).catch(()=>{});
+ else await page.waitForTimeout(500);
  const publicCasesText=await page.locator('#app').innerText();
  report.publicCaseFeed={caseCards:await page.locator('#app .card').count(),dynamicDataMode:localPreview?'static-preview-backend-not-configured':'live-backend'};
- if(!localPreview&&!publicCasesText.includes('Kaalu'))report.errors.push({type:'public-curated-case-feed-not-loaded',actual:report.publicCaseFeed});
+ if(!localPreview&&!publicCasesText.includes('VF-0022'))report.errors.push({type:'public-curated-case-feed-not-loaded',actual:report.publicCaseFeed});
  await page.goto(base+'#veganfarm-team',{waitUntil:'domcontentloaded'});
  await page.waitForTimeout(150);
  const teamRouteText=await page.locator('#app').innerText();
