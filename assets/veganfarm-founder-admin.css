@@ -146,3 +146,6 @@ body.vf-admin-active #app textarea{
   body.vf-admin-active #app .vf-admin-case-controls{gap:13px}
   body.vf-admin-active #app .vf-admin-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Keep long volunteer and contact messages readable on desktop and mobile. */
+.vf-admin-table td.vf-admin-message-cell{white-space:normal;min-width:220px;max-width:380px;overflow-wrap:anywhere;line-height:1.5}
