@@ -102,6 +102,14 @@ try{
  if(report.luxuryHomepageCheck.reveals.total!==report.luxuryHomepageCheck.reveals.visible)report.errors.push({type:'scroll-reveal-failed',actual:report.luxuryHomepageCheck.reveals});
  await page.evaluate(()=>window.scrollTo(0,0));
  report.englishOnlyCheck=await page.evaluate(()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,languageControls:document.querySelectorAll('#vf-language,.vf-language-control,[aria-label*="Choose language"],[data-language-selector]').length,translationScripts:Array.from(document.scripts).filter(s=>(s.src||'').includes('veganfarm-languages')).length,nonEnglishOptions:Array.from(document.querySelectorAll('select option')).filter(o=>/^(hi|mr|gu|ur|ar|fr|es|ko|sd)$/i.test(o.value)).length}));
+ report.assetCacheCheck=await page.evaluate(()=>{
+  const required=['veganfarm-luxury-cinematic.css','veganfarm-founder-admin.css','veganfarm-frontend-v2.js','veganfarm-public-applications.js','veganfarm-founder-admin.js','veganfarm-luxury-cinematic.js'];
+  const refs=Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"][href]')).map(el=>el.src||el.href);
+  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null};});
+ });
+ const staleAssets=report.assetCacheCheck.filter(x=>x.version!=='20261214-live-audit-1');
+ if(staleAssets.length)report.errors.push({type:'stale-asset-cache-versions',assets:staleAssets});
+
  if(report.englishOnlyCheck.lang!=='en'||report.englishOnlyCheck.dir!=='ltr'||report.englishOnlyCheck.languageControls||report.englishOnlyCheck.translationScripts||report.englishOnlyCheck.nonEnglishOptions)report.errors.push({type:'english-only-check-failed',actual:report.englishOnlyCheck});
  await page.locator('#mb').click();const menuOpen=await page.locator('#menu').evaluate(e=>e.classList.contains('open'));report.menuChecks.push({width:390,opens:menuOpen});if(!menuOpen)report.errors.push({type:'mobile-menu-failed'});
  await save('home-mobile-390.png',true);
