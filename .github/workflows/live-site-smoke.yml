@@ -1,0 +1,64 @@
+name: VEGANFARM live website smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'assets/**'
+      - 'scripts/**'
+      - 'supabase/functions/**'
+      - '.github/workflows/live-site-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out deployed source
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Wait for the updated GitHub Pages release
+        env:
+          BASE_URL: https://veganfarmmovement.github.io/Welfare/
+        run: |
+          READY=0
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error "${BASE_URL}?audit=${GITHUB_SHA}" -o /tmp/veganfarm-live.html 2>/dev/null \
+              && grep -q '20261214-live-audit-1' /tmp/veganfarm-live.html; then
+              READY=1
+              break
+            fi
+            sleep 10
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "The expected live asset version was not published within 6 minutes."
+            exit 1
+          fi
+      - name: Audit all live routes, forms, images and seven viewport widths
+        env:
+          VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
+        run: node scripts/browser-audit.mjs
+      - name: Audit live adoption share-link behavior
+        env:
+          VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
+        run: node scripts/adoption-deeplink-audit.mjs
+      - name: Upload live browser audit report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: veganfarm-live-site-audit
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
