@@ -1,21 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
-let secretKeys:Record<string,string>={};
-try { secretKeys=JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); } catch { /* use the legacy service key below */ }
-const KEY = secretKeys.default || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ORIGIN = "https://veganfarmmovement.github.io";
 const db = URL && KEY ? createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-function storageFetch(input:RequestInfo|URL,init?:RequestInit) {
-  const headers=new Headers(input instanceof Request ? input.headers : undefined);
-  new Headers(init?.headers).forEach((value,key)=>headers.set(key,value));
-  headers.delete("Authorization");
-  return fetch(input,{...init,headers});
-}
-const storageDb = URL && KEY ? createClient(URL,KEY,{
-  auth:{persistSession:false,autoRefreshToken:false},
-  ...(KEY.startsWith("sb_secret_")?{global:{fetch:storageFetch}}:{})
-}) : null;
 const headers = {
   "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -49,7 +37,7 @@ async function signatureOk(file: File) {
   return false;
 }
 async function signed(bucket: string, path: string, seconds=3600) {
-  const {data,error}=await storageDb!.storage.from(bucket).createSignedUrl(path,seconds);
+  const {data,error}=await db!.storage.from(bucket).createSignedUrl(path,seconds);
   return error ? null : data?.signedUrl || null;
 }
 function ip(req: Request) {
@@ -86,7 +74,7 @@ async function uploadFiles(bucket: string, id: string, files: File[], max: numbe
       if(!validFile(file,max,types)) throw new Error("One or more files are too large or use an unsupported format.");
       if(!(await signatureOk(file))) throw new Error("A file does not match its declared file type.");
       const path=id+"/"+crypto.randomUUID()+"."+ext(file.type);
-      const {error}=await storageDb!.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
+      const {error}=await db!.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
       if(error) throw new Error("A supporting file could not be uploaded.");
       paths.push(path);
     }
@@ -97,7 +85,7 @@ async function uploadFiles(bucket: string, id: string, files: File[], max: numbe
   }
 }
 async function cleanFiles(bucket: string, paths: string[]) {
-  if(paths.length) await storageDb!.storage.from(bucket).remove(paths);
+  if(paths.length) await db!.storage.from(bucket).remove(paths);
 }
 async function handle(req: Request) {
   if(req.method==="OPTIONS") return new Response("ok",{headers});
