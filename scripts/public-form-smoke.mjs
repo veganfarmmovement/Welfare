@@ -24,15 +24,15 @@ async function newMockedPage(){
       await route.fulfill({status:200,headers:cors,body:JSON.stringify({Key:path.replace('/storage/v1/object/','')})});return;
     }
     if(path==='/rest/v1/volunteer_applications'&&method==='POST'){
-      captured.volunteer=JSON.parse(request.postData()||'{}');
+      const body=JSON.parse(request.postData()||'{}');captured.volunteer=Array.isArray(body)?body[0]:body;
       await route.fulfill({status:201,headers:cors,body:''});return;
     }
     if(path==='/rest/v1/contact_messages'&&method==='POST'){
-      captured.contact=JSON.parse(request.postData()||'{}');
+      const body=JSON.parse(request.postData()||'{}');captured.contact=Array.isArray(body)?body[0]:body;
       await route.fulfill({status:201,headers:cors,body:''});return;
     }
     if(path==='/rest/v1/donations'&&method==='POST'){
-      captured.donation=JSON.parse(request.postData()||'{}');
+      const body=JSON.parse(request.postData()||'{}');captured.donation=Array.isArray(body)?body[0]:body;
       await route.fulfill({status:201,headers:cors,body:''});return;
     }
     if(path==='/rest/v1/public_financial_totals'){
@@ -104,7 +104,7 @@ try{
     });
     await form.locator('button[type="submit"],button:not([type])').last().click();
     await page.getByText(/Submission D-/).waitFor({state:'visible',timeout:15000});
-    const donation=Array.isArray(captured.donation)?captured.donation[0]:captured.donation;
+    const donation=captured.donation;
     assert.equal(donation.donor_name,'Audit Donor');
     assert.equal(donation.donor_contact,'9999999999');
     assert.equal(Number(donation.gross_amount),100);
