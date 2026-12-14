@@ -76,7 +76,7 @@ function expenses(){
 }
 function genericTable(title,rows,cols,buttons){
  if(!rows||!rows.length)return '<p class="vf-admin-empty">No '+title.toLowerCase()+' found.</p>';
- return '<div class="vf-admin-table-wrap"><table class="vf-admin-table"><thead><tr>'+cols.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+cols.map(function(k){var v=r[k.toLowerCase().replace(/ /g,'_')];if(v&&typeof v==='object')v=JSON.stringify(v);return '<td>'+esc(v||'—')+'</td>'}).join('')+'<td>'+(buttons?buttons(r):'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+ return '<div class="vf-admin-table-wrap"><table class="vf-admin-table"><thead><tr>'+cols.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+cols.map(function(k){var v=r[k.toLowerCase().replace(/ /g,'_')];if(v&&typeof v==='object')v=JSON.stringify(v);return k==='Message'?'<td class="vf-admin-message-cell" title="'+esc(v||'')+'">'+esc(v||'—')+'</td>':'<td>'+esc(v||'—')+'</td>'}).join('')+'<td>'+(buttons?buttons(r):'')+'</td></tr>'}).join('')+'</tbody></table></div>';
 }
 function withPayload(row){
  var payload=row&&row.payload&&typeof row.payload==='object'?row.payload:{};
