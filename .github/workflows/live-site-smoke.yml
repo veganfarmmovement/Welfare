@@ -60,7 +60,7 @@ jobs:
         run: node scripts/adoption-deeplink-audit.mjs
       - name: Upload live browser audit report and screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: veganfarm-live-site-audit
           path: artifacts/
