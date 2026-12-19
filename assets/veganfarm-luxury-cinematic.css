@@ -524,3 +524,13 @@ html body{background:#102f22!important}
 html body:has(#app:not(.vf-lx-home-active):not(:empty)){background:#f8f7f1!important}
 #app:empty,#app.vf-lx-home-active{background:#102f22!important}
 #app:not(.vf-lx-home-active):not(:empty){background:#f8f7f1!important}
+
+/* Quote-only homepage hero: no stock image, headline, kicker, or supporting paragraph. */
+.vf-lx-hero.vf-lx-quote-only{background:#102f22!important}
+.vf-lx-hero.vf-lx-quote-only:before{background:radial-gradient(ellipse at 50% 45%,rgba(43,83,57,.58),rgba(8,28,19,.96) 78%)!important}
+.vf-lx-quote-only .vf-lx-hero-inner{width:min(1100px,calc(100% - 56px));padding:clamp(100px,17vh,180px) 0;}
+.vf-lx-quote-only .vf-lx-hero-copy{max-width:900px;margin:0 auto;text-align:center}
+.vf-lx-quote-only .vf-lx-founder-quote{max-width:850px;margin:0 auto;padding:clamp(26px,4vw,48px);border-left:0;border-top:2px solid var(--vf-lx-gold);border-radius:0 0 4px 4px;background:rgba(8,28,19,.32);box-shadow:none}
+.vf-lx-quote-only .vf-lx-founder-quote p{max-width:30ch!important;margin:0 auto!important;font-size:clamp(1.5rem,3.8vw,3.15rem)!important;line-height:1.35!important}
+.vf-lx-quote-only .vf-lx-founder-quote footer{margin-top:24px;font-size:.72rem;letter-spacing:.15em}
+@media(max-width:600px){.vf-lx-quote-only .vf-lx-hero-inner{width:calc(100% - 36px);padding:110px 0}.vf-lx-quote-only .vf-lx-founder-quote{padding:26px 12px}.vf-lx-quote-only .vf-lx-founder-quote p{font-size:1.65rem!important}}
