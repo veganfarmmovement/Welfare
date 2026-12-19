@@ -521,9 +521,10 @@ body.vf-admin-active #app .vf-admin-login-card{border-radius:10px!important;bord
 /* Prevent a light canvas from appearing before the homepage has rendered. */
 html{background:#102f22!important}
 html body{background:#102f22!important}
-html body:has(#app:not(.vf-lx-home-active):not(:empty)){background:#f8f7f1!important}
 #app:empty,#app.vf-lx-home-active{background:#102f22!important}
-#app:not(.vf-lx-home-active):not(:empty){background:#f8f7f1!important}
+#app.vf-lx-route-ready:not(.vf-lx-home-active){background:#f8f7f1!important}
+html body.vf-lx-nonhome-ready{background:#f8f7f1!important}
+html body.vf-lx-home-ready{background:#102f22!important}
 
 /* Quote-only homepage hero: no stock image, headline, kicker, or supporting paragraph. */
 .vf-lx-hero.vf-lx-quote-only{background:#102f22!important}
@@ -534,3 +535,8 @@ html body:has(#app:not(.vf-lx-home-active):not(:empty)){background:#f8f7f1!impor
 .vf-lx-quote-only .vf-lx-founder-quote p{max-width:30ch!important;margin:0 auto!important;font-size:clamp(1.5rem,3.8vw,3.15rem)!important;line-height:1.35!important}
 .vf-lx-quote-only .vf-lx-founder-quote footer{margin-top:24px;font-size:.72rem;letter-spacing:.15em}
 @media(max-width:600px){.vf-lx-quote-only .vf-lx-hero-inner{width:calc(100% - 36px);padding:110px 0}.vf-lx-quote-only .vf-lx-founder-quote{padding:26px 12px}.vf-lx-quote-only .vf-lx-founder-quote p{font-size:1.65rem!important}}
+
+/* Keep the founder statement visually dominant in the quote-only first screen. */
+.vf-lx-quote-only{min-height:min(850px,calc(100svh - 82px))!important;display:flex;align-items:center}
+.vf-lx-quote-only .vf-lx-founder-quote p{font-size:clamp(2rem,4.2vw,3.7rem)!important;line-height:1.28!important;max-width:27ch!important}
+.vf-lx-quote-only .vf-lx-founder-quote footer{font-size:.78rem!important}
