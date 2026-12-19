@@ -69,6 +69,9 @@ P.home=homepage;
 if((location.hash||'#home')==='#home'){app.classList.add('vf-lx-home-active');if(typeof window.go==='function')window.go(true);}
 function decorateRoute(){
  var route=(location.hash||'#home').slice(1);
+ app.classList.add('vf-lx-route-ready');
+ document.body.classList.toggle('vf-lx-nonhome-ready',route!=='home'&&!!route);
+ document.body.classList.toggle('vf-lx-home-ready',route==='home'||!route);
  app.classList.toggle('vf-lx-private',route==='team'||route==='veganfarm-team'||route.indexOf('admin')===0);
  app.classList.toggle('vf-lx-donate-route',route==='donate');
  if(route==='home'||!route){app.classList.add('vf-lx-home-active')}else{app.classList.remove('vf-lx-home-active')}
@@ -98,7 +101,7 @@ document.addEventListener('click',function(e){
  var marker=e.target.closest&&e.target.closest('[data-vf-city]');
  if(marker){var city=marker.getAttribute('data-vf-city');app.querySelectorAll('[data-vf-city]').forEach(function(b){b.setAttribute('aria-pressed',String(b===marker))});app.querySelectorAll('[data-vf-case-city]').forEach(function(row){row.hidden=!(row.getAttribute('data-vf-case-city')===city||row.getAttribute('data-vf-case-city')==='other')})}
 });
-function afterRender(){app.classList.add('vf-lx-motion-ready','vf-lx-render-ready');decorateRoute();reveal()}
+function afterRender(){app.classList.add('vf-lx-motion-ready','vf-lx-route-ready');decorateRoute();reveal()}
 var observer=new MutationObserver(function(){afterRender()});
 observer.observe(app,{childList:true,subtree:true});
 window.addEventListener('hashchange',function(){setTimeout(afterRender,0)});
