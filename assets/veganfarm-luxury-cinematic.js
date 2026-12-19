@@ -69,7 +69,7 @@ function homepage(){
  '<p class="vf-lx-photo-note vf-lx-shell">Photography is illustrative stock imagery unless explicitly identified otherwise. It is not presented as rescue evidence or documentation of actual programme participants.</p></div>';
 }
 P.home=homepage;
-if((location.hash||'#home')==='#home'&&typeof window.go==='function')window.go(true);
+if((location.hash||'#home')==='#home'){app.classList.add('vf-lx-home-active');if(typeof window.go==='function')window.go(true);}
 function decorateRoute(){
  var route=(location.hash||'#home').slice(1);
  app.classList.toggle('vf-lx-private',route==='team'||route==='veganfarm-team'||route.indexOf('admin')===0);
