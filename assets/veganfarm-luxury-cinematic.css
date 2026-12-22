@@ -683,3 +683,13 @@ body>nav #menu .vf2-nav-cta,body>nav .vf2-nav-cta{background:#F5D928!important;c
 .vf-lx-hero-art-caption{font:800 .58rem var(--vf-lx-sans);letter-spacing:.18em;color:rgba(255,253,242,.72)}
 @media(max-width:900px){.vf-lx-hero-visual-editorial{justify-self:center;min-height:390px;max-width:500px}}
 @media(max-width:560px){.vf-lx-hero-visual-editorial{min-height:330px;padding:0 20px 45px 0}.vf-lx-hero-animal-art{inset:0 0 42px 15px;padding:24px}.vf-lx-hero-art-title{font-size:clamp(3rem,13vw,4.2rem)}}
+
+.vf-lx-story-updates{background:#f0efe6}
+.vf-lx-story-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:28px;background:rgba(24,39,31,.14);border:1px solid rgba(24,39,31,.14)}
+.vf-lx-story-list>a{display:flex;flex-direction:column;gap:10px;min-height:160px;padding:24px;background:#f8f7f1;text-decoration:none;color:#203c2b}
+.vf-lx-story-list>a span,.vf-lx-story-list>a small{font-size:.68rem;color:#75816f}
+.vf-lx-story-list>a strong{font:500 1.5rem/1.2 var(--vf-lx-serif)}
+.vf-lx-story-list>a small{margin-top:auto;color:#286b36;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.vf-lx-story-list>a:hover{background:#fffefa}
+.vf-lx-story-empty{padding:24px;background:#fffefa;color:#68756b;border-left:2px solid #c9ad78}
+@media(max-width:760px){.vf-lx-story-list{grid-template-columns:1fr}.vf-lx-story-list>a{min-height:125px;padding:20px}}
