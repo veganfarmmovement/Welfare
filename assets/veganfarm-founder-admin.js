@@ -3,7 +3,7 @@
 'use strict';
 var sb=window.vfSupabase,app=document.getElementById('app');
 if(!app||!sb)return;
-var KEY='vf_founder_session_v1',data=null,active='admin',busy=false,idleTimer=null,featureData={adoptions:[],grants:[]},featureLoadError='';
+var KEY='vf_founder_session_v1',data=null,active='admin',busy=false,idleTimer=null,featureData={adoptions:[],grants:[]},featureLoadError='',dataLoadedAt=0,featureLoadedAt=0;
 // Never restore Founder access from browser storage: every fresh page load requires the private code.
 try{sessionStorage.removeItem(KEY);}catch(e){}
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
@@ -35,7 +35,7 @@ var nav=[['admin','Overview'],['admin-cases','Rescue appeals'],['admin-adoptions
 function shell(route,content){
  app.innerHTML='<div class="vf-admin-shell"><aside class="vf-admin-sidebar"><a class="vf-admin-brand" href="#admin"><span>VF</span><div><b>VEGANFARM</b><small>FOUNDER WORKSPACE</small></div></a><nav>'+nav.map(function(n){return '<a href="#'+n[0]+'" class="'+(route===n[0]?'active':'')+'">'+esc(n[1])+'</a>'}).join('')+'</nav><button class="vf-admin-logout" id="vf-admin-logout">Lock dashboard</button></aside><main class="vf-admin-main"><header class="vf-admin-top"><div><span>VEGANFARM · PRIVATE ADMINISTRATION</span><h1>'+esc(nav.find(function(n){return n[0]===route})?.[1]||'Overview')+'</h1></div><button class="vf-admin-refresh" id="vf-admin-refresh">Refresh data</button></header>'+content+'</main></div>';
  document.getElementById('vf-admin-logout').onclick=logout;
- document.getElementById('vf-admin-refresh').onclick=refresh;
+ document.getElementById('vf-admin-refresh').onclick=function(){refresh(true);};
  app.querySelectorAll('[data-vf-action]').forEach(function(el){el.addEventListener('click',handleAction)});
  app.querySelectorAll('form[data-vf-form]').forEach(function(el){el.addEventListener('submit',handleForm)});
  armIdleLock();
@@ -122,17 +122,26 @@ function grantCards(){
   return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><small>'+esc(x.reference_code)+' · '+esc(x.created_at)+'</small><h3>'+esc(x.applicant_name)+'</h3><p>'+esc(x.applicant_type)+' · '+esc(x.assistance_type)+' · '+esc(x.city)+', '+esc(x.state)+'</p></div><span class="vf-admin-status '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="vf-admin-record-meta"><span>Email: '+esc(x.email)+'</span><span>Phone: '+esc(x.phone)+'</span><span>Requested: '+money(x.amount_requested)+'</span><span>Arranged: '+money(x.amount_arranged)+'</span><span>Remaining: '+money(x.amount_pending)+'</span><span>Urgency: '+esc(x.urgency)+'</span><span>Needed by: '+esc(x.needed_by||'—')+'</span></div><p><b>Purpose:</b> '+esc(x.purpose)+'</p><p><b>Beneficiary details:</b> '+esc(x.beneficiary_details)+'</p><p><b>Beneficiary count:</b> '+esc(x.beneficiary_count||'—')+' · <b>Other support:</b> '+esc(x.other_support||'—')+'</p><div class="vf-admin-docs">'+(docs||'<span>No documents uploaded</span>')+'</div><div class="vf-admin-case-controls"><label>Application status<select id="grant-status-'+esc(x.id)+'">'+['pending_review','under_review','more_info_required','approved','rejected','assistance_provided','closed'].map(function(s){return '<option value="'+s+'" '+(x.status===s?'selected':'')+'>'+s.replace(/_/g,' ')+'</option>';}).join('')+'</select></label><label>Internal review note<input id="grant-note-'+esc(x.id)+'" value="'+esc(x.admin_note||'')+'"></label><label>Message for applicant<input id="grant-message-'+esc(x.id)+'" value="'+esc(x.applicant_message||'')+'"></label><div class="vf-admin-actions"><button data-vf-action="grant-save" data-id="'+esc(x.id)+'">Save decision / update</button></div></div></article>';
  }).join('')+'</div>';
 }
-async function refresh(){
+async function refresh(force){
  if(busy)return;busy=true;
  try{
   if(!getToken()){login();return;}
   var route=(location.hash||'#admin').slice(1);
   if(!nav.some(x=>x[0]===route))route='admin';
-  var r=await api('load');data=r.data;
-  // Load the larger application queue only when its section is opened.
+  var now=Date.now();
+  // Keep the authenticated dashboard snapshot in memory while moving between tabs.
+  // Manual refreshes and successful write actions explicitly bypass this short cache.
+  if(force===true||!data||!dataLoadedAt||now-dataLoadedAt>30000){
+   var r=await api('load');data=r.data;dataLoadedAt=Date.now();
+  }
+  route=(location.hash||'#admin').slice(1);
+  if(!nav.some(x=>x[0]===route))route='admin';
+  // The larger adoption / grant queue is fetched only when opened, and is cached briefly.
   if(route==='admin-adoptions'||route==='admin-grants'){
-   try{featureData=await featureApi('admin_load');featureLoadError='';}
-   catch(featureError){console.error('Adoption / Fund Grant queue could not load',featureError);featureLoadError=featureError&&featureError.message||'The database request failed. Retry to load the saved records.';}
+   if(force===true||!featureLoadedAt||Date.now()-featureLoadedAt>30000){
+    try{featureData=await featureApi('admin_load');featureLoadError='';featureLoadedAt=Date.now();}
+    catch(featureError){console.error('Adoption / Fund Grant queue could not load',featureError);featureLoadError=featureError&&featureError.message||'The database request failed. Retry to load the saved records.';}
+   }
   }
   shell(route,content(route));
  }
@@ -174,7 +183,7 @@ async function handleAction(e){
   }else{
    throw new Error('This dashboard action is not connected yet. Please refresh the dashboard and try again.');
   }
-  await refresh();
+  await refresh(true);
  }catch(x){
   alert(await errorText(x));
  }finally{
@@ -195,12 +204,12 @@ async function handleForm(e){
    return;
   }
   var raw=fd.get('value'),value;try{value=JSON.parse(raw)}catch(x){value=raw}
-  await api('setting_update',{key:fd.get('key'),value:value});await refresh();
+  await api('setting_update',{key:fd.get('key'),value:value});await refresh(true);
  }catch(x){alert(await errorText(x));}
 }
 function route(){
  var h=(location.hash||'#home').slice(1);
- if(h.startsWith('admin')){document.body.classList.add('vf-admin-active');if(getToken())refresh();else login();return true;}
+ if(h.startsWith('admin')){document.body.classList.add('vf-admin-active');if(getToken())refresh(false);else login();return true;}
  document.body.classList.remove('vf-admin-active');
  if(getToken())logout();
  return false;
