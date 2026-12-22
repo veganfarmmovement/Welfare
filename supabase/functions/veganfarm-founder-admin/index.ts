@@ -33,6 +33,13 @@ async function signed(bucket:string,path:string) {
   const {data,error}=await db!.storage.from(bucket).createSignedUrl(path,900);
   return error ? null : data?.signedUrl || null;
 }
+async function signedCasePhoto(p:string) {
+  const c:Record<string,unknown>={};
+  if(p.startsWith("rescue-case-photos/")) c.photo_url=await signed("rescue-case-photos",p.slice("rescue-case-photos/".length));
+  else if(p.startsWith("case-photos/")) c.photo_url=await signed("case-photos",p.slice("case-photos/".length));
+  else if(p) c.photo_url=await signed("case-photos",p)||await signed("rescue-case-photos",p);
+  return typeof c.photo_url==="string"?c.photo_url:null;
+}
 async function load() {
   const names = [
     ["cases",db!.from("rescue_cases").select("*").order("created_at",{ascending:false})],
@@ -106,15 +113,9 @@ Deno.serve(async (req:Request)=>{
       const {data,error}=await db.from("rescue_cases").select("photo_path").eq("id",id).maybeSingle();
       if(error||!data) return reply({error:"Case photograph not found."},404);
       path=safe(data.photo_path,1000);
-      if(path.startsWith("rescue-case-photos/")) { bucket="rescue-case-photos"; path=path.slice("rescue-case-photos/".length); }
-      else if(path.startsWith("case-photos/")) { bucket="case-photos"; path=path.slice("case-photos/".length); }
-      else {
-        bucket="case-photos";
-        let url=path?await signed(bucket,path):null;
-        if(!url && path) { bucket="rescue-case-photos"; url=await signed(bucket,path); }
-        if(!url) return reply({error:"Case photograph is unavailable."},404);
-        return reply({ok:true,url});
-      }
+      const url=path?await signedCasePhoto(path):null;
+      if(!url) return reply({error:"Case photograph is unavailable."},404);
+      return reply({ok:true,url});
     } else return reply({error:"Unsupported document type."},400);
     if(!path) return reply({error:"No file is attached to this record."},404);
     const url=await signed(bucket,path);
