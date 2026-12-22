@@ -86,7 +86,6 @@ img{background-color:rgba(24,39,31,.035)}
 </style>
 <link rel="stylesheet" href="assets/veganfarm-frontend-v2.css?v=20261219-founder-portrait-circle-1">
 <link rel="stylesheet" href="assets/veganfarm-luxury-cinematic.css?v=20261222-founder-quote-refresh-1">
-<link rel="stylesheet" href="assets/veganfarm-founder-admin.css?v=20261219-no-white-flash-1">
 
 </head><body>
 
@@ -2733,5 +2732,28 @@ currentUser().then(function(u){
 <script src="assets/veganfarm-frontend-v2.js?v=20261219-founder-portrait-sharp-2"></script>
 <script src="assets/veganfarm-luxury-cinematic.js?v=20261222-founder-quote-refresh-2"></script>
 <script src="assets/veganfarm-public-applications.js?v=20261214-live-audit-1"></script>
-<script src="assets/veganfarm-founder-admin.js?v=20261214-live-audit-1" defer></script>
+<script>
+(function(){
+ var loading=false;
+ var src='assets/veganfarm-founder-admin.js?v=20261214-live-audit-1';
+ function loadFounderConsole(){
+  if(window.VeganFarmFounderConsole||loading)return;
+  loading=true;
+  var s=document.createElement('script');
+  s.src=src;
+  s.onload=function(){loading=false;};
+  s.onerror=function(){
+   loading=false;
+   var app=document.getElementById('app');
+   if(app)app.innerHTML='<p role="alert">The Founder console could not be loaded. Please refresh and try again.</p>';
+  };
+  document.body.appendChild(s);
+ }
+ function routeCheck(){
+  if((location.hash||'#home').slice(1).startsWith('admin'))loadFounderConsole();
+ }
+ window.addEventListener('hashchange',routeCheck);
+ routeCheck();
+})();
+</script>
 <script src="assets/veganfarm-help-assistant.js?v=20261130-performance-1" defer></script>\n</body></html>

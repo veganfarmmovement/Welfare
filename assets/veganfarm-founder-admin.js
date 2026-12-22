@@ -258,9 +258,31 @@ async function openDocument(e){
  }catch(x){if(popup)popup.close();alert(await errorText(x));}
  finally{if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');}}
 }
+var adminStylesPromise=null;
+function ensureAdminStyles(){
+ if(document.querySelector('link[data-vf-founder-admin-css]'))return Promise.resolve();
+ if(adminStylesPromise)return adminStylesPromise;
+ adminStylesPromise=new Promise(function(resolve){
+  var link=document.createElement('link');
+  link.rel='stylesheet';
+  link.href='assets/veganfarm-founder-admin.css?v=20261219-no-white-flash-1';
+  link.setAttribute('data-vf-founder-admin-css','1');
+  link.onload=resolve;link.onerror=resolve;
+  document.head.appendChild(link);
+ });
+ return adminStylesPromise;
+}
 function route(){
  var h=(location.hash||'#home').slice(1);
- if(h.startsWith('admin')){document.body.classList.add('vf-admin-active');if(getToken())refresh(false);else login();return true;}
+ if(h.startsWith('admin')){
+  document.body.classList.add('vf-admin-active');
+  ensureAdminStyles().then(function(){
+   if((location.hash||'#home').slice(1).startsWith('admin')){
+    if(getToken())refresh(false);else login();
+   }
+  });
+  return true;
+ }
  document.body.classList.remove('vf-admin-active');
  if(getToken())logout();
  return false;
