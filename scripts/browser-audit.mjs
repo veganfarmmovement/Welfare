@@ -111,7 +111,7 @@ try{
  report.assetCacheCheck=await page.evaluate(()=>{
   const required=['veganfarm-luxury-cinematic.css','veganfarm-founder-admin.css','veganfarm-frontend-v2.js','veganfarm-frontend-v2.css','veganfarm-public-applications.js','veganfarm-founder-admin.js','veganfarm-luxury-cinematic.js','veganfarm-private-case-photos.js'];
   const refs=Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"][href]')).map(el=>el.src||el.href);
-  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null,expectedVersion:name==='veganfarm-private-case-photos.js'?'20261214-live-audit-2':name==='veganfarm-luxury-cinematic.css'?'20261222-founder-quote-refresh-1':name==='veganfarm-founder-admin.css'?'20261219-no-white-flash-1':name==='veganfarm-luxury-cinematic.js'?'20261222-founder-quote-refresh-1':name==='veganfarm-frontend-v2.js'?'20261219-founder-portrait-sharp-2':name==='veganfarm-frontend-v2.css'?'20261219-founder-portrait-sharp-2':'20261214-live-audit-1'};});
+  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null,expectedVersion:name==='veganfarm-private-case-photos.js'?'20261214-live-audit-2':name==='veganfarm-luxury-cinematic.css'?'20261222-founder-quote-refresh-1':name==='veganfarm-founder-admin.css'?'20261219-no-white-flash-1':name==='veganfarm-luxury-cinematic.js'?'20261222-founder-quote-refresh-1':name==='veganfarm-frontend-v2.js'?'20261219-founder-portrait-sharp-2':name==='veganfarm-frontend-v2.css'?'20261219-founder-portrait-circle-1':'20261214-live-audit-1'};});
  });
  const staleAssets=report.assetCacheCheck.filter(x=>x.version!==x.expectedVersion);
  if(staleAssets.length)report.errors.push({type:'stale-asset-cache-versions',assets:staleAssets});
@@ -172,6 +172,6 @@ try{
  catch(e){report.baselineScreenshotUnavailable=e.message}
  finally{await baselinePage.close()}
  fs.writeFileSync(path.join(out,'browser-audit.json'),JSON.stringify(report,null,2));
- console.log(JSON.stringify({routeChecks:report.routeChecks.length,errors:report.errors,networkFailures:report.networkFailures.length,externalBackendFailures:report.externalBackendFailures.length,screenshots:report.screenshots.length,englishOnlyCheck:report.englishOnlyCheck,menuChecks:report.menuChecks,team:report.team,founderGate:report.founderGate},null,2));
+ console.log(JSON.stringify({routeChecks:report.routeChecks.length,errors:report.errors,networkFailures:report.networkFailures,externalBackendFailures:report.externalBackendFailures.length,screenshots:report.screenshots.length,englishOnlyCheck:report.englishOnlyCheck,menuChecks:report.menuChecks,team:report.team,founderGate:report.founderGate},null,2));
 }finally{await browser.close()}
 if(report.errors.length||report.networkFailures.length)process.exitCode=1;
