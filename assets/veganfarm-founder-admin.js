@@ -59,7 +59,7 @@ function overview(){
  var caseLabels=new Map(cases.map(function(c){return [c.id,c.case_code||c.animal_name||c.id]}));
  dons.filter(x=>x.status==='verified').forEach(function(x){
   var gross=Number(x.gross_amount==null?x.amount:x.gross_amount),project=Number(x.amount||0),operating=Number(x.operating_allocation||0);
-  var m=bucket(months,monthKey(x.created_at));m.gross+=gross;m.project+=project;m.operating+=operating;
+  var m=bucket(months,monthKey(x.verified_at||x.created_at));m.gross+=gross;m.project+=project;m.operating+=operating;
   var p=bucket(projects,x.category||'Unassigned');p.gross+=gross;p.project+=project;p.operating+=operating;
   var caseKey=x.case_id?(caseLabels.get(x.case_id)||x.case_id):(x.target_label||'General / unlinked');
   var cf=bucket(caseFunding,caseKey);cf.gross+=gross;cf.project+=project;cf.operating+=operating;
@@ -67,7 +67,7 @@ function overview(){
  expenses.forEach(function(x){
   var m=bucket(months,monthKey(x.expense_date||x.created_at));m.expenseRecords++;
   var projectKey=x.project||'Unassigned',p=bucket(projects,projectKey);p.expenseRecords++;
-  var caseKey=x.case_id?(caseLabels.get(x.case_id)||x.case_id):(x.project||'Unassigned');
+  var caseKey=x.case_id?(caseLabels.get(x.case_id)||x.case_id):'Unlinked / general expenses';
   var cf=bucket(caseFunding,caseKey);cf.expenseRecords++;
   if(x.status==='approved'){
    var amount=Number(x.amount||0);m.approvedExpenseRecords++;m.expenses+=amount;
