@@ -58,9 +58,9 @@ try{
      item.navigation=await page.evaluate(()=>{const menu=document.querySelector('#menu');const primary=Array.from(menu?.children||[]).filter(el=>el.tagName==='A').map(el=>el.textContent.trim());const more=Array.from(menu?.querySelectorAll('details.more .mp a')||[]).map(el=>el.textContent.trim());return {primary,more};});
      const requiredPrimary=['Home','About','Rescue Cases','Appeals','Impact','Stories'];
      const missingPrimary=requiredPrimary.filter(x=>!item.navigation.primary.includes(x));
-     const forbiddenPrimary=['Transparency','Projects','Education'];
+     const forbiddenPrimary=['Transparency','Projects','Education','Adoption','Fund Grant','Funding Dashboard'];
      const exposedPrimary=forbiddenPrimary.filter(x=>item.navigation.primary.includes(x));
-     const requiredMore=['Animal Welfare Appeals','Aashram Education Appeals','Social Welfare Appeals','Financial Transparency'];
+     const requiredMore=['Animal Welfare Appeals','Aashram Education Appeals','Social Welfare Appeals','Financial Transparency','Adoption','Fund Grant','Funding Dashboard'];
      const missingMore=requiredMore.filter(x=>!item.navigation.more.includes(x));
      if(missingPrimary.length||exposedPrimary.length||missingMore.length)report.errors.push({type:'primary-navigation-structure-failed',missingPrimary,exposedPrimary,missingMore,actual:item.navigation});
     }
@@ -135,7 +135,7 @@ try{
  report.assetCacheCheck=await page.evaluate(()=>{
   const required=['veganfarm-luxury-cinematic.css','veganfarm-founder-admin.css','veganfarm-frontend-v2.js','veganfarm-frontend-v2.css','veganfarm-public-applications.js','veganfarm-founder-admin.js','veganfarm-luxury-cinematic.js','veganfarm-private-case-photos.js'];
   const refs=Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"][href]')).map(el=>el.src||el.href);
-  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null,expectedVersion:name==='veganfarm-private-case-photos.js'?'20261214-live-audit-2':name==='veganfarm-luxury-cinematic.css'?'20261222-premium-semantic-hero-1':name==='veganfarm-founder-admin.css'?'20261219-no-white-flash-1':name==='veganfarm-luxury-cinematic.js'?'20261222-published-rescue-photo-1':name==='veganfarm-frontend-v2.js'?'20261222-in-person-education-1':name==='veganfarm-frontend-v2.css'?'20261222-in-person-education-1':'20261214-live-audit-1'};});
+  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null,expectedVersion:name==='veganfarm-private-case-photos.js'?'20261214-live-audit-2':name==='veganfarm-luxury-cinematic.css'?'20261222-premium-semantic-hero-1':name==='veganfarm-founder-admin.css'?'20261219-no-white-flash-1':name==='veganfarm-luxury-cinematic.js'?'20261222-published-rescue-photo-1':name==='veganfarm-frontend-v2.js'?'20261222-in-person-education-1':name==='veganfarm-frontend-v2.css'?'20261222-in-person-education-1':name==='veganfarm-public-applications.js'?'20261222-more-menu-cleanup-1':'20261214-live-audit-1'};});
  });
  const staleAssets=report.assetCacheCheck.filter(x=>x.version!==x.expectedVersion);
  if(staleAssets.length)report.errors.push({type:'stale-asset-cache-versions',assets:staleAssets});
