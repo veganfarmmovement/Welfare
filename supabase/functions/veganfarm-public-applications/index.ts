@@ -232,8 +232,17 @@ async function handle(req: Request) {
       if(docs.length>5) return reply({error:"Upload no more than 5 supporting documents."},400);
       const id=crypto.randomUUID(); let photoPaths:string[]=[];let docPaths:string[]=[];
       try {
-        photoPaths=await uploadFiles("adoption-case-files",id,photos,8*1024*1024,["image/jpeg","image/png","image/webp"]);
-        docPaths=await uploadFiles("adoption-case-files",id,docs,10*1024*1024,["image/jpeg","image/png","image/webp","application/pdf"]);
+        const [photoResult,docResult]=await Promise.allSettled([
+          uploadFiles("adoption-case-files",id,photos,8*1024*1024,["image/jpeg","image/png","image/webp"]),
+          uploadFiles("adoption-case-files",id,docs,10*1024*1024,["image/jpeg","image/png","image/webp","application/pdf"])
+        ]);
+        if(photoResult.status==="fulfilled") photoPaths=photoResult.value;
+        if(docResult.status==="fulfilled") docPaths=docResult.value;
+        if(photoResult.status==="rejected"||docResult.status==="rejected") {
+          await cleanFiles("adoption-case-files",[...photoPaths,...docPaths]);
+          const failure=photoResult.status==="rejected"?photoResult.reason:docResult.status==="rejected"?docResult.reason:null;
+          throw failure instanceof Error?failure:new Error("One or more adoption files could not be uploaded.");
+        }
         const {data,error}=await db.from("adoption_cases").insert({...fields,id,photo_paths:photoPaths,document_paths:docPaths,publication:"pending_review"})
           .select("id,case_code").single();
         if(error||!data) throw new Error("The adoption application could not be saved.");
