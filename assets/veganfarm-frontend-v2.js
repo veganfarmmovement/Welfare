@@ -8,7 +8,7 @@ var routeMeta={
  about:{eyebrow:'THE MOVEMENT',title:'Care should be visible in what we do.',copy:'An independent welfare movement working across animal welfare, education and compassionate living.',image:'photo-1548199973-03cce0bbc87b'},
  cases:{eyebrow:'ANIMAL WELFARE',title:'Every life deserves a chance.',copy:'Explore current, Founder-approved rescue appeals and the verified support each case needs.',image:'photo-1552053831-71594a27632d'},
  projects:{eyebrow:'OUR WORK',title:'Practical action. Meaningful change.',copy:'A closer look at the animal-welfare and education initiatives supported by the movement.',image:'photo-1548199973-03cce0bbc87b'},
- education:{eyebrow:'FREE ONLINE ENGLISH CLASSES',title:'More than 40 learners. More opportunities.',copy:'VEGANFARM Movement provides free online English-speaking classes to more than 40 students, helping them build vocabulary and communication confidence.',image:'photo-1503676260728-1c00da094a0b'},
+ education:{eyebrow:'FREE IN-PERSON ENGLISH CLASSES',title:'Learning in person. More possibilities.',copy:'VEGANFARM supports free English-speaking classes conducted in person at Maratha Aashram, Virar.'},
  impact:{eyebrow:'OUR IMPACT',title:'Progress, reported with care.',copy:'Published activity and verified rescue progress, without overstating outcomes.',image:'photo-1548199973-03cce0bbc87b'},
  transparency:{eyebrow:'ACCOUNTABILITY',title:'Trust is built through clarity.',copy:'Understand how contributions are checked, allocated and reflected in published appeal progress.',image:'photo-1529390079861-591de354faf5'},
  donate:{eyebrow:'SUPPORT THE WORK',title:'Turn compassion into action.',copy:'Review the named beneficiary, payment details and current initiative before contributing.',image:'photo-1548199973-03cce0bbc87b'},
@@ -24,7 +24,7 @@ var routeMeta={
  'policy-volunteer':{eyebrow:'GOVERNANCE',title:'Volunteer information',copy:'Guidance for people interested in contributing their time.',image:'photo-1529390079861-591de354faf5'}
 };
 function photo(id,w){return 'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w='+Math.min(Number(w)||900,1440)+'&q=75'}
-function hero(meta,route){return '<header class="vf2-page-hero vf2-hero-'+esc(route)+'"><img class="vf2-hero-image" src="'+photo(meta.image,1800)+'" alt="" fetchpriority="high"><div class="vf2-hero-shade"></div><div class="vf2-hero-copy"><span class="vf2-eyebrow">'+esc(meta.eyebrow)+'</span><h1>'+esc(meta.title)+'</h1><p>'+esc(meta.copy)+'</p><span class="vf2-hero-foot">VEGANFARM MOVEMENT <i>·</i> INDIA</span></div></header>'}
+function hero(meta,route){var media=meta.image?'<img class="vf2-hero-image" src="'+photo(meta.image,1800)+'" alt="" fetchpriority="high">':'<div class="vf2-hero-art" aria-hidden="true"><span>LEARNING · MARATHA AASHRAM</span><b>WORDS OPEN DOORS.</b></div>';return '<header class="vf2-page-hero vf2-hero-'+esc(route)+'">'+media+'<div class="vf2-hero-shade"></div><div class="vf2-hero-copy"><span class="vf2-eyebrow">'+esc(meta.eyebrow)+'</span><h1>'+esc(meta.title)+'</h1><p>'+esc(meta.copy)+'</p><span class="vf2-hero-foot">VEGANFARM MOVEMENT <i>·</i> INDIA</span></div></header>'}
 function home(){
  var campaigns='';try{campaigns=typeof CAMP==='function'?CAMP(3):'<p class="vf2-muted">Current appeals will appear here when published.</p>'}catch(e){campaigns='<p class="vf2-muted">Current appeals could not be loaded. Please check again later.</p>'}
  var impact=impactSummary();
@@ -133,9 +133,9 @@ function buildHeader(){
  var wrap=nav.querySelector('.wrap');if(!wrap)return;
  var logo=wrap.querySelector('.logo');
  if(logo){logo.className='vf2-brand';logo.setAttribute('aria-label','VEGANFARM Movement home');logo.innerHTML=logo.innerHTML.replace(/<small>Movement<\/small>/,'<span class="vf2-brand-caption">INDEPENDENT WELFARE MOVEMENT</span>')}
- var menu=wrap.querySelector('#menu');if(menu){menu.className='vf2-menu';if(!menu.querySelector('a[href="#funding"]'))menu.insertAdjacentHTML('beforeend','<a class="vf2-funding-nav" href="#funding">Funding Dashboard</a>');}
+ var menu=wrap.querySelector('#menu');if(menu){menu.className='vf2-menu';var more=menu.querySelector('details.more .mp');if(more&&!more.querySelector('a[href="#funding"]'))more.insertAdjacentHTML('beforeend','<a class="vf2-funding-nav" href="#funding">Funding Dashboard</a>');}
  var mb=wrap.querySelector('#mb');if(mb){mb.className='vf2-menu-toggle';mb.setAttribute('aria-label','Toggle navigation');mb.textContent='Menu'}
- var cta=wrap.querySelector('a.btn.gold.sm');if(cta){cta.className='vf2-nav-cta';cta.textContent='Support a Rescue'}
+ var cta=wrap.querySelector('a.btn.gold.sm');if(cta){cta.className='vf2-nav-cta';cta.textContent='Support Our Work'}
  wrap.classList.add('vf2-nav-inner');
 }
 function buildFooter(){
