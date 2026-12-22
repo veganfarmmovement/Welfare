@@ -44,6 +44,14 @@ try{
     item.overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
     if(item.overflow)item.overflowElements=await page.evaluate(()=>Array.from(document.querySelectorAll('body *')).map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'',right:Math.round(e.getBoundingClientRect().right),width:Math.round(e.getBoundingClientRect().width)})).filter(x=>x.right>innerWidth+1&&x.width>0).slice(0,12));
     item.images=await page.locator('#app img').evaluateAll(imgs=>({total:imgs.length,loaded:imgs.filter(i=>i.complete&&i.naturalWidth>0).length,failed:imgs.filter(i=>i.complete&&i.naturalWidth===0).length}));
+    if(route==='home'){
+     item.founderQuote=await page.locator('#app .vf-lx-founder-quote').evaluate(el=>{
+      const p=el.querySelector('p'),f=el.querySelector('footer'),r=p?.getBoundingClientRect();
+      return {text:p?.innerText||'',attribution:f?.innerText||'',visible:!!r&&r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).opacity!=='0',withinViewport:!!r&&r.left>=-1&&r.right<=innerWidth+1,paragraphFits:!!p&&p.scrollWidth<=p.clientWidth+1};
+     }).catch(()=>null);
+     const expected='Saving one innocent life may not change the whole world, but it proves that humanity still exists.';
+     if(!item.founderQuote||!item.founderQuote.text.includes(expected)||!item.founderQuote.attribution.includes('Harshit Dedhia')||!item.founderQuote.attribution.includes('Founder & Movement Lead · VEGANFARM Movement')||!item.founderQuote.visible||!item.founderQuote.withinViewport||!item.founderQuote.paragraphFits)report.errors.push({type:'founder-quote-hero-check-failed',actual:item.founderQuote,width});
+    }
     if(!item.loaded)report.errors.push({type:'blank-route',route,width});
     if(route==='impact'){
      const body=await page.locator('#app').innerText();
