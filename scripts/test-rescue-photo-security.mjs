@@ -74,6 +74,7 @@ assert.match(frontendJs,/x\.photo_url/,"Impact cards must use the case photo whe
 assert.match(frontendJs,/vf-impact-live/,"Impact page must render live completed-case records");
 assert.match(frontendJs,/conducted in person at Maratha Aashram, Virar/,"Education page must identify the in-person Maratha Aashram classes");
 assert.match(frontendJs,/FREE IN-PERSON ENGLISH CLASSES/,"Education page must identify the in-person programme");
+assert.match(frontendJs,/animal welfare, social welfare and education/i,"Footer must identify all three movement areas");
 assert.match(publicApplicationsJs,/var more=menu\.querySelector\('details\.more \.mp'\)\|\|menu/,"Adoption and Fund Grant navigation must be placed inside More");
 assert.doesNotMatch(frontendJs,/free online English-speaking classes/i,"Education page must not describe the Maratha Aashram programme as online");
 assert.match(frontendJs,/Completed animal-welfare support records will appear here after Founder review/,"Impact page must not publish unverified sample cases");
