@@ -49,9 +49,45 @@ function overview(){
  var pendingExp=expenses.filter(x=>x.status==='pending').length;
  var verified=dons.filter(x=>x.status==='verified').reduce((a,x)=>a+Number(x.gross_amount==null?x.amount:x.gross_amount),0);
  var pendingVolunteers=(d.volunteers||[]).filter(x=>x.status==='new').length;
+ var months=new Map(),projects=new Map(),caseFunding=new Map();
+ function bucket(map,key){
+  key=String(key||'Unassigned');
+  if(!map.has(key))map.set(key,{gross:0,project:0,operating:0,expenseRecords:0,approvedExpenseRecords:0,expenses:0});
+  return map.get(key);
+ }
+ function monthKey(value){return String(value||'').slice(0,7)||'Unknown date';}
+ var caseLabels=new Map(cases.map(function(c){return [c.id,c.case_code||c.animal_name||c.id]}));
+ dons.filter(x=>x.status==='verified').forEach(function(x){
+  var gross=Number(x.gross_amount==null?x.amount:x.gross_amount),project=Number(x.amount||0),operating=Number(x.operating_allocation||0);
+  var m=bucket(months,monthKey(x.created_at));m.gross+=gross;m.project+=project;m.operating+=operating;
+  var p=bucket(projects,x.category||'Unassigned');p.gross+=gross;p.project+=project;p.operating+=operating;
+  var caseKey=x.case_id?(caseLabels.get(x.case_id)||x.case_id):(x.target_label||'General / unlinked');
+  var cf=bucket(caseFunding,caseKey);cf.gross+=gross;cf.project+=project;cf.operating+=operating;
+ });
+ expenses.forEach(function(x){
+  var m=bucket(months,monthKey(x.expense_date||x.created_at));m.expenseRecords++;
+  var projectKey=x.project||'Unassigned',p=bucket(projects,projectKey);p.expenseRecords++;
+  var caseKey=x.case_id?(caseLabels.get(x.case_id)||x.case_id):(x.project||'Unassigned');
+  var cf=bucket(caseFunding,caseKey);cf.expenseRecords++;
+  if(x.status==='approved'){
+   var amount=Number(x.amount||0);m.approvedExpenseRecords++;m.expenses+=amount;
+   p.approvedExpenseRecords++;p.expenses+=amount;
+   cf.approvedExpenseRecords++;cf.expenses+=amount;
+  }
+ });
+ function summaryRows(map,keyName){
+  return Array.from(map.entries()).sort((a,b)=>b[0].localeCompare(a[0])).map(function(entry){
+   var v=entry[1],o={};o[keyName]=entry[0];o.gross_received=money(v.gross);o.project_allocation=money(v.project);o.operating_allocation=money(v.operating);o.expense_records=String(v.expenseRecords)+' (approved: '+v.approvedExpenseRecords+')';o.approved_expenses=money(v.expenses);return o;
+  });
+ }
+ var financeNote='<p class="vf-admin-muted">Verified donations only. Gross receipts use gross_amount when present; legacy records without split fields use their recorded amount. Project allocations and operating allocations follow the recorded donation fields. Expenses are included in totals only when approved. These are database records, not audited accounts; expenses not entered in this database are not represented.</p>';
+ var monthlyHtml='<section class="vf-admin-panel"><div class="vf-admin-panel-head"><div><small>FINANCIAL TRANSPARENCY</small><h2>Monthly financial summary</h2></div></div>'+genericTable('Monthly summary',summaryRows(months,'month'),['Month','Gross received','Project allocation','Operating allocation','Expense records','Approved expenses'])+financeNote+'</section>';
+ var projectHtml='<section class="vf-admin-panel"><div class="vf-admin-panel-head"><div><small>PROJECT ALLOCATION</small><h2>Project-wise income and expenses</h2></div></div>'+genericTable('Project summary',summaryRows(projects,'project'),['Project','Gross received','Project allocation','Operating allocation','Expense records','Approved expenses'])+financeNote+'</section>';
+ var caseHtml='<section class="vf-admin-panel"><div class="vf-admin-panel-head"><div><small>CASE TRANSPARENCY</small><h2>Case-wise treatment funding</h2></div></div>'+genericTable('Case funding',summaryRows(caseFunding,'case'),['Case','Gross received','Project allocation','Operating allocation','Expense records','Approved expenses'])+financeNote+'</section>';
  return '<section class="vf-admin-welcome"><div><span class="vf-admin-welcome-kicker">FOUNDER CONTROL CENTRE</span><h2>Your movement, in focus.</h2><p>Review rescue work, contributions and operations from one secure workspace.</p></div><div class="vf-admin-session-pill"><i></i> Secure session active</div></section>'+
  '<section class="vf-admin-stats">'+stat('Total case records',cases.length,'All submitted and published cases')+stat('Awaiting case review',pendingCases,'Not visible publicly')+stat('Payments awaiting review',pendingDon,'Not counted as verified')+stat('Verified donations received',money(verified),'Gross received; legacy records use recorded amount')+stat('Expenses awaiting review',pendingExp,'Pending approval')+stat('Volunteer applications',pendingVolunteers,'Awaiting first review')+'</section>'+
  '<section class="vf-admin-panel vf-admin-action-panel"><div class="vf-admin-panel-head"><div><small>FOUNDER ACTION CENTRE</small><h2>Items requiring your review</h2></div><span class="vf-admin-panel-count">'+(pendingCases+pendingDon+pendingExp+pendingVolunteers)+' items to review</span></div><div class="vf-admin-quick">'+[['admin-cases',pendingCases,'Review rescue cases','CASE REVIEW'],['admin-donations',pendingDon,'Verify donations','PAYMENTS'],['admin-expenses',pendingExp,'Approve expenses','FINANCE'],['admin-volunteers',pendingVolunteers,'Review volunteers','COMMUNITY']].map(x=>'<a href="#'+x[0]+'"><small>'+x[3]+'</small><strong>'+x[1]+'</strong><span>'+x[2]+' <b>→</b></span></a>').join('')+'</div></section>'+
+ monthlyHtml+projectHtml+caseHtml+
  '<section class="vf-admin-bottom-note"><span class="vf-admin-note-icon">i</span><p><b>Private founder workspace</b><br>This dashboard displays live database records. Unpublished cases, rescuer contact information and supporting documents remain restricted. Public visibility changes only after Founder approval.</p></section>';
 }
 function docsFor(id){return (data.documents||[]).filter(x=>x.case_id===id)}
