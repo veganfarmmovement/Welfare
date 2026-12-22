@@ -761,3 +761,14 @@ img{max-width:100%}
 .vf-about-founder-mark{overflow:hidden;padding:0;position:relative;isolation:isolate;background:#173d2b;}
 .vf-about-founder-mark img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 25%;}
 @media(max-width:600px){.vf-about-founder-mark{width:120px;height:120px;}}
+
+/* Education route: factual in-person programme, no stock classroom image. */
+.vf2-education-editorial .vf2-education-art{display:flex;flex-direction:column;justify-content:space-between;min-height:440px;padding:clamp(28px,5vw,54px);box-sizing:border-box;background:radial-gradient(circle at 80% 18%,rgba(245,217,40,.22),transparent 28%),linear-gradient(145deg,#1b4a32,#102f22);color:#fffdf2}
+.vf2-education-art-index,.vf2-education-art-caption{font:800 .62rem var(--vf-lx-sans,Arial,sans-serif);letter-spacing:.18em;color:#f5d928}
+.vf2-education-art-title{font:500 clamp(4rem,8vw,7.2rem)/.84 Georgia,serif;letter-spacing:-.07em;color:#fffdf2}
+.vf2-education-editorial .vf2-education-facts{margin-top:0}
+@media(max-width:700px){.vf2-education-editorial .vf2-education-art{min-height:300px}.vf2-education-art-title{font-size:clamp(3.5rem,15vw,5rem)}}
+
+.vf2-hero-education .vf2-hero-art{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(26px,5vw,62px);box-sizing:border-box;background:radial-gradient(circle at 78% 24%,rgba(245,217,40,.25),transparent 25%),linear-gradient(130deg,#1b4a32,#102f22);color:#fffdf2}
+.vf2-hero-education .vf2-hero-art span{font:800 .62rem var(--vf-lx-sans,Arial,sans-serif);letter-spacing:.18em;color:#f5d928}
+.vf2-hero-education .vf2-hero-art b{font:500 clamp(3.8rem,8vw,7rem)/.86 Georgia,serif;letter-spacing:-.07em;color:#fffdf2;max-width:8ch}
