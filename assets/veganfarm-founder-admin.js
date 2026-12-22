@@ -37,6 +37,7 @@ function shell(route,content){
  document.getElementById('vf-admin-logout').onclick=logout;
  document.getElementById('vf-admin-refresh').onclick=function(){refresh(true);};
  app.querySelectorAll('[data-vf-action]').forEach(function(el){el.addEventListener('click',handleAction)});
+ app.querySelectorAll('[data-vf-doc-kind]').forEach(function(el){el.addEventListener('click',openDocument)});
  app.querySelectorAll('form[data-vf-form]').forEach(function(el){el.addEventListener('submit',handleForm)});
  armIdleLock();
 }
@@ -46,10 +47,10 @@ function overview(){
  var pendingCases=cases.filter(x=>['pending_review','draft'].includes(x.publication)).length;
  var pendingDon=dons.filter(x=>x.status==='pending').length;
  var pendingExp=expenses.filter(x=>x.status==='pending').length;
- var verified=dons.filter(x=>x.status==='verified').reduce((a,x)=>a+Number(x.amount||0),0);
+ var verified=dons.filter(x=>x.status==='verified').reduce((a,x)=>a+Number(x.gross_amount==null?x.amount:x.gross_amount),0);
  var pendingVolunteers=(d.volunteers||[]).filter(x=>x.status==='new').length;
  return '<section class="vf-admin-welcome"><div><span class="vf-admin-welcome-kicker">FOUNDER CONTROL CENTRE</span><h2>Your movement, in focus.</h2><p>Review rescue work, contributions and operations from one secure workspace.</p></div><div class="vf-admin-session-pill"><i></i> Secure session active</div></section>'+
- '<section class="vf-admin-stats">'+stat('Total case records',cases.length,'All submitted and published cases')+stat('Awaiting case review',pendingCases,'Not visible publicly')+stat('Payments awaiting review',pendingDon,'Not counted as verified')+stat('Verified contributions',money(verified),'Manually verified payments')+stat('Expenses awaiting review',pendingExp,'Pending approval')+stat('Volunteer applications',pendingVolunteers,'Awaiting first review')+'</section>'+
+ '<section class="vf-admin-stats">'+stat('Total case records',cases.length,'All submitted and published cases')+stat('Awaiting case review',pendingCases,'Not visible publicly')+stat('Payments awaiting review',pendingDon,'Not counted as verified')+stat('Verified donations received',money(verified),'Gross received; legacy records use recorded amount')+stat('Expenses awaiting review',pendingExp,'Pending approval')+stat('Volunteer applications',pendingVolunteers,'Awaiting first review')+'</section>'+
  '<section class="vf-admin-panel vf-admin-action-panel"><div class="vf-admin-panel-head"><div><small>FOUNDER ACTION CENTRE</small><h2>Items requiring your review</h2></div><span class="vf-admin-panel-count">'+(pendingCases+pendingDon+pendingExp+pendingVolunteers)+' items to review</span></div><div class="vf-admin-quick">'+[['admin-cases',pendingCases,'Review rescue cases','CASE REVIEW'],['admin-donations',pendingDon,'Verify donations','PAYMENTS'],['admin-expenses',pendingExp,'Approve expenses','FINANCE'],['admin-volunteers',pendingVolunteers,'Review volunteers','COMMUNITY']].map(x=>'<a href="#'+x[0]+'"><small>'+x[3]+'</small><strong>'+x[1]+'</strong><span>'+x[2]+' <b>→</b></span></a>').join('')+'</div></section>'+
  '<section class="vf-admin-bottom-note"><span class="vf-admin-note-icon">i</span><p><b>Private founder workspace</b><br>This dashboard displays live database records. Unpublished cases, rescuer contact information and supporting documents remain restricted. Public visibility changes only after Founder approval.</p></section>';
 }
@@ -59,20 +60,20 @@ function caseCards(){
  if(!rows.length)return '<p class="vf-admin-empty">No case submissions found.</p>';
  return '<div class="vf-admin-record-list">'+rows.map(function(c){
   var p=(data.case_private||[]).find(x=>x.case_id===c.id)||{},docs=docsFor(c.id);
-  var docHtml=docs.map(x=>'<a target="_blank" rel="noopener" href="'+esc(x.signed_url||'#')+'">'+esc(x.document_type||'Supporting file')+' ↗</a>').join('');
-  var photo=c.photo_url?'<a target="_blank" rel="noopener" href="'+esc(c.photo_url)+'"><img class="vf-admin-case-photo" src="'+esc(c.photo_url)+'" alt="Case evidence"></a>':'';
+  var docHtml=docs.map(x=>'<button type="button" class="secondary" data-vf-doc-kind="case_document" data-vf-doc-id="'+esc(x.id)+'">'+esc(x.document_type||'Supporting file')+' · Open securely ↗</button>').join('');
+  var photo=c.photo_path?'<button type="button" class="secondary" data-vf-doc-kind="case_photo" data-vf-doc-id="'+esc(c.id)+'">Open case photograph ↗</button>':'';
   return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><small>'+esc(c.case_code||c.id)+' · '+esc(c.kind||'Treatment')+'</small><h3>'+esc(c.animal_name||'Unnamed animal')+' <span>'+esc(c.animal_type||'')+'</span></h3><p>'+esc(c.location||'Location not provided')+' · '+esc(c.created_at||'')+'</p></div><span class="vf-admin-status '+esc(c.publication||'pending')+'">'+esc(c.publication||'pending_review')+'</span></div><div class="vf-admin-case-body">'+photo+'<div><p>'+esc(c.description||'No description')+'</p><p><b>Hospital / condition:</b> '+esc(c.hospital||'—')+' · '+esc(c.medical_condition||c.condition||'—')+'</p><p><b>Treatment / food:</b> '+esc(c.treatment_required||c.treatment||c.extra?.food_type||'—')+'</p><p><b>Submitted by:</b> '+esc(p.finder_name||'—')+' · '+esc(p.finder_phone||'—')+'</p><p><b>Estimate:</b> '+money(c.target_amount||c.fundraising_target||c.extra?.est||0)+'</p><div class="vf-admin-docs">'+(docHtml||'<span>No supporting documents uploaded</span>')+'</div></div></div><div class="vf-admin-case-controls"><label>Fundraising target (₹)<input type="number" min="0" step="0.01" id="target-'+esc(c.id)+'" value="'+esc(c.target_amount||c.fundraising_target||'')+'"></label><label>Case status<select id="status-'+esc(c.id)+'">'+['Awaiting treatment','Under treatment','Recovery','Completed','Recovered','Closed'].map(function(v){return '<option value="'+esc(v)+'" '+(String(c.status||'Awaiting treatment').toLowerCase()===v.toLowerCase()?'selected':'')+'>'+esc(v)+'</option>'}).join('')+'</select></label><label>Verified completed support amount (₹) — optional<input type="number" min="1" step="0.01" id="completed-amount-'+esc(c.id)+'" value="'+esc(c.extra?.completed_amount||'')+'" placeholder="Leave blank if not verified"></label><label>Founder review note<input id="note-'+esc(c.id)+'" value="'+esc(c.review_note||'')+'" placeholder="Optional note for Team"></label><div class="vf-admin-actions"><button data-vf-action="case-publish" data-id="'+esc(c.id)+'">Approve & publish</button><button class="secondary" data-vf-action="case-save" data-id="'+esc(c.id)+'">Save review</button><button data-vf-action="case-complete" data-id="'+esc(c.id)+'">Complete & move to Impact</button><button class="danger" data-vf-action="case-reject" data-id="'+esc(c.id)+'">Reject</button><button class="secondary" data-vf-action="case-unpublish" data-id="'+esc(c.id)+'">Unpublish</button></div></div></article>';
  }).join('')+'</div>';
 }
 function donations(){
  var rows=data.donations||[];
  return '<div class="vf-admin-record-list">'+(rows.length?rows.map(function(x){
-  return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><small>'+esc(x.created_at||'')+'</small><h3>'+esc(x.donor_name||'Donor')+' · '+money(x.gross_amount==null?x.amount:x.gross_amount)+'</h3><p>'+esc(x.category||'General')+' · '+esc(x.target_label||'No target label')+'</p></div><span class="vf-admin-status '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="vf-admin-record-meta"><span>Contact: '+esc(x.donor_contact||'—')+'</span><span>UPI reference: '+esc(x.upi_reference||'—')+'</span><span>Case ID: '+esc(x.case_id||'General')+'</span>'+(x.gross_amount==null?'<span>Historical record: 80/20 allocation not recorded</span>':'<span>80% appeal share: '+money(x.amount)+'</span><span>20% operating allocation: '+money(x.operating_allocation)+'</span>')+'</div>'+(x.screenshot_signed_url?'<p><a target="_blank" rel="noopener" href="'+esc(x.screenshot_signed_url)+'">Open payment proof ↗</a></p>':'<p class="vf-admin-muted">No payment screenshot attached.</p>')+'<div class="vf-admin-actions"><button data-vf-action="donation-verify" data-id="'+esc(x.id)+'">Verify payment</button><button class="danger" data-vf-action="donation-reject" data-id="'+esc(x.id)+'">Reject</button><button class="secondary" data-vf-action="donation-pending" data-id="'+esc(x.id)+'">Return to pending</button></div><p class="vf-admin-muted">Verification records the payment as checked; it does not initiate a bank transfer or deduct money.</p></article>';
+  return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><small>'+esc(x.created_at||'')+'</small><h3>'+esc(x.donor_name||'Donor')+' · '+money(x.gross_amount==null?x.amount:x.gross_amount)+'</h3><p>'+esc(x.category||'General')+' · '+esc(x.target_label||'No target label')+'</p></div><span class="vf-admin-status '+esc(x.status)+'">'+esc(x.status)+'</span></div><div class="vf-admin-record-meta"><span>Contact: '+esc(x.donor_contact||'—')+'</span><span>UPI reference: '+esc(x.upi_reference||'—')+'</span><span>Case ID: '+esc(x.case_id||'General')+'</span>'+(x.gross_amount==null?'<span>Historical record: 80/20 allocation not recorded</span>':'<span>80% appeal share: '+money(x.amount)+'</span><span>20% operating allocation: '+money(x.operating_allocation)+'</span>')+'</div>'+(x.screenshot_path?'<p><button type="button" class="secondary" data-vf-doc-kind="donation_screenshot" data-vf-doc-id="'+esc(x.id)+'">Open payment proof ↗</button></p>':'<p class="vf-admin-muted">No payment screenshot attached.</p>')+'<div class="vf-admin-actions"><button data-vf-action="donation-verify" data-id="'+esc(x.id)+'">Verify payment</button><button class="danger" data-vf-action="donation-reject" data-id="'+esc(x.id)+'">Reject</button><button class="secondary" data-vf-action="donation-pending" data-id="'+esc(x.id)+'">Return to pending</button></div><p class="vf-admin-muted">Verification records the payment as checked; it does not initiate a bank transfer or deduct money.</p></article>';
  }).join(''):'<p class="vf-admin-empty">No donation records found.</p>')+'</div>';
 }
 function expenses(){
  var rows=data.expenses||[];
- return '<div class="vf-admin-record-list">'+(rows.length?rows.map(function(x){return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><small>'+esc(x.expense_date||x.created_at||'')+' · '+esc(x.category||'Expense')+'</small><h3>'+money(x.amount)+'</h3><p>'+esc(x.description||'No description')+' · '+esc(x.project||'General')+'</p></div><span class="vf-admin-status '+esc(x.status)+'">'+esc(x.status)+'</span></div>'+(x.receipt_signed_url?'<a href="'+esc(x.receipt_signed_url)+'" target="_blank" rel="noopener">View receipt ↗</a>':'<p class="vf-admin-muted">No receipt attached.</p>')+'<div class="vf-admin-actions"><button data-vf-action="expense-approve" data-id="'+esc(x.id)+'">Approve</button><button class="danger" data-vf-action="expense-reject" data-id="'+esc(x.id)+'">Reject</button></div></article>'}).join(''):'<p class="vf-admin-empty">No expense records found.</p>')+'</div>';
+ return '<div class="vf-admin-record-list">'+(rows.length?rows.map(function(x){return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><small>'+esc(x.expense_date||x.created_at||'')+' · '+esc(x.category||'Expense')+'</small><h3>'+money(x.amount)+'</h3><p>'+esc(x.description||'No description')+' · '+esc(x.project||'General')+'</p></div><span class="vf-admin-status '+esc(x.status)+'">'+esc(x.status)+'</span></div>'+(x.receipt_path?'<button type="button" class="secondary" data-vf-doc-kind="expense_receipt" data-vf-doc-id="'+esc(x.id)+'">View receipt ↗</button>':'<p class="vf-admin-muted">No receipt attached.</p>')+'<div class="vf-admin-actions"><button data-vf-action="expense-approve" data-id="'+esc(x.id)+'">Approve</button><button class="danger" data-vf-action="expense-reject" data-id="'+esc(x.id)+'">Reject</button></div></article>'}).join(''):'<p class="vf-admin-empty">No expense records found.</p>')+'</div>';
 }
 function genericTable(title,rows,cols,buttons){
  if(!rows||!rows.length)return '<p class="vf-admin-empty">No '+title.toLowerCase()+' found.</p>';
@@ -206,6 +207,20 @@ async function handleForm(e){
   var raw=fd.get('value'),value;try{value=JSON.parse(raw)}catch(x){value=raw}
   await api('setting_update',{key:fd.get('key'),value:value});await refresh(true);
  }catch(x){alert(await errorText(x));}
+}
+async function openDocument(e){
+ var b=e.currentTarget;if(b.disabled)return;
+ var kind=b.dataset.vfDocKind,id=b.dataset.vfDocId;
+ var popup=window.open('about:blank','_blank');
+ if(popup)popup.opener=null;
+ b.disabled=true;b.setAttribute('aria-busy','true');
+ try{
+  var r=await api('document_url',{kind:kind,id:id});
+  if(!r.url)throw new Error('The file could not be opened.');
+  if(popup)popup.location.href=r.url;
+  else throw new Error('Allow pop-ups to open this private file.');
+ }catch(x){if(popup)popup.close();alert(await errorText(x));}
+ finally{if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');}}
 }
 function route(){
  var h=(location.hash||'#home').slice(1);

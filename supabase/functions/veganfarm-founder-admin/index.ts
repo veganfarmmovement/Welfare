@@ -33,6 +33,13 @@ async function signed(bucket:string,path:string) {
   const {data,error}=await db!.storage.from(bucket).createSignedUrl(path,900);
   return error ? null : data?.signedUrl || null;
 }
+async function signedCasePhoto(p:string) {
+  const c:Record<string,unknown>={};
+  if(p.startsWith("rescue-case-photos/")) c.photo_url=await signed("rescue-case-photos",p.slice("rescue-case-photos/".length));
+  else if(p.startsWith("case-photos/")) c.photo_url=await signed("case-photos",p.slice("case-photos/".length));
+  else if(p) c.photo_url=await signed("case-photos",p)||await signed("rescue-case-photos",p);
+  return typeof c.photo_url==="string"?c.photo_url:null;
+}
 async function load() {
   const names = [
     ["cases",db!.from("rescue_cases").select("*").order("created_at",{ascending:false})],
@@ -58,17 +65,7 @@ async function load() {
   const donations=result.donations as Record<string,unknown>[];
   const expenses=result.expenses as Record<string,unknown>[];
   const cases=result.cases as Record<string,unknown>[];
-  await Promise.all([
-    Promise.all(docs.map(async d=>{d.signed_url=await signed("case-documents",String(d.file_path||""));})),
-    Promise.all(donations.map(async d=>{d.screenshot_signed_url=await signed("donation-screenshots",String(d.screenshot_path||""));})),
-    Promise.all(expenses.map(async e=>{e.receipt_signed_url=await signed("expense-receipts",String(e.receipt_path||""));})),
-    Promise.all(cases.map(async c=>{
-      const p=String(c.photo_path||"");
-      if(p.startsWith("rescue-case-photos/")) c.photo_url=await signed("rescue-case-photos",p.slice("rescue-case-photos/".length));
-      else if(p.startsWith("case-photos/")) c.photo_url=await signed("case-photos",p.slice("case-photos/".length));
-      else if(p) c.photo_url=await signed("case-photos",p)||await signed("rescue-case-photos",p);
-    }))
-  ]);
+  // Private file URLs are created only on explicit Founder request, not during dashboard loading.
   return result;
 }
 Deno.serve(async (req:Request)=>{
@@ -95,6 +92,35 @@ Deno.serve(async (req:Request)=>{
   if(action==="load") {
     try { return reply({ok:true,data:await load()}); }
     catch(e) { console.error("Founder dashboard load failed",e); return reply({error:e instanceof Error?e.message:"Dashboard data could not be loaded."},500); }
+  }
+  if(action==="document_url") {
+    const kind=safe(body.kind,40), id=safe(body.id,80);
+    if(!id) return reply({error:"A valid document record is required."},400);
+    let bucket="", path="";
+    if(kind==="case_document") {
+      const {data,error}=await db.from("case_documents").select("file_path").eq("id",id).maybeSingle();
+      if(error||!data) return reply({error:"Case document not found."},404);
+      bucket="case-documents"; path=safe(data.file_path,1000);
+    } else if(kind==="donation_screenshot") {
+      const {data,error}=await db.from("donations").select("screenshot_path").eq("id",id).maybeSingle();
+      if(error||!data) return reply({error:"Donation record not found."},404);
+      bucket="donation-screenshots"; path=safe(data.screenshot_path,1000);
+    } else if(kind==="expense_receipt") {
+      const {data,error}=await db.from("expenses").select("receipt_path").eq("id",id).maybeSingle();
+      if(error||!data) return reply({error:"Expense record not found."},404);
+      bucket="expense-receipts"; path=safe(data.receipt_path,1000);
+    } else if(kind==="case_photo") {
+      const {data,error}=await db.from("rescue_cases").select("photo_path").eq("id",id).maybeSingle();
+      if(error||!data) return reply({error:"Case photograph not found."},404);
+      path=safe(data.photo_path,1000);
+      const url=path?await signedCasePhoto(path):null;
+      if(!url) return reply({error:"Case photograph is unavailable."},404);
+      return reply({ok:true,url});
+    } else return reply({error:"Unsupported document type."},400);
+    if(!path) return reply({error:"No file is attached to this record."},404);
+    const url=await signed(bucket,path);
+    if(!url) return reply({error:"The private file could not be opened."},404);
+    return reply({ok:true,url});
   }
   if(action==="logout") {
     const {error}=await db.rpc("vf_founder_gate_revoke",{p_token_hash:await sha(session)});

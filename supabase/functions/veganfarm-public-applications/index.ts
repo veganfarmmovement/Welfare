@@ -40,6 +40,19 @@ async function signed(bucket: string, path: string, seconds=3600) {
   const {data,error}=await db!.storage.from(bucket).createSignedUrl(path,seconds);
   return error ? null : data?.signedUrl || null;
 }
+async function mapLimit<T,R>(items:T[],limit:number,fn:(item:T)=>Promise<R>):Promise<R[]> {
+  const results:R[]=new Array(items.length);
+  let cursor=0;
+  const workers=Array.from({length:Math.min(Math.max(1,limit),items.length)},async()=>{
+    while(true) {
+      const index=cursor++;
+      if(index>=items.length) return;
+      results[index]=await fn(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
 function ip(req: Request) {
   return req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -329,18 +342,29 @@ async function handle(req: Request) {
         db.from("fund_grant_documents").select("*").order("created_at",{ascending:false}).limit(1000)
       ]);
       if(adoptions.error||grants.error||docs.error) throw new Error("Could not load Adoption and Fund Grant applications.");
-      const adoptionRows=[];
-      for(const row of adoptions.data||[]) {
-        const photos=[]; for(const path of (row.photo_paths||[]).slice(0,5)){const url=await signed("adoption-case-files",path,900);if(url)photos.push(url);}
-        const documents=[];for(const path of (row.document_paths||[]).slice(0,5)){const url=await signed("adoption-case-files",path,900);if(url)documents.push(url);}
-        adoptionRows.push({...row,photo_urls:photos,document_urls:documents,photo_paths:undefined,document_paths:undefined});
+      const adoptionRows=await mapLimit(adoptions.data||[],8,async row=>{
+        const [photos,documents]=await Promise.all([
+          Promise.all((row.photo_paths||[]).slice(0,5).map((path:string)=>signed("adoption-case-files",path,900))),
+          Promise.all((row.document_paths||[]).slice(0,5).map((path:string)=>signed("adoption-case-files",path,900)))
+        ]);
+        return {...row,photo_urls:photos.filter((url):url is string=>!!url),document_urls:documents.filter((url):url is string=>!!url),photo_paths:undefined,document_paths:undefined};
+      });
+      const docsByApplication=new Map<string,Record<string,unknown>[]>();
+      for(const document of docs.data||[]) {
+        const key=String(document.application_id||"");
+        if(!key) continue;
+        const group=docsByApplication.get(key)||[];
+        group.push(document);
+        docsByApplication.set(key,group);
       }
-      const grantRows=[];
-      for(const row of grants.data||[]) {
-        const rowDocs=(docs.data||[]).filter(d=>d.application_id===row.id);
-        const documents=[];for(const d of rowDocs){const url=await signed("fund-grant-files",d.file_path,900);documents.push({...d,signed_url:url,file_path:undefined});}
-        grantRows.push({...row,documents});
-      }
+      const grantRows=await mapLimit(grants.data||[],8,async row=>{
+        const rowDocs=docsByApplication.get(String(row.id))||[];
+        const documents=await mapLimit(rowDocs,8,async d=>{
+          const url=await signed("fund-grant-files",String(d.file_path||""),900);
+          return {...d,signed_url:url,file_path:undefined};
+        });
+        return {...row,documents};
+      });
       return reply({ok:true,adoptions:adoptionRows,grants:grantRows});
     }
 
