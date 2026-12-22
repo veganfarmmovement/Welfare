@@ -3,7 +3,7 @@
 <meta name="google-site-verification" content="Ld6MIGSyTa6r2-Qa4ie19kVaS6_mMKcKgTvUwgOkDYU" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style id="vf-first-paint">html,body{margin:0;min-height:100%;background:#102f22!important}html body{min-height:100vh;background:#102f22!important;color:#18271f}body>nav{min-height:82px;background:#102f22!important;color:#fff}#app{min-height:65vh;background:#102f22!important}#app.vf-lx-route-ready:not(.vf-lx-home-active){background:#f8f7f1!important}#app>.hero{min-height:min(790px,calc(100svh - 82px));background:#102f22!important;color:#fff}body>footer{background:#102f22!important;color:rgba(255,255,255,.82)}</style>
-<meta name="vf-build" content="2026-12-22-premium-movement-experience-1">
+<meta name="vf-build" content="2026-12-22-premium-movement-experience-2">
 <meta name="description" content="VEGANFARM Movement was founded by Harshit Dedhia in 2025. The movement supports animal rescue, free education, vegan awareness and community welfare across India.">
 <link rel="canonical" href="https://veganfarmmovement.github.io/Welfare/">
 <meta name="application-name" content="VEGANFARM Movement">
@@ -2674,15 +2674,7 @@ currentUser().then(function(u){
     function renderAppeals(rows){
       var host=document.getElementById(hostId);if(!host)return;
       var active=(rows||[]).filter(function(a){return a&&a.completed!==true&&!/^(completed|recovered|closed)$/i.test(String(a.status||''))&&/dog|cat|animal|treatment|rescue/i.test(String(a.animal_type||a.type||''));});
-      var allShareText='VEGANFARM Movement – Active animal-rescue appeals
-
-'+active.map(function(a){var goal=Number(a.target_amount)||0,raised=Number(a.raised_amount)||0,remaining=Math.max(0,goal-raised);return String(a.title||'Animal rescue appeal')+'
-'+(a.location?'Location: '+a.location+'
-':'')+'Target: ₹'+goal.toLocaleString('en-IN')+' | Raised: ₹'+raised.toLocaleString('en-IN')+' | Remaining: ₹'+remaining.toLocaleString('en-IN');}).join('
-
-')+'
-
-View and support: https://veganfarmmovement.github.io/Welfare/#cases';
+      var allShareText='VEGANFARM Movement – Active animal-rescue appeals\n\n'+active.map(function(a){var goal=Number(a.target_amount)||0,raised=Number(a.raised_amount)||0,remaining=Math.max(0,goal-raised);return String(a.title||'Animal rescue appeal')+'\n'+(a.location?'Location: '+a.location+'\n':'')+'Target: ₹'+goal.toLocaleString('en-IN')+' | Raised: ₹'+raised.toLocaleString('en-IN')+' | Remaining: ₹'+remaining.toLocaleString('en-IN');}).join('\n\n')+'\n\nView and support: https://veganfarmmovement.github.io/Welfare/#cases';
       host.innerHTML='<div class="vf-live-share-all"><div><strong>Help these cases reach more people</strong><p>Share the active appeals or copy the details to send them anywhere.</p></div><div class="vf-live-rescue-actions"><button type="button" class="btn" data-vf-share-all>Share all appeals</button><button type="button" class="btn out" data-vf-copy-all>Copy all appeals</button></div></div>';
       if(!active.length){host.innerHTML+='<div class="note">There are no active VEGANFARM animal-rescue appeals at the moment.</div>';return;}
       host.innerHTML+='<div class="vf-live-rescue-grid">'+active.map(function(a){
@@ -2720,16 +2712,7 @@ View and support: https://veganfarmmovement.github.io/Welfare/#cases';
     if(!button)return;
     var textToShare='';
     if(button.hasAttribute('data-vf-copy')||button.hasAttribute('data-vf-share')){try{textToShare=decodeURIComponent(button.getAttribute('data-vf-copy')||button.getAttribute('data-vf-share')||'');}catch(_e){textToShare='';}}
-    else {var host=document.getElementById('vf-live-rescue-appeals');var cardTexts=host?Array.from(host.querySelectorAll('.vf-live-rescue-card')).map(function(card){return card.innerText.replace(/\
-{3,}/g,'\
-\
-');}):[];textToShare='VEGANFARM Movement – Active animal-rescue appeals\
-\
-'+cardTexts.join('\
-\
-')+'\
-\
-View and support: https://veganfarmmovement.github.io/Welfare/#cases';}
+    else {var host=document.getElementById('vf-live-rescue-appeals');var cardTexts=host?Array.from(host.querySelectorAll('.vf-live-rescue-card')).map(function(card){return card.innerText.replace(/\\n{3,}/g,'\\n\\n');}):[];textToShare='VEGANFARM Movement – Active animal-rescue appeals\\n\\n'+cardTexts.join('\\n\\n')+'\\n\\nView and support: https://veganfarmmovement.github.io/Welfare/#cases';}
     if(!textToShare){return;}
     var isShare=button.hasAttribute('data-vf-share')||button.hasAttribute('data-vf-share-all');
     var old=button.textContent;
@@ -2754,5 +2737,4 @@ View and support: https://veganfarmmovement.github.io/Welfare/#cases';}
 <script src="assets/veganfarm-luxury-cinematic.js?v=20261222-founder-quote-refresh-2"></script>
 <script src="assets/veganfarm-public-applications.js?v=20261214-live-audit-1"></script>
 <script src="assets/veganfarm-founder-admin.js?v=20261214-live-audit-1" defer></script>
-<script src="assets/veganfarm-help-assistant.js?v=20261130-performance-1" defer></script>
-</body></html>
+<script src="assets/veganfarm-help-assistant.js?v=20261130-performance-1" defer></script>\n</body></html>
