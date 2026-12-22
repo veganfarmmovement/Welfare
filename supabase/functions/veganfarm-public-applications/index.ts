@@ -68,21 +68,25 @@ async function founderValid(tokenValue: string) {
   return !error && data===true;
 }
 async function uploadFiles(bucket: string, id: string, files: File[], max: number, types: string[]) {
-  const paths: string[]=[];
-  try {
-    for(const file of files) {
-      if(!validFile(file,max,types)) throw new Error("One or more files are too large or use an unsupported format.");
-      if(!(await signatureOk(file))) throw new Error("A file does not match its declared file type.");
-      const path=id+"/"+crypto.randomUUID()+"."+ext(file.type);
-      const {error}=await db!.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
-      if(error) throw new Error("A supporting file could not be uploaded.");
-      paths.push(path);
-    }
-    return paths;
-  } catch(error) {
+  if(!files.length) return [];
+  const valid=await Promise.all(files.map(async file=>{
+    if(!validFile(file,max,types)) throw new Error("One or more files are too large or use an unsupported format.");
+    if(!(await signatureOk(file))) throw new Error("A file does not match its declared file type.");
+    return file;
+  }));
+  const results=await Promise.allSettled(valid.map(async file=>{
+    const path=id+"/"+crypto.randomUUID()+"."+ext(file.type);
+    const {error}=await db!.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});
+    if(error) throw new Error("A supporting file could not be uploaded.");
+    return path;
+  }));
+  const paths=results.filter((r):r is PromiseFulfilledResult<string>=>r.status==="fulfilled").map(r=>r.value);
+  const failed=results.find((r):r is PromiseRejectedResult=>r.status==="rejected");
+  if(failed) {
     await cleanFiles(bucket,paths);
-    throw error;
+    throw failed.reason instanceof Error?failed.reason:new Error("A supporting file could not be uploaded.");
   }
+  return paths;
 }
 async function cleanFiles(bucket: string, paths: string[]) {
   if(paths.length) await db!.storage.from(bucket).remove(paths);
@@ -110,6 +114,21 @@ async function handle(req: Request) {
       ]);
       if(caseResult.error||grantResult.error||donationResult.error) throw new Error("The approved funding dashboard could not be loaded.");
       const donations=donationResult.data||[];
+      const byCase=new Map<string,Record<string,unknown>[]>(),byGrant=new Map<string,Record<string,unknown>[]>(),byTarget=new Map<string,Record<string,unknown>[]>();
+      const add=(map:Map<string,Record<string,unknown>[]>,key:string,row:Record<string,unknown>)=>{if(!key)return;const group=map.get(key)||[];group.push(row);map.set(key,group);};
+      for(const donation of donations) {
+        add(byCase,String(donation.case_id||""),donation);
+        add(byGrant,String(donation.fund_grant_application_id||""),donation);
+        add(byTarget,safe(donation.target_label,120),donation);
+      }
+      const caseDonations=(row:Record<string,unknown>,label:string)=>[
+        ...(byCase.get(String(row.id||""))||[]),
+        ...(byTarget.get(label)||[]).filter(d=>!d.case_id&&!d.fund_grant_application_id)
+      ];
+      const grantDonations=(row:Record<string,unknown>,label:string)=>[
+        ...(byGrant.get(String(row.id||""))||[]),
+        ...(byTarget.get(label)||[]).filter(d=>!d.case_id&&!d.fund_grant_application_id)
+      ];
       const monthParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit"}).formatToParts(new Date());
       const currentMonth=monthParts.find(p=>p.type==="year")!.value+"-"+monthParts.find(p=>p.type==="month")!.value;
       const monthlyDonors=(rows:Record<string,unknown>[])=>rows.map(d=>({donor:d.show_name===true?safe(d.donor_name,80)||"Supporter":"Anonymous",amount:d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.gross_amount)||0):(Number(d.amount)||0),created_at:d.verified_at||d.created_at}));
@@ -125,9 +144,7 @@ async function handle(req: Request) {
         if(row.publication==="archived" && !(row.extra && row.extra.completed===true)) continue;
         const isMonthlyFeeding=/feeding/i.test(String(row.kind||""));
         const monthlyLabel=isMonthlyFeeding?"VF-MONTHLY-FEEDING-"+safe(row.case_code,40)+"-"+currentMonth:"";
-        const linked=isMonthlyFeeding
-          ? donations.filter(d=>safe(d.target_label,120)===monthlyLabel)
-          : donations.filter(d=>d.case_id===row.id||(!d.case_id&&!d.fund_grant_application_id&&safe(d.target_label,120)===safe(row.case_code,120)));
+        const linked=isMonthlyFeeding?(byTarget.get(monthlyLabel)||[]):caseDonations(row,safe(row.case_code,120));
         const recordedRaised=creditedRaised(linked);
         const openingRaised=isMonthlyFeeding?0:Number(row.extra&&row.extra.raised_amount_override)||0;
         const raised=recordedRaised+openingRaised;
@@ -147,7 +164,7 @@ async function handle(req: Request) {
         caseCards.push({id:row.id,reference:row.case_code||"",case_code:row.case_code||"",title:row.animal_name||"Animal welfare appeal",type:row.kind||"Treatment",animal_type:row.animal_type||"Animal",location:row.location||"",hospital:row.hospital||"",condition:row.medical_condition||row.condition||"",description:"",status:row.status||"Published",target_amount:isMonthlyFeeding?Number(row.extra&&row.extra.monthly_target_amount)||Number(row.target_amount||row.fundraising_target)||0:Number(row.target_amount||row.fundraising_target)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:photo,urgent:row.urgent===true,created_at:row.created_at,pending_amount:Number(row.extra&&row.extra.pending_amount)||0,completed_amount:recordedRaised>0?recordedRaised:Number(row.extra&&row.extra.completed_amount)||0,completed_amount_source:recordedRaised>0?"verified_donations":(Number(row.extra&&row.extra.completed_amount)>0?"founder_recorded":"unavailable"),completed_gross_amount:row.extra&&row.extra.completed===true?gross:0,completed_operating_allocation:row.extra&&row.extra.completed===true?operating:0,completed_at:row.extra&&row.extra.completed_at||null,support_completed:row.extra&&row.extra.completed===true||/^(completed|recovered|closed)$/i.test(String(row.status||"")),completed:row.extra&&row.extra.completed===true||/^(completed|recovered|closed)$/i.test(String(row.status||"")),treatment_completed:row.extra&&row.extra.treatment_completed===true||/^(completed|recovered)$/i.test(String(row.treatment_status||"")),photo_is_illustrative:row.extra&&row.extra.image_is_illustrative===true,target_label:isMonthlyFeeding?monthlyLabel:(row.case_code||""),support_category:"Animal Welfare",monthly:isMonthlyFeeding,support_frequency:isMonthlyFeeding?"Monthly":"One-time",month:currentMonth,donors:monthlyDonors(linked)});
       }
       const grantCards=(grantResult.data||[]).map(row=>{
-        const linked=donations.filter(d=>d.fund_grant_application_id===row.id||(!d.case_id&&safe(d.target_label,120)===safe(row.reference_code,120)));
+        const linked=grantDonations(row,safe(row.reference_code,120));
         const raised=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.amount)||0):0),0);
         const gross=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.gross_amount)||0):0),0);
         const operating=linked.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.operating_allocation)||0):0),0);
@@ -155,7 +172,7 @@ async function handle(req: Request) {
         return {id:row.id,reference:row.reference_code||"",title:row.assistance_type||"Fund Grant appeal",type:row.assistance_type||"Other assistance",appeal_kind:"Fund Grant",location:[row.city,row.state].filter(Boolean).join(", "),description:"An assistance request reviewed and approved by VEGANFARM. Personal and supporting-document details remain private.",status:row.status,target_amount:Number(row.amount_requested)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:"",urgent:false,created_at:row.created_at,completed_amount:Number(row.amount_arranged)||0,completed:row.status==="assistance_provided",target_label:row.reference_code||"",support_category:"Human Welfare",donors:monthlyDonors(linked)};
       });
       const teacherTargetLabel="VF-MONTHLY-AASHRAM-TEACHER-"+currentMonth;
-      const teacherDonations=donations.filter(d=>safe(d.target_label,120)===teacherTargetLabel);
+      const teacherDonations=byTarget.get(teacherTargetLabel)||[];
       const teacherCard={id:"monthly-aashram-teacher",reference:teacherTargetLabel,title:"Aashram English-Speaking Classes — Teacher Salary",type:"Education",appeal_kind:"Monthly Education",location:"Maratha Aashram, Virar",description:"Help cover one month of the teacher's salary for free English-speaking classes. Students attend without fees. This appeal renews automatically at the start of each month; only verified donations for the current month are counted.",status:"Founder-approved monthly appeal",target_amount:7000,raised_amount:creditedRaised(teacherDonations),photo_url:"",urgent:false,created_at:new Date().toISOString(),completed:false,target_label:teacherTargetLabel,support_category:"Human Welfare",monthly:true,month:currentMonth,donors:monthlyDonors(teacherDonations)};
       const all=donations.map(cleanDonation);
       const splitDonations=donations.filter(d=>d.gross_amount!==null&&d.gross_amount!==undefined);
@@ -171,15 +188,10 @@ async function handle(req: Request) {
         .select("id,case_code,animal_name,animal_type,breed,age_text,gender,animal_location,health_status,vaccination_status,sterilisation_status,adoption_reason,home_requirements,special_requirements,urgent,adoption_fee,description,photo_paths,published_at")
         .eq("publication","published").order("published_at",{ascending:false}).limit(60);
       if(error) throw error;
-      const rows=[];
-      for(const row of data||[]) {
-        const photos=[];
-        for(const path of (row.photo_paths||[]).slice(0,5)) {
-          const url=await signed("adoption-case-files",path,3600);
-          if(url) photos.push(url);
-        }
-        rows.push({...row,photos,photo_paths:undefined});
-      }
+      const rows=await Promise.all((data||[]).map(async row=>{
+        const urls=await Promise.all((row.photo_paths||[]).slice(0,5).map((path:string)=>signed("adoption-case-files",path,3600)));
+        return {...row,photos:urls.filter((url):url is string=>!!url),photo_paths:undefined};
+      }));
       return reply({ok:true,cases:rows});
     }
 
