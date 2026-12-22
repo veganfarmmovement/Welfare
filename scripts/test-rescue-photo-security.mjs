@@ -6,6 +6,7 @@ const read=(path)=>fs.readFileSync(new URL(path,import.meta.url),"utf8");
 const html=read("../index.html");
 const photoAsset=read("../assets/veganfarm-private-case-photos.js");
 const frontendJs=read("../assets/veganfarm-frontend-v2.js");
+const publicApplicationsJs=read("../assets/veganfarm-public-applications.js");
 const founderAdminJs=read("../assets/veganfarm-founder-admin.js");
 const impactEnhancements=read("../impact-enhancements.js");
 const frontendCss=read("../assets/veganfarm-frontend-v2.css");
