@@ -8,7 +8,7 @@ await import('./test-founder-admin-actions.mjs');
 
 const base=process.env.VF_BASE_URL||'http://127.0.0.1:4173/';
 const widths=[360,390,430,768,1024,1440,1920];
-const routes=['home','about','cases','adoption','fund-grant','case-archived','projects','education','impact','transparency','donate','volunteer','contact','stories','policy-privacy','policy-donation','policy-refund','policy-terms','policy-financial','policy-volunteer','team','admin','admin-cases','admin-adoptions','admin-grants','admin-donations','admin-expenses','admin-volunteers','admin-messages','admin-stories','admin-team','admin-settings','admin-security','admin-audit'];
+const routes=['home','about','cases','adoption','fund-grant','case-archived','appeals','animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals','projects','education','impact','transparency','donate','volunteer','contact','stories','policy-privacy','policy-donation','policy-refund','policy-terms','policy-financial','policy-volunteer','team','admin','admin-cases','admin-adoptions','admin-grants','admin-donations','admin-expenses','admin-volunteers','admin-messages','admin-stories','admin-team','admin-settings','admin-security','admin-audit'];
 const out=path.resolve('artifacts');fs.mkdirSync(path.join(out,'screenshots'),{recursive:true});
 const report={base,widths,routes,routeChecks:[],errors:[],networkFailures:[],externalBackendFailures:[],screenshots:[],englishOnlyCheck:null,menuChecks:[]};
 let activeRoute='',activeWidth=0;
@@ -53,6 +53,21 @@ try{
      if(!item.founderQuote||!item.founderQuote.text.includes(expected)||!item.founderQuote.attribution.includes('Harshit Dedhia')||!item.founderQuote.attribution.includes('Founder & Movement Lead · VEGANFARM Movement')||!item.founderQuote.visible||!item.founderQuote.withinViewport||!item.founderQuote.paragraphFits)report.errors.push({type:'founder-quote-hero-check-failed',actual:item.founderQuote,width});
     }
     if(!item.loaded)report.errors.push({type:'blank-route',route,width});
+    if(route==='home'){
+     item.navigation=await page.evaluate(()=>{const menu=document.querySelector('#menu');const primary=Array.from(menu?.children||[]).filter(el=>el.tagName==='A').map(el=>el.textContent.trim());const more=Array.from(menu?.querySelectorAll('details.more .mp a')||[]).map(el=>el.textContent.trim());return {primary,more};});
+     const requiredPrimary=['Home','About','Rescue Cases','Appeals','Impact','Stories'];
+     const missingPrimary=requiredPrimary.filter(x=>!item.navigation.primary.includes(x));
+     const forbiddenPrimary=['Transparency','Projects','Education'];
+     const exposedPrimary=forbiddenPrimary.filter(x=>item.navigation.primary.includes(x));
+     const requiredMore=['Animal Welfare Appeals','Aashram Education Appeals','Social Welfare Appeals','Financial Transparency'];
+     const missingMore=requiredMore.filter(x=>!item.navigation.more.includes(x));
+     if(missingPrimary.length||exposedPrimary.length||missingMore.length)report.errors.push({type:'primary-navigation-structure-failed',missingPrimary,exposedPrimary,missingMore,actual:item.navigation});
+    }
+    if(['appeals','animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals'].includes(route)){
+     const body=await page.locator('#app').innerText();
+     item.appealContent={heading:body.slice(0,120),hasMainHeading:!!await page.locator('#app .vf2-page-hero').count(),hasNoFakeFigures:!/(\d+\+\s*(students|beneficiaries|animals))/i.test(body)};
+     if(!item.appealContent.hasMainHeading||!item.appealContent.hasNoFakeFigures)report.errors.push({type:'appeal-page-content-failed',actual:item.appealContent,width});
+    }
     if(route==='impact'){
      const body=await page.locator('#app').innerText();
      item.illustrativeLabels=await page.locator('#app .vf-impact-photo-label').count();
@@ -69,8 +84,8 @@ try{
     }
     if(route==='education'){
      const body=await page.locator('#app').innerText();
-     item.educationChecks={fortyPlus:body.includes('40+'),online:body.toLowerCase().includes('online'),free:body.toLowerCase().includes('free')};
-     if(!item.educationChecks.fortyPlus||!item.educationChecks.online||!item.educationChecks.free)report.errors.push({type:'education-programme-details-missing',actual:item.educationChecks,width});
+     item.educationChecks={fortyPlus:body.includes('40+'),inPerson:/in person/i.test(body),online:/online/i.test(body),free:body.toLowerCase().includes('free')};
+     if(!item.educationChecks.fortyPlus||!item.educationChecks.inPerson||item.educationChecks.online||!item.educationChecks.free)report.errors.push({type:'education-programme-details-missing-or-online-claim-present',actual:item.educationChecks,width});
     }
 
     if(!item.layout)report.errors.push({type:'missing-v2-layout',route,width});
