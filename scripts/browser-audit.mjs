@@ -190,6 +190,19 @@ try{
  if(report.moreMenuTeamRoute.codeInput!==1||report.moreMenuTeamRoute.emailInputs!==0||!report.moreMenuTeamRoute.secureHeading)report.errors.push({type:'more-menu-team-route-not-using-shared-code',actual:report.moreMenuTeamRoute,body:teamRouteText.slice(0,500)});
 
 
+ // Capture the new public design at a phone viewport for review.
+ const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+ try{
+  for(const route of ['home','animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals']){
+   await mobilePage.goto(base+'#'+route,{waitUntil:'domcontentloaded',timeout:45000});
+   await mobilePage.locator('#app').waitFor({state:'attached',timeout:15000});
+   await mobilePage.waitForTimeout(350);
+   const file=path.join(out,'screenshots',route+'-mobile.png');
+   await mobilePage.screenshot({path:file,fullPage:route!=='home',animations:'disabled'});
+   report.screenshots.push(route+'-mobile.png');
+  }
+ }catch(e){report.mobileScreenshotsUnavailable=e.message;report.errors.push({type:'mobile-screenshot-failed',message:e.message})}
+ finally{await mobilePage.close()}
  // Capture a production baseline screenshot for visual comparison; it is never used as the test target.
  const baselinePage=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
  try{await baselinePage.goto('https://veganfarmmovement.github.io/Welfare/',{waitUntil:'domcontentloaded',timeout:20000});await baselinePage.waitForTimeout(500);const file=path.join(out,'screenshots','before-production-homepage.png');await baselinePage.screenshot({path:file,fullPage:false,animations:'disabled'});report.screenshots.push('before-production-homepage.png')}
