@@ -38,6 +38,7 @@ assert.match(html,/assets\/veganfarm-frontend-v2\.js/,"The new frontend renderer
 assert.ok(html.includes("assets/veganfarm-luxury-cinematic.css"),"The luxury stylesheet must load");
 assert.ok(html.includes("assets/veganfarm-luxury-cinematic.js"),"The luxury presentation script must load");
 assert.match(luxuryJs,/P\.home=homepage/,"The cinematic layer must own the final homepage");
+assert.match(luxuryJs,/<h1 class="vf-lx-founder-quote-title">/,"Homepage founder quote must be the primary semantic heading");
 assert.ok(luxuryJs.includes("city-level locations only"),"The rescue explorer must disclose approximate city-level locations");
 assert.ok(luxuryJs.includes("window.addEventListener('scroll'"),"Scroll reveals must have a visibility fallback");
 assert.match(founderAdminJs,/this\.reset\(\);busy=false;await refresh\(\)/,"Successful PIN verification must release the login busy lock before loading the dashboard");
