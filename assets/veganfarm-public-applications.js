@@ -135,10 +135,26 @@ function bindAdoption(){
  }
  restoreDraft();
  form.addEventListener('input',saveDraft);form.addEventListener('change',saveDraft);
- form.addEventListener('submit',async function(e){e.preventDefault();var status=document.getElementById('vf-adoption-status'),button=form.querySelector('button[type=submit]');status.hidden=false;status.className='vf-app-status';status.textContent='Submitting your adoption case securely…';button.disabled=true;
- try{var fd=new FormData(form);fd.set('urgent',fd.get('urgent')==='Yes'?'true':'false');if(!fd.get('consent'))throw new Error('Please confirm permission and consent before submitting.');var p=fd.getAll('photos').filter(function(x){return x instanceof File&&x.size>0;});if(!p.length||p.length>5)throw new Error('Upload between 1 and 5 animal photographs.');var docs=fd.getAll('documents').filter(function(x){return x instanceof File&&x.size>0;});if(docs.length>5)throw new Error('Upload no more than 5 supporting documents.');var result=await sb.functions.invoke(endpoint,{body:(function(){fd.set('action','submit_adoption');return fd;})()});if(result.error)throw result.error;if(!result.data||!result.data.ok)throw new Error(result.data&&result.data.error||'Submission failed.');form.reset();try{sessionStorage.removeItem(draftKey);}catch(e){}draftNotice.textContent='Your application has been submitted. The saved draft has been cleared from this browser tab.';status.textContent='Submitted successfully. Your reference is '+result.data.case_code+'. The case will remain private until VEGANFARM reviews and approves it.';}
+ var submitting=false;
+ async function optimisePhoto(file){
+  if(file.size<500*1024||file.type.indexOf('image/')!==0||typeof createImageBitmap!=='function')return file;
+  try{
+   var bitmap=await createImageBitmap(file),scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+   if(scale===1&&file.size<1200*1024){bitmap.close();return file;}
+   var canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   var ctx=canvas.getContext('2d');if(!ctx){bitmap.close();return file;}ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+   var blob=await new Promise(function(resolve){canvas.toBlob(resolve,'image/webp',0.86);});
+   if(!blob||blob.size>=file.size)return file;
+   var dot=file.name.lastIndexOf('.'),base=dot>0?file.name.slice(0,dot):file.name;
+   return new File([blob],base+'.webp',{type:'image/webp',lastModified:Date.now()});
+  }catch(_){return file;}
+ }
+ form.addEventListener('submit',async function(e){e.preventDefault();if(submitting)return;submitting=true;var status=document.getElementById('vf-adoption-status'),button=form.querySelector('button[type=submit]');status.hidden=false;status.className='vf-app-status';status.textContent='Checking your details and preparing photographs…';button.disabled=true;
+ try{var fd=new FormData(form);fd.set('urgent',fd.get('urgent')==='Yes'?'true':'false');if(!fd.get('consent'))throw new Error('Please confirm permission and consent before submitting.');var p=fd.getAll('photos').filter(function(x){return x instanceof File&&x.size>0;});if(!p.length||p.length>5)throw new Error('Upload between 1 and 5 animal photographs.');var docs=fd.getAll('documents').filter(function(x){return x instanceof File&&x.size>0;});if(docs.length>5)throw new Error('Upload no more than 5 supporting documents.');
+  var optimised=await Promise.all(p.map(optimisePhoto));fd.delete('photos');optimised.forEach(function(file){fd.append('photos',file,file.name);});
+  status.textContent='Uploading photographs and saving your application…';var result=await sb.functions.invoke(endpoint,{body:(function(){fd.set('action','submit_adoption');return fd;})()});if(result.error)throw result.error;if(!result.data||result.data.ok!==true)throw new Error(result.data&&result.data.error||'Submission failed.');form.reset();try{sessionStorage.removeItem(draftKey);}catch(e){}draftNotice.textContent='Your application has been saved. The case is now awaiting VEGANFARM review.';status.textContent='Saved successfully. Reference: '+result.data.case_code+'. The case will remain private until VEGANFARM reviews and approves it.';}
  catch(err){status.className='vf-app-status error';status.textContent=err.message||'Could not submit. Your typed details remain saved in this browser tab; please check your uploaded files and try again.';}
- finally{button.disabled=false;}
+ finally{submitting=false;button.disabled=false;}
  });
 }
 function grantPage(){
