@@ -85,8 +85,8 @@ try{
     }
     if(route==='education'){
      const body=await page.locator('#app').innerText();
-     item.educationChecks={fortyPlus:body.includes('40+'),inPerson:/in person/i.test(body),online:/online/i.test(body),free:body.toLowerCase().includes('free')};
-     if(!item.educationChecks.fortyPlus||!item.educationChecks.inPerson||item.educationChecks.online||!item.educationChecks.free)report.errors.push({type:'education-programme-details-missing-or-online-claim-present',actual:item.educationChecks,width});
+     item.educationChecks={inPerson:/in person/i.test(body),online:/online/i.test(body),free:body.toLowerCase().includes('free'),location:/Maratha Aashram/i.test(body)};
+     if(!item.educationChecks.inPerson||item.educationChecks.online||!item.educationChecks.free||!item.educationChecks.location)report.errors.push({type:'education-programme-details-missing-or-online-claim-present',actual:item.educationChecks,width});
     }
 
     if(!item.layout)report.errors.push({type:'missing-v2-layout',route,width});
