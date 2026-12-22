@@ -71,8 +71,9 @@ assert.match(frontendJs,/vf-impact-grid/,"Impact records must use the responsive
 assert.match(frontendJs,/x\.completed_amount/,"Impact cards must use recorded completed support amounts");
 assert.match(frontendJs,/x\.photo_url/,"Impact cards must use the case photo when available");
 assert.match(frontendJs,/vf-impact-live/,"Impact page must render live completed-case records");
-assert.match(frontendJs,/more than 40 learners/,"Education page must report the free online classes for 40+ learners");
-assert.match(frontendJs,/FREE ONLINE ENGLISH CLASSES/,"Education page must identify the online programme");
+assert.match(frontendJs,/conducted in person at Maratha Aashram, Virar/,"Education page must identify the in-person Maratha Aashram classes");
+assert.match(frontendJs,/FREE IN-PERSON ENGLISH CLASSES/,"Education page must identify the in-person programme");
+assert.doesNotMatch(frontendJs,/free online English-speaking classes/i,"Education page must not describe the Maratha Aashram programme as online");
 assert.match(frontendJs,/Completed animal-welfare support records will appear here after Founder review/,"Impact page must not publish unverified sample cases");
 assert.match(frontendJs,/P\[route\]=function/,"V2 must wrap existing route content in its new page templates");
 assert.match(frontendJs,/function buildHeader\(/,"V2 must own the public navigation presentation");
