@@ -1,4 +1,153 @@
-:root{--vf-forest:#153D30;--vf-ivory:#F8F4E8;--vf-gold:#C5A66A;--vf-focus:#153D30;--vf-space:1rem}
-:where(button,a,input,select,textarea):focus-visible{outline:3px solid var(--vf-focus);outline-offset:3px}
-.vf-funding-error{border:1px solid var(--vf-gold);padding:var(--vf-space);border-radius:12px;background:var(--vf-ivory);color:var(--vf-forest)}
-@media(max-width:600px){.vf-team-access-form button,.vf-funding-card-actions a{min-height:44px}.vf-funding-card-actions{flex-wrap:wrap}}
+/* VEGANFARM Movement • Sprint 01 visual foundation
+   Applies only to the isolated development branch until separately approved.
+   Design system: forest / ivory / champagne; no financial or auth behavior. */
+:root{
+  --vf-forest:#153D30;--vf-forest-deep:#0C2921;--vf-forest-soft:#255745;
+  --vf-ivory:#F8F4E8;--vf-paper:#FFFEFA;--vf-gold:#C5A66A;
+  --vf-gold-soft:#E8D8B5;--vf-ink:#192E26;--vf-muted:#63736A;
+  --vf-line:#DDE5DA;--vf-focus:#E4B762;
+  --vf-radius-sm:12px;--vf-radius:20px;--vf-radius-lg:30px;
+  --vf-shadow:0 18px 54px rgba(13,43,31,.085);
+  --vf-shadow-hover:0 24px 66px rgba(13,43,31,.15);
+  --vf-space:1rem;--vf-shell:min(1160px,calc(100% - 40px));
+  --vf-ease:cubic-bezier(.2,.75,.25,1);
+}
+html{scroll-padding-top:94px}
+body{font-family:Manrope,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{
+ outline:3px solid var(--vf-focus)!important;outline-offset:4px!important;
+}
+:where(button,a){-webkit-tap-highlight-color:transparent}
+:where(button,[type=button],[type=submit],a.btn){touch-action:manipulation}
+:where(input,textarea,select){font:inherit;max-width:100%}
+:where(input,textarea,select):focus-visible{outline-offset:2px!important}
+.skip:focus{position:fixed;z-index:100001;top:8px;left:8px;padding:12px 18px;background:#fff;color:var(--vf-forest);border-radius:10px}
+body>nav{border-bottom:1px solid rgba(226,209,165,.22);box-shadow:0 8px 24px rgba(4,25,18,.12)}
+body>nav>.wrap{max-width:1220px;gap:20px}
+body>nav .logo small{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:var(--vf-gold-soft)}
+body>nav .menu a{transition:color .22s var(--vf-ease),background .22s var(--vf-ease)}
+body>nav .menu a:hover{color:var(--vf-gold-soft)}
+body>nav .vf2-nav-cta{
+ border:1px solid var(--vf-gold);background:var(--vf-gold)!important;color:var(--vf-forest-deep)!important;
+ border-radius:999px;padding:12px 20px;font-size:12px;letter-spacing:.025em;font-weight:800;
+ box-shadow:0 8px 22px rgba(0,0,0,.13);
+}
+body>nav .vf2-nav-cta:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.18)}
+/* Editorial typography and section hierarchy; route scope avoids rewriting app state. */
+#app.vf-lx-route-ready .vf-lx-kicker{
+ color:var(--vf-forest-soft);letter-spacing:.18em;font-size:11px;font-weight:800;
+}
+#app .vf-lx-dark .vf-lx-kicker,#app .vf-lx-final-cta .vf-lx-kicker{color:var(--vf-gold-soft)}
+#app.vf-lx-route-ready .vf-lx-section{isolation:isolate}
+#app.vf-lx-route-ready .vf-lx-section .vf-lx-shell{width:var(--vf-shell);max-width:1160px;margin-inline:auto}
+#app.vf-lx-route-ready .vf-lx-heading{gap:32px}
+#app.vf-lx-route-ready .vf-lx-heading h2,
+#app.vf-lx-route-ready .vf-lx-intro h2,
+#app.vf-lx-route-ready .vf-lx-donate h2{
+ font-family:"Playfair Display",Georgia,serif;letter-spacing:-.025em;text-wrap:balance;
+}
+#app.vf-lx-route-ready .vf-lx-heading p,
+#app.vf-lx-route-ready .vf-lx-intro-copy p{line-height:1.8}
+#app.vf-lx-route-ready .vf-lx-hero{overflow:hidden}
+#app.vf-lx-route-ready .vf-lx-founder-quote-title{letter-spacing:-.035em;text-wrap:balance}
+#app.vf-lx-route-ready .vf-lx-founder-quote footer{letter-spacing:.025em}
+#app.vf-lx-route-ready .vf-lx-hero-visual{
+ border-radius:var(--vf-radius-lg);overflow:hidden;
+ box-shadow:0 25px 70px rgba(1,14,9,.28);
+}
+#app.vf-lx-route-ready .vf-lx-hero-photo-main img{object-fit:cover}
+#app.vf-lx-route-ready .vf-lx-hero-visual-note{backdrop-filter:blur(12px)}
+#app.vf-lx-route-ready .vf-lx-trustline{border-bottom:1px solid var(--vf-line)}
+/* Stronger card rhythm, generous whitespace, more usable CTA affordances. */
+#app.vf-lx-route-ready .vf-lx-focus-card{
+ border-radius:24px;overflow:hidden;border:1px solid var(--vf-line);
+ box-shadow:var(--vf-shadow);
+ transition:transform .3s var(--vf-ease),box-shadow .3s var(--vf-ease),border-color .3s var(--vf-ease);
+}
+#app.vf-lx-route-ready .vf-lx-focus-card:hover{
+ transform:translateY(-5px);box-shadow:var(--vf-shadow-hover);border-color:var(--vf-gold);
+}
+#app.vf-lx-route-ready .vf-lx-focus-media{overflow:hidden}
+#app.vf-lx-route-ready .vf-lx-focus-media img{transition:transform .55s var(--vf-ease)}
+#app.vf-lx-route-ready .vf-lx-focus-card:hover .vf-lx-focus-media img{transform:scale(1.035)}
+#app.vf-lx-route-ready .vf-lx-focus-content{padding:clamp(22px,3vw,32px)}
+#app.vf-lx-route-ready .vf-lx-focus-content h3{letter-spacing:-.02em}
+#app.vf-lx-route-ready .vf-lx-focus-content p{line-height:1.75}
+#app.vf-lx-route-ready .vf-lx-btn,
+#app.vf-lx-route-ready .vf-lx-link{transition:transform .22s var(--vf-ease),box-shadow .22s var(--vf-ease),color .22s var(--vf-ease)}
+#app.vf-lx-route-ready .vf-lx-btn:hover{transform:translateY(-2px)}
+#app.vf-lx-route-ready .vf-lx-btn-primary{background:var(--vf-gold);color:var(--vf-forest-deep);border-color:var(--vf-gold)}
+#app.vf-lx-route-ready .vf-lx-donate-panel{border-radius:var(--vf-radius-lg);box-shadow:var(--vf-shadow)}
+#app.vf-lx-route-ready .vf-lx-stat{border-radius:18px}
+#app.vf-lx-route-ready .vf-lx-stat strong{font-variant-numeric:tabular-nums}
+#app.vf-lx-route-ready .vf-lx-story-list a{transition:background .22s var(--vf-ease),transform .22s var(--vf-ease)}
+#app.vf-lx-route-ready .vf-lx-story-list a:hover{transform:translateX(3px)}
+/* Interior routes: consistent premium surfaces without changing semantics. */
+#app.vf-lx-route-ready:not(.vf-lx-home-active) .sec:not(.hero){padding-block:clamp(38px,5vw,70px)}
+#app.vf-lx-route-ready:not(.vf-lx-home-active) .sec.head{padding-block:clamp(42px,5.5vw,80px)}
+#app.vf-lx-route-ready:not(.vf-lx-home-active) .wrap{max-width:1160px}
+#app.vf-lx-route-ready:not(.vf-lx-home-active) h1,
+#app.vf-lx-route-ready:not(.vf-lx-home-active) h2{letter-spacing:-.025em}
+#app.vf-lx-route-ready:not(.vf-lx-home-active) .card{
+ border-radius:var(--vf-radius);border-color:var(--vf-line);
+ box-shadow:0 10px 34px rgba(12,41,33,.045);
+}
+#app.vf-lx-route-ready:not(.vf-lx-home-active) .card .b{padding:clamp(18px,2.6vw,28px)}
+#app.vf-lx-route-ready:not(.vf-lx-home-active) .btn{border-radius:999px;min-height:42px}
+#app.vf-lx-route-ready:not(.vf-lx-home-active) :where(input:not([type=checkbox]):not([type=radio]),select,textarea){
+ min-height:45px;border-radius:11px;border-color:var(--vf-line);
+}
+#app.vf-lx-route-ready:not(.vf-lx-home-active) textarea{min-height:112px}
+#app.vf-lx-route-ready:not(.vf-lx-home-active) .stats>div{border-radius:16px}
+/* Financial error and loading clarity: no simulated zero balances. */
+.vf-funding-dashboard{max-width:1160px}
+.vf-funding-error{border:1px solid var(--vf-gold)!important;padding:22px!important;border-radius:16px!important;background:var(--vf-ivory)!important;color:var(--vf-forest)!important}
+.vf-funding-empty{border-radius:16px!important}
+.vf-funding-card,.vf-funding-stat{border-color:var(--vf-line)!important;box-shadow:0 12px 30px rgba(12,41,33,.055)!important}
+.vf-funding-filter,.vf-funding-refresh{min-height:44px}
+.vf-funding-card-actions a,.vf-team-access-form button{min-height:44px}
+.vf-funding-card-actions{flex-wrap:wrap}
+.vf-funding-donation-amount strong{font-variant-numeric:tabular-nums}
+/* Keyboard, touch, overflow and motion safeguards. */
+#app :where(table){max-width:100%}
+#app :where(img,svg){max-width:100%}
+@media (hover:hover) and (pointer:fine){
+ #app .btn:hover{filter:brightness(1.04)}
+}
+@media(max-width:900px){
+ body>nav>.wrap{gap:12px}
+ body>nav .vf2-nav-cta{padding:10px 14px;font-size:11px}
+ #app.vf-lx-route-ready .vf-lx-heading{gap:18px}
+}
+@media(max-width:700px){
+ :root{--vf-shell:calc(100% - 32px)}
+ html{scroll-padding-top:80px}
+ body>nav .logo img{max-height:44px;width:auto}
+ body>nav .logo small{font-size:10px;letter-spacing:.1em}
+ body>nav .mbtn{min-height:44px;min-width:44px}
+ body>nav .vf2-nav-cta{min-height:42px}
+ #app.vf-lx-route-ready .vf-lx-founder-quote-title{font-size:clamp(36px,8.6vw,64px);line-height:1.12}
+ #app.vf-lx-route-ready .vf-lx-hero-visual{border-radius:20px}
+ #app.vf-lx-route-ready .vf-lx-focus-card:hover{transform:none}
+ #app.vf-lx-route-ready:not(.vf-lx-home-active) .sec:not(.hero){padding-block:34px}
+ #app.vf-lx-route-ready:not(.vf-lx-home-active) .card .b{padding:20px}
+ .vf-funding-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vf-funding-stat{padding:15px}
+ .vf-funding-donation{flex-direction:column}
+ .vf-funding-donation-amount{text-align:left}
+ .vf-funding-card-image{height:175px}
+}
+@media(max-width:410px){
+ body>nav .vf2-nav-cta{font-size:10px;padding:9px 10px}
+ #app.vf-lx-route-ready .vf-lx-founder-quote-title{font-size:34px}
+ #app.vf-lx-route-ready .vf-lx-hero-visual-note{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ #app.vf-lx-route-ready .vf-lx-focus-card,
+ #app.vf-lx-route-ready .vf-lx-focus-media img,
+ #app.vf-lx-route-ready .vf-lx-btn,
+ #app.vf-lx-route-ready .vf-lx-story-list a{transition:none!important}
+ #app.vf-lx-route-ready .vf-lx-focus-card:hover,
+ #app.vf-lx-route-ready .vf-lx-btn:hover,
+ #app.vf-lx-route-ready .vf-lx-story-list a:hover{transform:none!important}
+}
