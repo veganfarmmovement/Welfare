@@ -38,7 +38,7 @@ assert.match(founderAdmin,/verified outcome before completing this case/,'Comple
 assert.match(founderAdmin,/approved case photograph is required before completing this case/,'Completion must require an approved case photo');
 assert.doesNotMatch(founderAdmin,/storage\/v1\/object\/public\/case-photos/,'Completion must not assume the private case-photos bucket is public');
 assert.match(appealUi,/publication==='published'/,'Project appeal feeds must render only published cases');
-assert.match(appealUi,/setInterval\(function\(\).*refreshProjectAppealFeed/s,'Project appeal feeds must poll as a no-Realtime fallback');
+assert.match(appealUi,/window\.setInterval\(refreshAllProjectAppealFeeds,15000\)/,'Project appeal feeds must poll as a no-Realtime fallback');
 assert.match(appealUi,/document\.addEventListener\('visibilitychange'/,'Project appeal feeds must refresh when the tab becomes visible');
 assert.match(appealUi,/sb\.channel\('vf-public-case-feed'\)/,'Public project feeds must attempt Supabase Realtime');
 assert.match(appealUi,/table:'rescue_cases'/,'Realtime must subscribe to case approval/completion changes');
