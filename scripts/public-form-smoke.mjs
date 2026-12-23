@@ -128,8 +128,7 @@ try{
         return;
       }
       captured.projectCases.push(body);
-      const submittedProject=(body.match(/name="project"[^\\r\\n]*\\r?\\n\\r?\\n([^\\r\\n]+)/)||[])[1]||project;
-      await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,case_id:'synthetic-case-'+index,case_code:'VF-SYNTH-00'+(index+1),project:submittedProject,status:'pending_review',message:'Synthetic case submitted for Founder review.'})});
+      await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,case_id:'synthetic-case-'+index,case_code:'VF-SYNTH-00'+(index+1),project:project,status:'pending_review',message:'Synthetic case submitted for Founder review.'})});
     });
     await page.goto(new URL('#veganfarm-team',base).toString(),{waitUntil:'domcontentloaded'});
     await page.locator('#vf-team-case-form').waitFor({state:'attached',timeout:10000});
