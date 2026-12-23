@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
       const { data: validSession, error: validError } = await db.rpc("vf_team_gate_session_valid", { p_token_hash: await sha256(tokenValue) });
       if (validError || validSession !== true) return json({ error: "Team access has expired. Enter the code again." }, 401);
       const { data: submissions, error: submissionsError } = await db.from("rescue_cases")
-        .select("id,case_code,animal_name,animal_type,location,kind,status,publication,review_note,created_at,updated_at")
+        .select("id,case_code,animal_name,animal_type,location,kind,status,publication,review_note,created_at,updated_at,extra")
         .contains("extra", { submitted_via: "VEGANFARM Team" })
         .order("created_at", { ascending: false });
       if (submissionsError) return json({ error: "Could not load Team submissions." }, 500);
