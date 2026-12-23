@@ -136,7 +136,7 @@ function buildHeader(){
  var menu=wrap.querySelector('#menu');
  if(menu){
   menu.className='vf2-menu';
-  menu.innerHTML='<a href="#home">Home</a><a href="#about">About</a><details class="vf2-nav-dropdown appeal"><summary>Appeal</summary><div class="vf2-nav-dropdown-menu"><a href="#animal-welfare-appeals">Animal Welfare</a><a href="#aashram-education-appeals">English Speaking Classes</a><a href="#social-welfare-appeals">Social Welfare</a></div></details><a href="#impact">Impact</a><details class="vf2-nav-dropdown more"><summary>More</summary><div class="mp vf2-nav-dropdown-menu"><a href="#team">Team Access</a><a href="#admin">Admin Access</a></div></details>';
+  menu.innerHTML='<a href="#home">Home</a><a href="#about">About</a><details class="vf2-nav-dropdown appeal"><summary>Appeal</summary><div class="vf2-nav-dropdown-menu"><a href="#animal-welfare-appeals">Animal Welfare</a><a href="#aashram-education-appeals">English Speaking Classes</a><a href="#social-welfare-appeals">Social Welfare</a></div></details><a href="#impact">Impact</a><details class="vf2-nav-dropdown more"><summary>More</summary><div class="mp vf2-nav-dropdown-menu"><a href="#veganfarm-team">Team Access</a><a href="#admin">Admin Access</a></div></details>';
   menu.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){menu.classList.remove('open');var toggle=wrap.querySelector('#mb');if(toggle)toggle.setAttribute('aria-expanded','false');menu.querySelectorAll('details[open]').forEach(function(d){d.open=false;});});});
  }
  if(!document.getElementById('vf2-nav-dropdown-style')){
