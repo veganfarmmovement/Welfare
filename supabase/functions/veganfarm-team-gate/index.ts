@@ -362,7 +362,7 @@ Deno.serve(async (req: Request) => {
       action: "Case submitted",
       record_id: caseId,
       record_ref: insertCase.data.case_code,
-      detail: "Submitted via the shared Team gate by " + finderName + " (self-reported identity).",
+      detail: "Submitted via the shared Team gate. Submitter name is self-reported: " + finderName + ". Shared-session fingerprint: " + tokenHash.slice(0,16) + ".",
     });
     if (auditResult.error) console.warn("Team case audit entry could not be written:", auditResult.error.message);
 
