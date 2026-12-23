@@ -78,7 +78,7 @@ assert.match(frontendJs,/FREE IN-PERSON ENGLISH CLASSES/,"Education page must id
 assert.match(frontendJs,/animal welfare, social welfare and education/i,"Footer must identify all three movement areas");
 assert.match(publicApplicationsJs,/var more=menu\.querySelector\('details\.more \.mp'\)\|\|menu/,"Adoption and Fund Grant navigation must be placed inside More");
 assert.doesNotMatch(frontendJs,/free online English-speaking classes/i,"Education page must not describe the Maratha Aashram programme as online");
-assert.match(frontendJs,/Completed animal-welfare support records will appear here after Founder review/,"Impact page must not publish unverified sample cases");
+assert.match(frontendJs,/Completed cases and activities from all three projects will appear here after Founder review/,"Impact page must not publish unverified sample cases and must cover all three projects");
 assert.match(frontendJs,/P\[route\]=function/,"V2 must wrap existing route content in its new page templates");
 assert.match(frontendJs,/function buildHeader\(/,"V2 must own the public navigation presentation");
 assert.match(frontendJs,/function buildFooter\(/,"V2 must own the footer presentation");
