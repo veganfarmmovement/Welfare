@@ -222,7 +222,7 @@ catch(err){status.className='vf-app-status error';status.textContent=err.message
 var originalHome=P.home;P.home=function(){return originalHome()+'<section class="vf-app-wrap"><span class="vf-app-eyebrow">TAKE THE NEXT STEP</span><h2 class="vf-app-title" style="font-size:34px">Choose an application</h2><div class="vf-app-cta-grid"><a class="vf-app-btn" href="#adoption">ADD AN ADOPTION CASE</a><a class="vf-app-btn secondary" href="#fund-grant">APPLY FOR A FUND GRANT</a></div></section>';};
 P.adoption=adoptionPage;P['fund-grant']=grantPage;
 function injectNav(){
- var menu=document.getElementById('menu');if(!menu)return;
+ var menu=document.getElementById('menu');if(!menu)return;var more=menu.querySelector('details.more .mp')||menu;
  /* Adoption and Fund Grant remain available through their existing application routes,
     but are intentionally not added to the simplified public navigation. */
  menu.querySelectorAll('a[href="#adoption"],a[href="#fund-grant"]').forEach(function(a){a.remove();});
