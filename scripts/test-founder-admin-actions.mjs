@@ -44,9 +44,11 @@ const teamGate=fs.readFileSync(new URL('../supabase/functions/veganfarm-team-gat
 const indexHtml=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(teamGate.includes('const allowedProjects = ["Animal Welfare", "English Speaking Classes", "Social Welfare"]')&&teamGate.includes('project_label: project')&&teamGate.includes('publication: "pending_review"'),'Team submissions must be categorised and remain private pending Founder review.');
 assert.ok(indexHtml.includes('function projectActivityForm(project)')&&indexHtml.includes('name="project" required')&&indexHtml.includes("tNew(event,\\'Project\\')"),'Team portal must offer a project selector and a separate education/social welfare case form.');
+assert.ok(teamGate.includes('document_type: "other"')&&!teamGate.includes('document_type: "supporting_attachment"'),'Supporting uploads must use a document type allowed by the existing production schema.');
+
 console.log('Founder Admin action coverage checks passed ('+new Set(renderedActions).size+' unique UI actions).');
 
-assert.ok(applicationsEdge.includes('treatment_completed:row.extra&&row.extra.treatment_completed===true||/^(completed|recovered)$/i.test(String(row.treatment_status||""))'),'Impact must not label a closed fundraiser as completed veterinary treatment.');
+assert.ok(applicationsEdge.includes('treatment_completed:project==="Animal Welfare"&&(row.extra&&row.extra.treatment_completed===true||/^(completed|recovered)$/i.test(String(row.treatment_status||"")))'),'Impact must not label a closed fundraiser as completed veterinary treatment.');
 assert.ok(applicationsEdge.includes('photo_is_illustrative:row.extra&&row.extra.image_is_illustrative===true'),'Impact API must identify illustrative photos so they are not presented as real case photographs.');
 assert.ok(applicationsEdge.includes('completed_amount:recordedRaised>0?recordedRaised:Number(row.extra&&row.extra.completed_amount)||0'),'Verified case donations must take priority over manually recorded support amounts.');
 assert.ok(frontend.includes('Funding closed · treatment outcome not confirmed')&&frontend.includes('ILLUSTRATIVE IMAGE · NOT CASE PHOTO'),'Impact cards must distinguish funding closure from treatment completion and label illustrative images.');
