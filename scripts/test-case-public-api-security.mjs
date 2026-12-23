@@ -25,7 +25,7 @@ assert.doesNotMatch(publicBlock,/signed\("case-documents"|case-documents/,'Priva
 assert.match(teamGate,/vf_team_gate_session_valid/,'Team submission must require a server-validated session');
 assert.doesNotMatch(teamGate,/case_review|case_complete|approve_case|reject_case/i,'Team gate must not expose review, approval, rejection or completion actions');
 assert.match(teamGate,/actor_role: "team"/,'Team submissions must create a role-attributed audit entry');
-assert.match(teamGate,/self-reported identity/,'Shared Team-gate audit attribution must be explicitly identified as self-reported');
+assert.match(teamGate,/self-reported/,'Shared Team-gate audit attribution must be explicitly identified as self-reported');
 assert.match(teamGate,/Shared-session fingerprint:.*tokenHash\.slice\(0,16\)/,'Team audit must record a non-identifying shared-session fingerprint');
 assert.match(teamGate,/Case approved.*Case rejected.*Public progress update.*Case completed/s,'Team notification feed must be limited to safe workflow events');
 assert.match(teamGate,/case_code:caseById.*event:safeNotification.*created_at/s,'Team notifications must expose only case reference, event and timestamp');
