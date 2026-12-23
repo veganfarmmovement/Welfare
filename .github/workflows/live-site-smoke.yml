@@ -36,7 +36,7 @@ jobs:
           READY=0
           for attempt in $(seq 1 36); do
             if curl --fail --silent --show-error "${BASE_URL}?audit=${GITHUB_SHA}" -o /tmp/veganfarm-live.html 2>/dev/null \
-              && grep -q '20261222-founder-quote-refresh-2' /tmp/veganfarm-live.html; then
+              && grep -q '2026-12-23-reconciled-visual-1' /tmp/veganfarm-live.html; then
               READY=1
               break
             fi
@@ -46,6 +46,12 @@ jobs:
             echo "The expected live asset version was not published within 6 minutes."
             exit 1
           fi
+          for page in appeals/animal-welfare/ appeals/aashram-education/ appeals/social-welfare/; do
+            if ! curl --fail --silent --show-error --location "${BASE_URL}${page}" | grep -q "og:title"; then
+              echo "Project share-preview page is missing or has no Open Graph title: ${page}"
+              exit 1
+            fi
+          done
       - name: Audit all live routes, forms, images and seven viewport widths
         env:
           VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/

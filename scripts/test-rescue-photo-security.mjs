@@ -6,6 +6,7 @@ const read=(path)=>fs.readFileSync(new URL(path,import.meta.url),"utf8");
 const html=read("../index.html");
 const photoAsset=read("../assets/veganfarm-private-case-photos.js");
 const frontendJs=read("../assets/veganfarm-frontend-v2.js");
+const publicApplicationsJs=read("../assets/veganfarm-public-applications.js");
 const founderAdminJs=read("../assets/veganfarm-founder-admin.js");
 const impactEnhancements=read("../impact-enhancements.js");
 const frontendCss=read("../assets/veganfarm-frontend-v2.css");
@@ -38,6 +39,7 @@ assert.match(html,/assets\/veganfarm-frontend-v2\.js/,"The new frontend renderer
 assert.ok(html.includes("assets/veganfarm-luxury-cinematic.css"),"The luxury stylesheet must load");
 assert.ok(html.includes("assets/veganfarm-luxury-cinematic.js"),"The luxury presentation script must load");
 assert.match(luxuryJs,/P\.home=homepage/,"The cinematic layer must own the final homepage");
+assert.match(luxuryJs,/<h1 class="vf-lx-founder-quote-title">/,"Homepage founder quote must be the primary semantic heading");
 assert.ok(luxuryJs.includes("city-level locations only"),"The rescue explorer must disclose approximate city-level locations");
 assert.ok(luxuryJs.includes("window.addEventListener('scroll'"),"Scroll reveals must have a visibility fallback");
 assert.match(founderAdminJs,/this\.reset\(\);busy=false;await refresh\(\)/,"Successful PIN verification must release the login busy lock before loading the dashboard");
@@ -73,6 +75,8 @@ assert.match(frontendJs,/x\.photo_url/,"Impact cards must use the case photo whe
 assert.match(frontendJs,/vf-impact-live/,"Impact page must render live completed-case records");
 assert.match(frontendJs,/conducted in person at Maratha Aashram, Virar/,"Education page must identify the in-person Maratha Aashram classes");
 assert.match(frontendJs,/FREE IN-PERSON ENGLISH CLASSES/,"Education page must identify the in-person programme");
+assert.match(frontendJs,/animal welfare, social welfare and education/i,"Footer must identify all three movement areas");
+assert.match(publicApplicationsJs,/var more=menu\.querySelector\('details\.more \.mp'\)\|\|menu/,"Adoption and Fund Grant navigation must be placed inside More");
 assert.doesNotMatch(frontendJs,/free online English-speaking classes/i,"Education page must not describe the Maratha Aashram programme as online");
 assert.match(frontendJs,/Completed animal-welfare support records will appear here after Founder review/,"Impact page must not publish unverified sample cases");
 assert.match(frontendJs,/P\[route\]=function/,"V2 must wrap existing route content in its new page templates");
@@ -320,5 +324,6 @@ for(const [path,title,route] of [
  const page=read(path);
  assert.match(page,new RegExp('<title>'+title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' \\| VEGANFARM Movement</title>'),"Appeal share page must have a unique title");
  assert.match(page,new RegExp('og:description'),"Appeal share page must provide Open Graph description");
- assert.ok(page.includes("window.location.replace('https://veganfarmmovement.github.io/Welfare/#"+route+"')"),"Appeal share page must open the matching SPA route");
+ assert.ok(page.includes("https://veganfarmmovement.github.io/Welfare/#"+route),"Appeal share page must link to the matching SPA route");
+ assert.doesNotMatch(page,/window\.location\.replace/,"Share page must remain crawlable instead of auto-redirecting crawlers");
 }
