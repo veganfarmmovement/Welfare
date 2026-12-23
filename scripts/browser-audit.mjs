@@ -17,7 +17,7 @@ const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleF
 page.on('pageerror',e=>report.errors.push({type:'pageerror',message:e.message,route:activeRoute,width:activeWidth}));
 const localPreview=['127.0.0.1','localhost'].includes(new URL(base).hostname);
 const localSupabase400ConsoleEvents=[];
-page.on('console',m=>{if(m.type()==='error'){const message=m.text();const expectedLocalCors=localPreview&&(message.includes('blocked by CORS policy')&&message.includes('isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-public-applications')||message.includes('Failed to load resource: net::ERR_FAILED'));const matchedLocalSupabase400=localPreview&&message.includes('Failed to load resource: the server responded with a status of 400')&&localSupabase400ConsoleEvents.shift();if(!expectedLocalCors&&!matchedLocalSupabase400)report.errors.push({type:'console',message,route:activeRoute,width:activeWidth})}});
+page.on('console',m=>{if(m.type()==='error'){const message=m.text();const expectedLocalCors=localPreview&&(message.includes('blocked by CORS policy')&&message.includes('isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-public-applications')||message.includes('Failed to load resource: net::ERR_FAILED'));const matchedLocalSupabase400=localPreview&&message.includes('Failed to load resource: the server responded with a status of 400')&&localSupabase400ConsoleEvents.shift();const expectedLocalFundingFetch=localPreview&&message.includes('VEGANFARM funding dashboard: FunctionsFetchError: Failed to send a request to the Edge Function');if(!expectedLocalCors&&!matchedLocalSupabase400&&!expectedLocalFundingFetch)report.errors.push({type:'console',message,route:activeRoute,width:activeWidth})}});
 page.on('requestfailed',r=>{const item={type:'requestfailed',url:r.url(),failure:r.failure()?.errorText,route:activeRoute,width:activeWidth};if(localPreview&&r.url().includes('isijlklxfdqhrlpjxadj.supabase.co'))report.externalBackendFailures.push(item);else report.networkFailures.push(item)});
 page.on('response',r=>{if(r.status()>=400){const item={status:r.status(),url:r.url(),route:activeRoute,width:activeWidth};if(localPreview&&r.url().includes('isijlklxfdqhrlpjxadj.supabase.co')){report.externalBackendFailures.push(item);if(r.status()===400)localSupabase400ConsoleEvents.push(true)}else report.networkFailures.push(item)}});
 const save=async(name,fullPage=true)=>{await page.locator('#app img[loading="lazy"]').evaluateAll(imgs=>imgs.forEach(img=>img.loading='eager'));await page.waitForFunction(()=>Array.from(document.querySelectorAll('#app img')).every(img=>img.complete),{timeout:10000}).catch(()=>{});const reveals=page.locator('#app .vf-lx-reveal');if(await reveals.count())await reveals.evaluateAll(async els=>{for(const el of els){el.scrollIntoView({behavior:'auto',block:'center'});await new Promise(resolve=>setTimeout(resolve,120));}});await page.waitForTimeout(250);await page.evaluate(()=>window.scrollTo(0,0));const file=path.join(out,'screenshots',name);await page.screenshot({path:file,fullPage,animations:'disabled'});report.screenshots.push(name)};
@@ -68,6 +68,11 @@ try{
      const body=await page.locator('#app').innerText();
      item.appealContent={heading:body.slice(0,120),hasMainHeading:await page.locator('#app .vf-lx-appeal-index, #app .vf-lx-appeal-detail').count()>0,hasNoFakeFigures:!/(\d+\+\s*(students|beneficiaries|animals))/i.test(body)};
      if(!item.appealContent.hasMainHeading||!item.appealContent.hasNoFakeFigures)report.errors.push({type:'appeal-page-content-failed',actual:item.appealContent,width});
+    }
+    if(route==='funding'&&localPreview){
+     const body=await page.locator('#app').innerText();
+     item.fundingDashboardFallback=/live funding dashboard could not be loaded/i.test(body);
+     if(!item.fundingDashboardFallback)report.errors.push({type:'funding-dashboard-fallback-missing',width});
     }
     if(route==='impact'){
      const body=await page.locator('#app').innerText();
