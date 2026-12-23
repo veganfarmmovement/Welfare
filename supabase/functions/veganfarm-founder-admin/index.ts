@@ -61,6 +61,15 @@ async function load() {
     return [name,data||[]] as const;
   }));
   for(const [name,rows] of loaded) result[name]=rows;
+  const caseById=new Map((result.cases as Record<string,unknown>[]).map(row=>[String(row.id),row]));
+  const notificationActions=new Set(["Case submitted","Case approved","Case rejected","Public progress update","Case completed"]);
+  result.notifications=(result.audit as Record<string,unknown>[])
+    .filter(row=>notificationActions.has(String(row.action||"")))
+    .slice(0,100)
+    .map(row=>{
+      const linked=caseById.get(String(row.record_id||""));
+      return {case_code:linked?.case_code||safe(row.record_ref,80)||"Case",event:safe(row.action,80),actor_role:safe(row.actor_role,40)||"unknown",created_at:row.created_at};
+    });
   const docs=result.documents as Record<string,unknown>[];
   const donations=result.donations as Record<string,unknown>[];
   const expenses=result.expenses as Record<string,unknown>[];
@@ -173,7 +182,8 @@ Deno.serve(async (req:Request)=>{
       p_patch:patch
     });
     if(error||!data) return reply({error:error?.message||"Case not found."},400);
-    await audit("Rescue Appeals","Case "+publication,id,"Founder changed publication to "+publication);
+    const caseEvent=patch.extra&&((patch.extra as Record<string,unknown>).completed===true)?"Case completed":publication==="published"?"Case approved":publication==="rejected"?"Case rejected":"Case status updated";
+    await audit("Rescue Appeals",caseEvent,id,"Founder changed the case review state.");
     return reply({ok:true,case:data});
   }
   if(action==="donation_review") {
@@ -224,7 +234,7 @@ Deno.serve(async (req:Request)=>{
     if(!id||!note)return reply({error:"Enter a case update."},400);
     const {error}=await db.from("case_updates").insert({case_id:id,note,public_visible:body.public_visible===true,created_by:null});
     if(error)return reply({error:error.message},400);
-    await audit("Rescue Appeals","Case update added",id,"Founder added a case update");
+    await audit("Rescue Appeals",body.public_visible===true?"Public progress update":"Private case note added",id,body.public_visible===true?"Founder published a public progress update.":"Founder added a private case note.");
     return reply({ok:true});
   }
   if(action==="message_handled") {
