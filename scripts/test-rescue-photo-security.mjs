@@ -316,7 +316,7 @@ console.log("Rescue-photo static checks passed.");
 console.log("Inline scripts parsed:", inlineCount);
 console.log("Case-photo upload call sites:", appUploads.length);
 
-for(const [path,title,route] of [
+for(const [path,title,route,slug] of [
  ["../appeals/animal-welfare/index.html","Animal Welfare Appeals","animal-welfare-appeals","animal"],
  ["../appeals/aashram-education/index.html","Aashram Education Appeals","aashram-education-appeals","education"],
  ["../appeals/social-welfare/index.html","Social Welfare Appeals","social-welfare-appeals","social"]
