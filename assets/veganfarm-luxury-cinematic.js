@@ -19,17 +19,26 @@ var cityPoints=[
 function publishedCases(){
  try{return typeof cases!=='undefined'&&Array.isArray(cases)?cases.filter(function(c){return c&&c.id&&c.name&&!/^(Completed|Recovered|Closed|Archived)$/i.test(String(c.status||''))}):[]}catch(e){return []}
 }
+function refreshProjectAppealFeed(project,id){
+ var host=document.getElementById(id);if(!host||host.dataset.loading==='1'||document.hidden)return;
+ var sb=window.vfSupabase;if(!sb){host.innerHTML='<p class="note">Approved public cases are temporarily unavailable.</p>';return;}
+ host.dataset.loading='1';
+ sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}}).then(function(r){
+  if(r.error||!r.data||r.data.ok!==true)throw r.error||new Error('Public cases unavailable');
+  var rows=(r.data.appeals||[]).filter(function(x){return String(x.project||x.support_category||'Animal Welfare')===project&&x.support_completed!==true&&x.completed!==true&&x.appeal_kind!=='Fund Grant';});
+  host.innerHTML=rows.length?'<div class="vf-lx-appeal-case-list">'+rows.map(function(c){return '<article><span>'+esc(c.location||'Location not publicly specified')+'</span><strong>'+esc(c.title||'Welfare case')+'</strong><small>'+esc(c.case_code||c.reference||'')+' · '+esc(c.status||'Published')+'</small>'+(Number(c.target_amount)>0?'<small>Founder-approved target: ₹'+Number(c.target_amount).toLocaleString('en-IN')+'</small>':'')+'</article>';}).join('')+'</div>':'<p class="note">There are no active public cases in this project at the moment. New cases appear here only after Founder approval and publication.</p>';
+ }).catch(function(){host.innerHTML='<p class="note">Approved public cases could not be loaded. Please refresh the page.</p>';}).finally(function(){var current=document.getElementById(id);if(current)current.dataset.loading='0';});
+}
 function projectAppealList(project,id){
- setTimeout(function(){
-  var host=document.getElementById(id);if(!host)return;
-  var sb=window.vfSupabase;if(!sb){host.innerHTML='<p class="note">Approved public cases are temporarily unavailable.</p>';return;}
-  sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}}).then(function(r){
-   if(r.error||!r.data||r.data.ok!==true)throw r.error||new Error('Public cases unavailable');
-   var rows=(r.data.appeals||[]).filter(function(x){return String(x.project||x.support_category||'Animal Welfare')===project&&x.support_completed!==true&&x.completed!==true&&x.appeal_kind!=='Fund Grant';});
-   host.innerHTML=rows.length?'<div class="vf-lx-appeal-case-list">'+rows.map(function(c){return '<article><span>'+esc(c.location||'Location not publicly specified')+'</span><strong>'+esc(c.title||'Welfare case')+'</strong><small>'+esc(c.case_code||c.reference||'')+' · '+esc(c.status||'Published')+'</small>'+(Number(c.target_amount)>0?'<small>Founder-approved target: ₹'+Number(c.target_amount).toLocaleString('en-IN')+'</small>':'')+'</article>';}).join('')+'</div>':'<p class="note">There are no active public cases in this project at the moment. New cases appear here only after Founder approval and publication.</p>';
-  }).catch(function(){host.innerHTML='<p class="note">Approved public cases could not be loaded. Please refresh the page.</p>';});
- },120);
- return '<div class="vf-lx-project-case-feed" id="'+esc(id)+'"><p class="note">Loading Founder-approved public cases…</p></div>';
+ if(!window.__vfProjectAppealFeeds)window.__vfProjectAppealFeeds={};
+ window.__vfProjectAppealFeeds[id]=project;
+ if(!window.__vfProjectAppealRefreshBound){
+  window.__vfProjectAppealRefreshBound=true;
+  window.setInterval(function(){var feeds=window.__vfProjectAppealFeeds||{};Object.keys(feeds).forEach(function(id){if(document.getElementById(id))refreshProjectAppealFeed(feeds[id],id);});},30000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){var feeds=window.__vfProjectAppealFeeds||{};Object.keys(feeds).forEach(function(id){if(document.getElementById(id))refreshProjectAppealFeed(feeds[id],id);});}});
+ }
+ setTimeout(function(){refreshProjectAppealFeed(project,id);},120);
+ return '<div class="vf-lx-project-case-feed" id="'+esc(id)+'" aria-live="polite"><p class="note">Loading Founder-approved public cases…</p></div>';
 }
 function cityFor(value){
  var s=String(value||'').toLowerCase();
