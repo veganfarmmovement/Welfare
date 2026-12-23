@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const base=process.env.VF_BASE_URL||'http://127.0.0.1:4173/';
 const browser=await chromium.launch({headless:true});
-const captured={volunteer:null,contact:null,donation:null,screenshotUpload:null};
+const captured={volunteer:null,contact:null,donation:null,screenshotUpload:null,projectCase:null};
 const cors={
   'access-control-allow-origin':'*',
   'access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS',
@@ -117,11 +117,46 @@ try{
     await page.close();
   }
 
+  // Project case submission: a synthetic Team session and mocked Edge Function only.
+  {
+    const page=await newMockedPage();
+    await page.addInitScript(()=>sessionStorage.setItem('vf_team_gate_session_v1','a'.repeat(64)));
+    await page.route('https://isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-team-gate',async route=>{
+      const body=route.request().postData()||'';
+      if(body.includes('my_submissions')){
+        await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,submissions:[]})});
+        return;
+      }
+      captured.projectCase=body;
+      await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,case_id:'synthetic-case-id',case_code:'VF-SYNTH-001',project:'Social Welfare',status:'pending_review',message:'Synthetic case submitted for Founder review.'})});
+    });
+    await page.goto(new URL('#veganfarm-team',base).toString(),{waitUntil:'domcontentloaded'});
+    await page.locator('#vf-team-case-form').waitFor({state:'attached',timeout:10000});
+    await page.evaluate(()=>window.showTeamCaseForm('Project'));
+    const form=page.locator('#vf-team-case-form form.vf-case-form');
+    await form.locator('[name="project"]').selectOption('Social Welfare');
+    await form.locator('[name="n"]').fill('Synthetic stationery drive');
+    await form.locator('[name="loc"]').fill('Test City, India');
+    await form.locator('[name="activity_type"]').fill('Stationery distribution');
+    await form.locator('[name="beneficiary_count"]').fill('12');
+    await form.locator('[name="desc"]').fill('Synthetic test activity. No real beneficiary information.');
+    await form.locator('[name="vname"]').fill('Synthetic Team Tester');
+    await form.locator('[name="vphone"]').fill('9999999999');
+    await form.locator('[name="photo"]').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=','base64')});
+    await form.locator('button[type="submit"]').click();
+    await page.getByText(/VF-SYNTH-001/).waitFor({state:'visible',timeout:10000});
+    assert.ok(captured.projectCase&&captured.projectCase.includes('Social Welfare'));
+    assert.ok(captured.projectCase.includes('activity_type'));
+    assert.ok(captured.projectCase.includes('Synthetic stationery drive'));
+    assert.ok(captured.projectCase.includes('kind'));
+    await page.close();
+  }
+
   console.log(JSON.stringify({
     passed:true,
-    checks:['volunteer database submission','contact database submission','donation screenshot upload','pending donation insert','80/20 allocation preview and submission'],
+    checks:['volunteer database submission (mock)','contact database submission (mock)','donation screenshot upload (mock)','pending donation insert (mock)','80/20 allocation preview and submission (mock)','project case submission payload (mock)'],
     realDatabaseWrites:0,
-    captured:{volunteer:true,contact:true,donation:true,screenshotUpload:true}
+    captured:{volunteer:true,contact:true,donation:true,screenshotUpload:true,projectCase:true}
   },null,2));
 }catch(error){
   console.error('Public form smoke test failed:',error);
@@ -129,7 +164,8 @@ try{
     volunteer:!!captured.volunteer,
     contact:!!captured.contact,
     donation:!!captured.donation,
-    screenshotUpload:!!captured.screenshotUpload
+    screenshotUpload:!!captured.screenshotUpload,
+    projectCase:!!captured.projectCase
   },null,2));
   process.exitCode=1;
 }finally{
