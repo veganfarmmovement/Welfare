@@ -146,6 +146,8 @@ Deno.serve(async (req:Request)=>{
       if(body.public_description!==undefined) extra.public_description=safe(body.public_description,1500);
       if(body.public_outcome!==undefined) extra.public_outcome=safe(body.public_outcome,1000);
       if(isComplete) {
+        if(!safe(extra.public_outcome,1000)) return reply({error:"Add the verified outcome before completing this case."},400);
+        if(!safe(current.photo_path,1000) && !safe(current.photo_url,1000)) return reply({error:"An approved case photograph is required before completing this case."},400);
         const rawCompletedAmount=body.completed_amount;
         const hasCompletedAmount=rawCompletedAmount!==undefined && rawCompletedAmount!==null && String(rawCompletedAmount).trim()!=="";
         if(hasCompletedAmount) {
