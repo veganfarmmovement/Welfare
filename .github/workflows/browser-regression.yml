@@ -57,6 +57,11 @@ jobs:
           exit 1
       - name: Test routes, seven viewport widths, language direction and access gate
         run: node scripts/browser-audit.mjs
+      - name: Run case security and Founder action regression checks
+        run: |
+          node scripts/test-case-public-api-security.mjs
+          node scripts/test-founder-admin-actions.mjs
+          node scripts/test-rescue-photo-security.mjs
       - name: Test public forms with mocked Supabase responses
         run: node scripts/public-form-smoke.mjs
       - name: Test adoption share links open only the selected animal
