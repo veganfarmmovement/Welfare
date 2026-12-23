@@ -50,7 +50,15 @@ assert.match(realtimeMigration,/create table if not exists public\.case_public_e
 assert.match(realtimeMigration,/event_type text not null check \(event_type in \('approved','progress','completed'\)\)/,'Public event table must allow only safe lifecycle event types');
 assert.match(realtimeMigration,/using \(is_public = true and public\.vf_case_event_is_public\(case_id\)\)/,'Realtime events must be rechecked against current case publication status');
 assert.match(realtimeMigration,/security definer[\s\S]*set search_path = ''/i,'Public event visibility helper must use a locked search path');
-assert.match(realtimeMigration,/revoke all on function public\.vf_case_event_is_public\(uuid\) from public/i,'Public event helper must not retain default PUBLIC execute');
+assert.match(realtimeMigration,/create or replace function private\.vf_case_event_is_public\(p_case_id uuid\)/i,'Realtime visibility helper must be in a non-exposed schema');
+assert.match(realtimeMigration,/set search_path = ''/i,'Realtime helper must lock its search path');
+assert.match(realtimeMigration,/revoke all on function private\.vf_case_event_is_public\(uuid\) from public/i,'Realtime helper must revoke default PUBLIC execute');
+assert.match(realtimeMigration,/event_key text not null/i,'Realtime events must have a stable idempotency key');
+assert.match(realtimeMigration,/unique index if not exists case_public_events_event_key_uidx/i,'Realtime event keys must be unique');
+assert.match(founderAdmin,/upsert\([\s\S]*?onConflict:"event_key"/,'Founder event writes must be idempotent');
+assert.match(founderAdmin,/update\(\{is_public:false,updated_at:/,'Case review transitions must hide old events before publishing a new state');
+assert.match(founderAdmin,/progress:"\+String\(createdUpdate\.id\)/,'Progress events must use the case-update ID as their deduplication key');
+assert.match(appealUi,/__vfPublicCaseEventVersions/,'Realtime UI must ignore duplicate event versions');
 assert.match(realtimeMigration,/revoke all on table public\.case_public_events from public, anon, authenticated/i,'Public event table must begin with no inherited client privileges');
 assert.match(realtimeMigration,/grant select on table public\.case_public_events to anon, authenticated/i,'Public clients must have read-only access to the safe event table');
 assert.match(realtimeMigration,/grant all on table public\.case_public_events to service_role/i,'Only the server service role must write public events');
