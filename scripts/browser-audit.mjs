@@ -239,8 +239,8 @@ try{
  }catch(e){report.mobileScreenshotsUnavailable=e.message;report.errors.push({type:'mobile-screenshot-failed',message:e.message})}
  finally{await mobilePage.close()}
   report.baselineScreenshotUnavailable='Skipped during isolated mock testing to avoid production requests.';
- fs.writeFileSync(path.join(out,'browser-audit.json'),JSON.stringify(report,null,2));
   report.mockBackendRequests=mockBackendRequests;
+ fs.writeFileSync(path.join(out,'browser-audit.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify({routeChecks:report.routeChecks.length,errors:report.errors,networkFailures:report.networkFailures,externalBackendFailures:report.externalBackendFailures.length,mockBackend:report.mockBackend,mockBackendRequests:report.mockBackendRequests,screenshots:report.screenshots.length,englishOnlyCheck:report.englishOnlyCheck,menuChecks:report.menuChecks,team:report.team,founderGate:report.founderGate},null,2));
 }finally{await browser.close()}
 if(report.errors.length||report.networkFailures.length)process.exitCode=1;
