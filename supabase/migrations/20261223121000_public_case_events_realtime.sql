@@ -16,6 +16,7 @@ alter table public.case_public_events enable row level security;
 
 revoke all on table public.case_public_events from anon, authenticated;
 grant select on table public.case_public_events to anon, authenticated;
+grant all on table public.case_public_events to service_role;
 
 drop policy if exists case_public_events_read_published on public.case_public_events;
 create policy case_public_events_read_published
