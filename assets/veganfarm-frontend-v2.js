@@ -82,17 +82,13 @@ P.impact=function(){
   var sb=window.vfSupabase;if(!sb){host.innerHTML='<p class="vf2-muted">Past work is temporarily unavailable.</p>';return;}
   sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}}).then(function(r){
    if(r.error||!r.data||r.data.ok!==true)throw r.error||new Error('Past work unavailable');
-   var rows=(r.data.appeals||[]).filter(function(x){return (x.support_completed===true||x.completed===true)&&x.appeal_kind!=='Fund Grant'&&['Animal Welfare','English Speaking Classes','Social Welfare'].includes(String(x.project||x.support_category||''));});
+   var rows=(r.data.appeals||[]).filter(function(x){return (x.support_completed===true||x.completed===true)&&!!x.outcome&&!!x.photo_url&&x.photo_is_illustrative!==true&&x.appeal_kind!=='Fund Grant'&&['Animal Welfare','English Speaking Classes','Social Welfare'].includes(String(x.project||x.support_category||''));});
    var cards=rows.map(function(x){
     var safe=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
     var projectCategory=x.project||x.support_category||'Animal Welfare';
     var nonAnimal=projectCategory!=='Animal Welfare';
     var title=x.title||'Welfare case';
-    var illustrative=x.photo_is_illustrative===true;
-    var hasCasePhoto=!illustrative&&!!x.photo_url;
-    var imageName=nonAnimal?(projectCategory==='English Speaking Classes'?'photo-1503676260728-1c00da094a0b':'photo-1559027615-cd4628902d4a'):(/cat|kitten|feline/i.test(String(x.animal_type||x.type||''))?'photo-1573865526739-10659fec78a5':'photo-1552053831-71594a27632d');
-    var fallbackPhoto=photo(imageName,900);
-    var photoMarkup=hasCasePhoto?'<div class="vf-impact-media"><img src="'+safe(x.photo_url)+'" alt="'+safe(title)+' — approved case photograph" loading="lazy" decoding="async"></div>':'<div class="vf-impact-media vf-impact-media-illustrative"><img src="'+fallbackPhoto+'" alt="Illustrative image, not evidence of this case" loading="lazy" decoding="async"><span class="vf-impact-photo-label">ILLUSTRATIVE IMAGE · NOT CASE PHOTO</span></div>';
+    var photoMarkup='<div class="vf-impact-media"><img src="'+safe(x.photo_url)+'" alt="'+safe(title)+' — approved case photograph" loading="lazy" decoding="async"></div>';
     var amount=Number(x.completed_amount||0),grossAmount=Number(x.completed_gross_amount||0),operatingAmount=Number(x.completed_operating_allocation||0);
     var isMonthly=x.support_frequency==='Monthly'||x.monthly===true;
     var caseCode=x.case_code||x.reference||'';
