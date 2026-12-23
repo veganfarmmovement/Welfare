@@ -95,6 +95,13 @@ Deno.serve(async (req: Request) => {
   if (contentType.includes("application/json")) {
     let payload: Record<string, unknown>;
     try { payload = await req.json(); } catch (_error) { return json({ error: "Invalid request." }, 400); }
+    if (payload.action === "logout") {
+      const tokenValue = typeof payload.token === "string" ? payload.token.trim() : "";
+      if (!/^[0-9a-f]{64}$/.test(tokenValue)) return json({ error: "Invalid session." }, 401);
+      const { error } = await db.rpc("vf_team_gate_revoke", { p_token_hash: await sha256(tokenValue) });
+      if (error) return json({ error: "Could not revoke session. Try again." }, 500);
+      return json({ ok: true });
+    }
     if (payload.action === "my_submissions" && typeof payload.token === "string") {
       const tokenValue = payload.token.trim();
       if (!/^[0-9a-f]{64}$/.test(tokenValue)) return json({ error: "Team access has expired. Enter the code again." }, 401);
