@@ -132,8 +132,18 @@ function buildHeader(){
  nav.className='vf2-nav';
  var wrap=nav.querySelector('.wrap');if(!wrap)return;
  var logo=wrap.querySelector('.logo');
- if(logo){logo.className='vf2-brand';logo.setAttribute('aria-label','VEGANFARM Movement home');logo.innerHTML=logo.innerHTML.replace(/<small>Movement<\/small>/,'<span class="vf2-brand-caption">INDEPENDENT WELFARE MOVEMENT</span>')}
- var menu=wrap.querySelector('#menu');if(menu){menu.className='vf2-menu';var more=menu.querySelector('details.more .mp');if(more&&!more.querySelector('a[href="#funding"]'))more.insertAdjacentHTML('beforeend','<a class="vf2-funding-nav" href="#funding">Funding Dashboard</a>');}
+ if(logo){logo.className='vf2-brand';logo.setAttribute('aria-label','VEGANFARM Movement home');logo.innerHTML=logo.innerHTML.replace(/<small>Movement<\\/small>/,'<span class="vf2-brand-caption">INDEPENDENT WELFARE MOVEMENT</span>')}
+ var menu=wrap.querySelector('#menu');
+ if(menu){
+  menu.className='vf2-menu';
+  menu.innerHTML='<a href="#home">Home</a><a href="#about">About</a><details class="vf2-nav-dropdown"><summary>Appeal</summary><div class="vf2-nav-dropdown-menu"><a href="#animal-welfare-appeals">Animal Welfare</a><a href="#aashram-education-appeals">English Speaking Classes</a><a href="#social-welfare-appeals">Social Welfare</a></div></details><a href="#impact">Impact</a><details class="vf2-nav-dropdown"><summary>More</summary><div class="vf2-nav-dropdown-menu"><a href="#team">Team Access</a><a href="#admin">Admin Access</a></div></details>';
+  menu.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){menu.classList.remove('open');var toggle=wrap.querySelector('#mb');if(toggle)toggle.setAttribute('aria-expanded','false');menu.querySelectorAll('details[open]').forEach(function(d){d.open=false;});});});
+ }
+ if(!document.getElementById('vf2-nav-dropdown-style')){
+  var style=document.createElement('style');style.id='vf2-nav-dropdown-style';
+  style.textContent='.vf2-nav-dropdown{position:relative;color:inherit}.vf2-nav-dropdown>summary{list-style:none;cursor:pointer;color:#596057;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:10px 0;white-space:nowrap}.vf2-nav-dropdown>summary::-webkit-details-marker{display:none}.vf2-nav-dropdown>summary:after{content:"⌄";margin-left:7px;color:#9b865d}.vf2-nav-dropdown-menu{position:absolute;top:100%;left:0;z-index:1005;min-width:220px;padding:9px;background:#fff;border:1px solid #e4e6dc;border-radius:12px;box-shadow:0 18px 45px rgba(23,42,39,.14);display:grid;gap:2px}.vf2-nav-dropdown-menu a{display:block!important;padding:11px 12px!important;border:0!important;border-radius:7px;text-transform:none!important;letter-spacing:0!important;font-size:.82rem!important;color:#35443a!important}.vf2-nav-dropdown-menu a:hover{background:#f1f3ed}.vf2-nav-dropdown[open] .vf2-nav-dropdown-menu{animation:vf2NavDrop .14s ease-out}@keyframes vf2NavDrop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}@media(max-width:860px){.vf2-nav-dropdown{width:100%;border-bottom:1px solid var(--vf2-line)}.vf2-nav-dropdown>summary{display:block;padding:13px 4px;font-size:.9rem}.vf2-nav-dropdown-menu{position:static;box-shadow:none;border:0;border-radius:0;padding:0 0 8px 12px;background:transparent}.vf2-nav-dropdown-menu a{padding:10px 12px!important}.vf2-nav-dropdown[open] .vf2-nav-dropdown-menu{animation:none}}';
+  document.head.appendChild(style);
+ }
  var mb=wrap.querySelector('#mb');if(mb){mb.className='vf2-menu-toggle';mb.setAttribute('aria-label','Toggle navigation');mb.textContent='Menu'}
  var cta=wrap.querySelector('a.btn.gold.sm');if(cta){cta.className='vf2-nav-cta';cta.textContent='Support Our Work'}
  wrap.classList.add('vf2-nav-inner');
