@@ -29,6 +29,14 @@ async function valid(tokenValue:string) {
   const {data,error}=await db!.rpc("vf_founder_gate_session_valid",{p_token_hash:await sha(tokenValue)});
   return !error && data===true;
 }
+async function syncPublicCaseEvents(caseId:string,isPublic:boolean,eventType?:string) {
+  const {error:updateError}=await db!.from("case_public_events").update({is_public:isPublic}).eq("case_id",caseId);
+  if(updateError) console.warn("Public case event visibility could not be synchronized:",updateError.message);
+  if(isPublic&&eventType) {
+    const {error:insertError}=await db!.from("case_public_events").insert({case_id:caseId,event_type:eventType,is_public:true});
+    if(insertError) console.warn("Public case event could not be recorded:",insertError.message);
+  }
+}
 async function signed(bucket:string,path:string) {
   if(!path) return null;
   const {data,error}=await db!.storage.from(bucket).createSignedUrl(path,900);
@@ -183,7 +191,12 @@ Deno.serve(async (req:Request)=>{
       p_patch:patch
     });
     if(error||!data) return reply({error:error?.message||"Case not found."},400);
-    const caseEvent=patch.extra&&((patch.extra as Record<string,unknown>).completed===true)?"Case completed":publication==="published"?"Case approved":publication==="rejected"?"Case rejected":"Case status updated";
+    const reviewed=data as Record<string,unknown>;
+    const reviewedExtra=(reviewed.extra&&typeof reviewed.extra==="object")?reviewed.extra as Record<string,unknown>:{};
+    const completed=reviewedExtra.completed===true;
+    const publicVisible=(reviewed.publication==="published"&&!completed)||(reviewed.publication==="archived"&&completed);
+    const caseEvent=completed?"Case completed":publication==="published"?"Case approved":publication==="rejected"?"Case rejected":"Case status updated";
+    await syncPublicCaseEvents(id,publicVisible,completed?"completed":publication==="published"?"approved":undefined);
     await audit("Rescue Appeals",caseEvent,id,"Founder changed the case review state.",session);
     return reply({ok:true,case:data});
   }
@@ -235,6 +248,16 @@ Deno.serve(async (req:Request)=>{
     if(!id||!note)return reply({error:"Enter a case update."},400);
     const {error}=await db.from("case_updates").insert({case_id:id,note,public_visible:body.public_visible===true,created_by:null});
     if(error)return reply({error:error.message},400);
+    if(body.public_visible===true) {
+      const {data:caseRow}=await db.from("rescue_cases").select("publication,extra").eq("id",id).maybeSingle();
+      const extra=(caseRow?.extra&&typeof caseRow.extra==="object")?caseRow.extra as Record<string,unknown>:{};
+      const completed=extra.completed===true;
+      const isPublic=!!caseRow&&((caseRow.publication==="published"&&!completed)||(caseRow.publication==="archived"&&completed));
+      if(isPublic) {
+        const {error:eventError}=await db.from("case_public_events").insert({case_id:id,event_type:"progress",is_public:true});
+        if(eventError) console.warn("Public progress Realtime event could not be recorded:",eventError.message);
+      }
+    }
     await audit("Rescue Appeals",body.public_visible===true?"Public progress update":"Private case note added",id,body.public_visible===true?"Founder published a public progress update.":"Founder added a private case note.",session);
     return reply({ok:true});
   }
