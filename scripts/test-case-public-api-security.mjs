@@ -7,7 +7,7 @@ const founderAdmin=fs.readFileSync('supabase/functions/veganfarm-founder-admin/i
 const appealUi=fs.readFileSync('assets/veganfarm-luxury-cinematic.js','utf8');
 const impactUi=fs.readFileSync('assets/veganfarm-frontend-v2.js','utf8');
 const privateDocsMigration=fs.readFileSync('supabase/migrations/20261223120000_private_case_documents.sql','utf8');
-const realtimeMigration=fs.readFileSync('supabase/migrations/20261223121000_case_updates_realtime.sql','utf8');
+const realtimeMigration=fs.readFileSync('supabase/migrations/20261223121000_public_case_events_realtime.sql','utf8');
 const browserAudit=fs.readFileSync('scripts/browser-audit.mjs','utf8');
 const publicFormSmoke=fs.readFileSync('scripts/public-form-smoke.mjs','utf8');
 const start=publicApi.indexOf('if(action==="list_funding_dashboard")');
@@ -43,10 +43,17 @@ assert.match(appealUi,/publication==='published'/,'Project appeal feeds must ren
 assert.match(appealUi,/window\.setInterval\(refreshAllProjectAppealFeeds,15000\)/,'Project appeal feeds must poll as a no-Realtime fallback');
 assert.match(appealUi,/document\.addEventListener\('visibilitychange'/,'Project appeal feeds must refresh when the tab becomes visible');
 assert.match(appealUi,/sb\.channel\('vf-public-case-feed'\)/,'Public project feeds must attempt Supabase Realtime');
-assert.match(appealUi,/table:'rescue_cases'/,'Realtime must subscribe to case approval/completion changes');
-assert.match(appealUi,/table:'case_updates'/,'Realtime must subscribe to public progress updates');
+assert.match(appealUi,/table:'case_public_events'/,'Realtime must subscribe only to the public-safe event table');
+assert.doesNotMatch(appealUi,/table:'rescue_cases'|table:'case_updates'/,'Realtime must never subscribe directly to private case or update tables');
 assert.match(appealUi,/window\.setInterval\(refreshAllProjectAppealFeeds,15000\)/,'Polling must remain available as a Realtime fallback');
-assert.match(realtimeMigration,/alter publication supabase_realtime add table public\.case_updates/i,'Branch migration must publish case_updates for Realtime');
+assert.match(realtimeMigration,/create table if not exists public\.case_public_events/i,'Branch migration must create a minimal public event table');
+assert.match(realtimeMigration,/event_type text not null check \(event_type in \('approved','progress','completed'\)\)/,'Public event table must allow only safe lifecycle event types');
+assert.match(realtimeMigration,/using \(is_public = true\)/,'Public event rows must be explicitly approved for public visibility');
+assert.match(realtimeMigration,/grant select on table public\.case_public_events to anon, authenticated/i,'Public clients must have read-only access to the safe event table');
+assert.match(realtimeMigration,/grant all on table public\.case_public_events to service_role/i,'Only the server service role must write public events');
+assert.match(realtimeMigration,/alter publication supabase_realtime add table public\.case_public_events/i,'Branch migration must publish only the public-safe event table');
+assert.match(founderAdmin,/syncPublicCaseEvents\(id,publicVisible/,'Founder review must synchronize public event visibility with publication status');
+assert.match(founderAdmin,/event_type:"progress",is_public:true/,'Only public progress updates may create Realtime progress events');
 assert.match(browserAudit,/routeWebSocket\('wss:\/\/isijlklxfdqhrlpjxadj\.supabase\.co\/\*\*/,'Browser audit must isolate Realtime WebSockets from production');
 assert.match(publicFormSmoke,/routeWebSocket\('wss:\/\/isijlklxfdqhrlpjxadj\.supabase\.co\/\*\*/,'Mocked form tests must isolate Realtime WebSockets from production');
 
