@@ -33,8 +33,17 @@ function bindProjectAppealRealtime(sb){
  if(window.__vfProjectAppealRealtimeBound||!sb||typeof sb.channel!=='function')return;
  window.__vfProjectAppealRealtimeBound=true;
  try{
+  var seen=window.__vfPublicCaseEventVersions||(window.__vfPublicCaseEventVersions=new Set());
   var channel=sb.channel('vf-public-case-feed')
-   .on('postgres_changes',{event:'*',schema:'public',table:'case_public_events'},function(){refreshAllProjectAppealFeeds();})
+   .on('postgres_changes',{event:'*',schema:'public',table:'case_public_events'},function(payload){
+    var row=payload&&payload.new;
+    if(!row||row.is_public!==true||!row.id)return;
+    var version=String(row.id)+':'+String(row.updated_at||row.created_at||'');
+    if(seen.has(version))return;
+    seen.add(version);
+    if(seen.size>300)seen.delete(seen.values().next().value);
+    refreshAllProjectAppealFeeds();
+   })
    .subscribe(function(status){if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){window.__vfProjectAppealRealtimeBound=false;}});
   window.__vfProjectAppealRealtimeChannel=channel;
  }catch(e){window.__vfProjectAppealRealtimeBound=false;}
