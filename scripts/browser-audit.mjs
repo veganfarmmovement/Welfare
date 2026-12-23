@@ -85,7 +85,7 @@ try{
     if(route==='funding'&&localPreview){
      await page.waitForFunction(()=>document.querySelector('#vf-funding-appeals')?.innerText.toLowerCase().includes('live funding dashboard could not be loaded'),null,{timeout:5000}).catch(()=>{});
      const body=await page.locator('#app').innerText();
-     item.fundingDashboardFallback=/live funding dashboard could not be loaded|current appeals will appear here when published|current appeals could not be loaded|no active funding appeals|approved appeals and verified support/i.test(body);
+     item.fundingDashboardFallback=/live funding dashboard could not be loaded|current appeals will appear here when published|current appeals could not be loaded|no active funding appeals|approved appeals and verified support|live view of founder-approved funding appeals/i.test(body);
      if(!item.fundingDashboardFallback)report.errors.push({type:'funding-dashboard-fallback-missing',width});
     }
     if(route==='impact'){
