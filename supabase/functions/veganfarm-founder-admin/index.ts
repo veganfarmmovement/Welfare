@@ -143,6 +143,8 @@ Deno.serve(async (req:Request)=>{
       const {data:current,error:currentError}=await db.from("rescue_cases").select("extra,photo_path,photo_url").eq("id",id).maybeSingle();
       if(currentError||!current) return reply({error:"Case not found."},404);
       const extra=(current.extra&&typeof current.extra==="object")?{...current.extra}:{};
+      if(body.public_description!==undefined) extra.public_description=safe(body.public_description,1500);
+      if(body.public_outcome!==undefined) extra.public_outcome=safe(body.public_outcome,1000);
       if(isComplete) {
         const rawCompletedAmount=body.completed_amount;
         const hasCompletedAmount=rawCompletedAmount!==undefined && rawCompletedAmount!==null && String(rawCompletedAmount).trim()!=="";
