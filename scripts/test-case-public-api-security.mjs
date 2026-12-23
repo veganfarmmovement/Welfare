@@ -26,8 +26,12 @@ assert.match(teamGate,/vf_team_gate_session_valid/,'Team submission must require
 assert.doesNotMatch(teamGate,/case_review|case_complete|approve_case|reject_case/i,'Team gate must not expose review, approval, rejection or completion actions');
 assert.match(teamGate,/actor_role: "team"/,'Team submissions must create a role-attributed audit entry');
 assert.match(teamGate,/self-reported identity/,'Shared Team-gate audit attribution must be explicitly identified as self-reported');
+assert.match(teamGate,/Case approved.*Case rejected.*Public progress update.*Case completed/s,'Team notification feed must be limited to safe workflow events');
+assert.match(teamGate,/case_code:caseById.*event:safeNotification.*created_at/s,'Team notifications must expose only case reference, event and timestamp');
 assert.match(founderAdmin,/if\(!await valid\(session\)\)/,'Founder admin actions must require a valid Founder session');
 assert.match(founderAdmin,/vf_founder_case_review/,'Case review must pass through the Founder-authorised database RPC');
+assert.match(founderAdmin,/result\.notifications=/,'Founder load must derive a notification feed from audit events');
+assert.match(founderAdmin,/Case approved.*Case rejected.*Public progress update.*Case completed/s,'Founder notifications must include case lifecycle events');
 assert.match(founderAdmin,/verified outcome before completing this case/,'Completion must require a verified outcome');
 assert.match(founderAdmin,/approved case photograph is required before completing this case/,'Completion must require an approved case photo');
 assert.doesNotMatch(founderAdmin,/storage\/v1\/object\/public\/case-photos/,'Completion must not assume the private case-photos bucket is public');
