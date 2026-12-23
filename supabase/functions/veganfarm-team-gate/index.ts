@@ -319,7 +319,7 @@ Deno.serve(async (req: Request) => {
       uploaded.push({ bucket: "case-documents", path });
       documents.push({
         case_id: caseId,
-        document_type: "supporting_attachment",
+        document_type: "other",
         file_path: path,
         is_public: false,
         created_by: null,
