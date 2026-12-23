@@ -25,6 +25,7 @@ assert.match(teamGate,/actor_role: "team"/,'Team submissions must create a role-
 assert.match(teamGate,/self-reported identity/,'Shared Team-gate audit attribution must be explicitly identified as self-reported');
 assert.match(founderAdmin,/if\(!await valid\(session\)\)/,'Founder admin actions must require a valid Founder session');
 assert.match(founderAdmin,/vf_founder_case_review/,'Case review must pass through the Founder-authorised database RPC');
+assert.doesNotMatch(founderAdmin,/storage\\/v1\\/object\\/public\\/case-photos/,'Completion must not assume the private case-photos bucket is public');
 assert.match(appealUi,/publication==='published'/,'Project appeal feeds must render only published cases');
 assert.match(appealUi,/setInterval\(function\(\).*refreshProjectAppealFeed/s,'Project appeal feeds must poll as a no-Realtime fallback');
 assert.match(appealUi,/document\.addEventListener\('visibilitychange'/,'Project appeal feeds must refresh when the tab becomes visible');
