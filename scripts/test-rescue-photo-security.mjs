@@ -62,7 +62,7 @@ assert.match(frontendJs,/P\.projects=function/,"V2 must provide a dedicated Proj
 assert.match(frontendJs,/P\.education=function/,"V2 must provide a dedicated Education template");
 assert.match(frontendJs,/P\.impact=function/,"V2 must provide a dedicated Impact template");
 assert.match(impactEnhancements,/window\.VeganFarmPresentation[\s\S]*version === 2/,"The legacy Impact script must defer to the live V2 renderer");
-assert.match(frontendJs,/Support that reaches animals/,"Impact page must identify its animal-welfare support records");
+assert.match(frontendJs,/Completed work across our projects/,"Impact page must identify completed work across all three project categories");
 assert.match(frontendJs,/x\.support_completed===true/,"Impact page must only include Founder-completed support records");
 assert.match(frontendJs,/x\.treatment_completed/,"Impact page must distinguish treatment completion from fundraising closure");
 assert.match(edgeSource,/treatment_status/,"The public case query must select treatment status for accurate Impact labels.");
