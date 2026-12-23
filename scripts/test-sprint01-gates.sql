@@ -12,7 +12,8 @@ begin
  update private.veganfarm_team_gate_sessions set expires_at=now()-interval '1 second' where token_hash=t;
  if public.vf_team_gate_session_valid(t) then raise exception 'Expired Team token accepted'; end if;
  update private.veganfarm_team_gate_sessions set expires_at=now()+interval '1 hour' where token_hash=t;
- if not public.vf_team_gate_revoke(t) or public.vf_team_gate_session_valid(t) then raise exception 'Revocation failed'; end if;
+ if not public.vf_team_gate_revoke(t) then raise exception 'Revocation RPC failed'; end if;
+ if public.vf_team_gate_session_valid(t) then raise exception 'Revoked token remains valid'; end if;
  insert into private.veganfarm_team_gate_sessions(token_hash,ip_hash,expires_at) values(t,ip,now()+interval '1 hour');
  update private.veganfarm_team_gate_config set enabled=false where id=true;
  if public.vf_team_gate_session_valid(t) then raise exception 'Disabled gate accepted'; end if;
