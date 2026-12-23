@@ -29,11 +29,21 @@ async function valid(tokenValue:string) {
   const {data,error}=await db!.rpc("vf_founder_gate_session_valid",{p_token_hash:await sha(tokenValue)});
   return !error && data===true;
 }
-async function syncPublicCaseEvents(caseId:string,isPublic:boolean,eventType?:string) {
-  const {error:updateError}=await db!.from("case_public_events").update({is_public:isPublic}).eq("case_id",caseId);
-  if(updateError) console.warn("Public case event visibility could not be synchronized:",updateError.message);
+async function syncPublicCaseEvents(caseId:string,isPublic:boolean,eventType?:string,eventKey?:string,resetHistory=true) {
+  // A review transition resets old event visibility before publishing the new state.
+  // This prevents a completed event from becoming public again when a case is reopened.
+  if(resetHistory||!isPublic) {
+    const {error:updateError}=await db!.from("case_public_events").update({is_public:false,updated_at:new Date().toISOString()}).eq("case_id",caseId);
+    if(updateError) console.warn("Public case event visibility could not be synchronized:",updateError.message);
+  }
   if(isPublic&&eventType) {
-    const {error:insertError}=await db!.from("case_public_events").insert({case_id:caseId,event_type:eventType,is_public:true});
+    const {error:insertError}=await db!.from("case_public_events").upsert({
+      case_id:caseId,
+      event_type:eventType,
+      event_key:eventKey||caseId+":"+eventType,
+      is_public:true,
+      updated_at:new Date().toISOString()
+    },{onConflict:"event_key"});
     if(insertError) console.warn("Public case event could not be recorded:",insertError.message);
   }
 }
@@ -246,17 +256,15 @@ Deno.serve(async (req:Request)=>{
   if(action==="case_update") {
     const id=safe(body.case_id,80),note=safe(body.note,2000);
     if(!id||!note)return reply({error:"Enter a case update."},400);
-    const {error}=await db.from("case_updates").insert({case_id:id,note,public_visible:body.public_visible===true,created_by:null});
-    if(error)return reply({error:error.message},400);
+    const {data:createdUpdate,error}=await db.from("case_updates").insert({case_id:id,note,public_visible:body.public_visible===true,created_by:null}).select("id").single();
+    if(error||!createdUpdate)return reply({error:error?.message||"The case update could not be saved."},400);
     if(body.public_visible===true) {
-      const {data:caseRow}=await db.from("rescue_cases").select("publication,extra").eq("id",id).maybeSingle();
+      const {data:caseRow}=await db.from("rescue_cases").select("publication,status,extra").eq("id",id).maybeSingle();
       const extra=(caseRow?.extra&&typeof caseRow.extra==="object")?caseRow.extra as Record<string,unknown>:{};
       const completed=extra.completed===true;
-      const isPublic=!!caseRow&&((caseRow.publication==="published"&&!completed)||(caseRow.publication==="archived"&&completed));
-      if(isPublic) {
-        const {error:eventError}=await db.from("case_public_events").insert({case_id:id,event_type:"progress",is_public:true});
-        if(eventError) console.warn("Public progress Realtime event could not be recorded:",eventError.message);
-      }
+      const closed=["closed","completed","recovered"].includes(String(caseRow?.status||"").toLowerCase());
+      const isPublic=!!caseRow&&((caseRow.publication==="published"&&!completed&&!closed)||(caseRow.publication==="archived"&&completed));
+      await syncPublicCaseEvents(id,isPublic,isPublic?"progress":undefined,isPublic?"progress:"+String(createdUpdate.id):undefined,false);
     }
     await audit("Rescue Appeals",body.public_visible===true?"Public progress update":"Private case note added",id,body.public_visible===true?"Founder published a public progress update.":"Founder added a private case note.",session);
     return reply({ok:true});
