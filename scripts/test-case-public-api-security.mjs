@@ -14,11 +14,15 @@ assert.doesNotMatch(publicBlock,/case_private|case_documents|finder_phone|file_p
 assert.match(publicBlock,/description:completed\?safe\(row\.extra&&row\.extra\.public_description/,'Public description must be gated on completion');
 assert.match(publicBlock,/outcome:completed\?safe\(row\.extra&&row\.extra\.public_outcome/,'Verified outcome must be gated on completion');
 assert.match(publicBlock,/publication:row\.publication/,'Public projection must expose only the publication state needed for defensive rendering');
+assert.match(publicBlock,/case_updates.*public_visible/s,'Public progress updates must be selected from the public-visible subset');
+assert.match(publicBlock,/updates:updatesByCase\.get/,'Publicly visible progress updates must be grouped with their approved case');
 assert.match(publicBlock,/if\(row\.publication==="archived" && !\(row\.extra && row\.extra\.completed===true\)\) continue/,'Archived non-completed cases must be excluded');
 assert.match(publicBlock,/createSignedUrl|signed\("case-photos"/,'Public photos must be served through approved case-photo handling');
 assert.doesNotMatch(publicBlock,/signed\("case-documents"|case-documents/,'Private supporting-document URLs must never enter the public projection');
 assert.match(teamGate,/vf_team_gate_session_valid/,'Team submission must require a server-validated session');
 assert.doesNotMatch(teamGate,/case_review|case_complete|approve_case|reject_case/i,'Team gate must not expose review, approval, rejection or completion actions');
+assert.match(teamGate,/actor_role: "team"/,'Team submissions must create a role-attributed audit entry');
+assert.match(teamGate,/self-reported identity/,'Shared Team-gate audit attribution must be explicitly identified as self-reported');
 assert.match(founderAdmin,/if\(!await valid\(session\)\)/,'Founder admin actions must require a valid Founder session');
 assert.match(founderAdmin,/vf_founder_case_review/,'Case review must pass through the Founder-authorised database RPC');
 assert.match(appealUi,/publication==='published'/,'Project appeal feeds must render only published cases');
