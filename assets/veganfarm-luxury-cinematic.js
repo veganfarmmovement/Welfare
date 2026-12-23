@@ -34,8 +34,7 @@ function bindProjectAppealRealtime(sb){
  window.__vfProjectAppealRealtimeBound=true;
  try{
   var channel=sb.channel('vf-public-case-feed')
-   .on('postgres_changes',{event:'*',schema:'public',table:'rescue_cases'},function(){refreshAllProjectAppealFeeds();})
-   .on('postgres_changes',{event:'*',schema:'public',table:'case_updates'},function(){refreshAllProjectAppealFeeds();})
+   .on('postgres_changes',{event:'*',schema:'public',table:'case_public_events'},function(){refreshAllProjectAppealFeeds();})
    .subscribe(function(status){if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){window.__vfProjectAppealRealtimeBound=false;}});
   window.__vfProjectAppealRealtimeChannel=channel;
  }catch(e){window.__vfProjectAppealRealtimeBound=false;}
