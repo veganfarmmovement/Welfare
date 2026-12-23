@@ -331,6 +331,19 @@ Deno.serve(async (req: Request) => {
       if (docInsert.error) throw new Error("Case document details could not be saved: " + docInsert.error.message);
     }
 
+    // Shared Team-gate sessions do not identify an individual auth user.
+    // Record the role, case reference and self-reported submitter for traceability.
+    const auditResult = await db.from("audit_log").insert({
+      actor: null,
+      actor_role: "team",
+      module: "Rescue Appeals",
+      action: "Case submitted",
+      record_id: caseId,
+      record_ref: insertCase.data.case_code,
+      detail: "Submitted via the shared Team gate by " + finderName + " (self-reported identity).",
+    });
+    if (auditResult.error) console.warn("Team case audit entry could not be written:", auditResult.error.message);
+
     return json({
       ok: true,
       case_id: caseId,
