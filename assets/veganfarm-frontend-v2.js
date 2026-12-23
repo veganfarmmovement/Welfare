@@ -76,40 +76,36 @@ P.education=function(){
  return '<div class="vf2-education-page vf2-education-editorial"><section class="vf2-education-lead"><div class="vf2-education-image vf2-education-art" role="img" aria-label="Editorial graphic representing in-person English learning at Maratha Aashram"><div class="vf2-education-art-index">03 / LEARNING</div><div class="vf2-education-art-title">WORDS<br>OPEN<br>DOORS.</div><div class="vf2-education-art-caption">MARATHA AASHRAM · VIRAR</div></div><div class="vf2-education-copy"><span class="vf2-eyebrow">FREE IN-PERSON ENGLISH CLASSES</span><h2>Learning today.<br><em>More possibilities tomorrow.</em></h2><p>VEGANFARM supports free English-speaking classes conducted in person at Maratha Aashram, Virar. Sessions focus on everyday conversation, vocabulary, introductions and building confidence in spoken English.</p><p>The programme is coordinated with a teaching team. Updates and educational requirements are shared when confirmed.</p><a class="vf2-button vf2-button-dark" href="#aashram-education-appeals">Explore the education appeal ↗</a></div></section><section class="vf2-education-facts"><div><strong>In person</strong><span>LEARNING FORMAT</span></div><div><strong>Maratha Aashram</strong><span>VIRAR · MAHARASHTRA</span></div><div><strong>Free</strong><span>NO STUDENT FEES</span></div></section><p class="vf2-about-legal">This page uses an editorial graphic, not a classroom photograph. Student images and participation details are published only when verified and approved.</p></div>';
 };
 P.impact=function(){
- var root='<div class="vf2-impact-page"><section class="vf2-impact-lead"><span class="vf2-eyebrow">VEGANFARM · ANIMAL WELFARE</span><h2>Support that reaches animals.</h2><p>A transparent record of completed support, verified contributions and treatment updates. Each case is identified by its reference number.</p></section><div id="vf-impact-live" aria-live="polite"><p class="vf2-muted">Loading completed cases…</p></div></div>';
+ var root='<div class="vf2-impact-page"><section class="vf2-impact-lead"><span class="vf2-eyebrow">VEGANFARM · VERIFIED PROJECT IMPACT</span><h2>Completed work across our projects.</h2><p>Approved animal-welfare cases, English-speaking class activities and social-welfare work. Each record shows its project category and verified outcome.</p></section><div id="vf-impact-live" aria-live="polite"><p class="vf2-muted">Loading completed cases…</p></div></div>';
  function loadImpact(){
   var host=document.getElementById('vf-impact-live');if(!host||location.hash!=='#impact')return;
   var sb=window.vfSupabase;if(!sb){host.innerHTML='<p class="vf2-muted">Past work is temporarily unavailable.</p>';return;}
   sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}}).then(function(r){
    if(r.error||!r.data||r.data.ok!==true)throw r.error||new Error('Past work unavailable');
-   var rows=(r.data.appeals||[]).filter(function(x){return (x.support_completed===true||x.completed===true)&&x.appeal_kind!=='Fund Grant'&&/dog|cat|animal|treatment|feeding|rescue/i.test(String(x.animal_type||x.type||''));});
+   var rows=(r.data.appeals||[]).filter(function(x){return (x.support_completed===true||x.completed===true)&&x.appeal_kind!=='Fund Grant'&&['Animal Welfare','English Speaking Classes','Social Welfare'].includes(String(x.project||x.support_category||''));});
    var cards=rows.map(function(x){
     var safe=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
-    var compact=function(v,n){var s=String(v==null?'':v).replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1).replace(/[\s,;:.·-]+$/,'')+'…':s;};
-    var generic=/^(dog|delhi dog|animal|completed animal case(?:\s+\d+)?)$/i.test(String(x.title||'').trim());
-    var title=generic?'Animal welfare case':x.title||'Animal welfare case';
+    var projectCategory=x.project||x.support_category||'Animal Welfare';
+    var nonAnimal=projectCategory!=='Animal Welfare';
+    var title=x.title||'Welfare case';
     var illustrative=x.photo_is_illustrative===true;
     var hasCasePhoto=!illustrative&&!!x.photo_url;
-    var animalText=String(x.animal_type||x.type||title).toLowerCase();
-    var illustrativePhoto=/cat|kitten|feline/.test(animalText)?'photo-1573865526739-10659fec78a5':'photo-1552053831-71594a27632d';
-    var fallbackPhoto=photo(illustrativePhoto,900);
-    var imageError="this.onerror=null;this.src='"+fallbackPhoto+"';this.alt='Illustrative animal photograph; not a photograph of this rescue case';var p=this.parentNode;p.classList.add('vf-impact-media-illustrative');var b=document.createElement('span');b.className='vf-impact-photo-label';b.textContent='ILLUSTRATIVE IMAGE · NOT CASE PHOTO';p.appendChild(b);";
-    var photoMarkup=hasCasePhoto?'<div class="vf-impact-media"><img src="'+safe(x.photo_url)+'" alt="'+safe(title)+' — case photograph" loading="lazy" decoding="async" onerror="'+imageError+'"></div>':'<div class="vf-impact-media vf-impact-media-illustrative"><img src="'+fallbackPhoto+'" alt="Illustrative animal photograph; not a photograph of this rescue case" loading="lazy" decoding="async" onerror="this.onerror=null;this.style.display=\'none\'"><span class="vf-impact-photo-label">ILLUSTRATIVE IMAGE · NOT CASE PHOTO</span></div>';
-    var amount=Number(x.completed_amount||0);
-    var grossAmount=Number(x.completed_gross_amount||0);
-    var operatingAmount=Number(x.completed_operating_allocation||0);
+    var imageName=nonAnimal?(projectCategory==='English Speaking Classes'?'photo-1503676260728-1c00da094a0b':'photo-1559027615-cd4628902d4a'):(/cat|kitten|feline/i.test(String(x.animal_type||x.type||''))?'photo-1573865526739-10659fec78a5':'photo-1552053831-71594a27632d');
+    var fallbackPhoto=photo(imageName,900);
+    var photoMarkup=hasCasePhoto?'<div class="vf-impact-media"><img src="'+safe(x.photo_url)+'" alt="'+safe(title)+' — approved case photograph" loading="lazy" decoding="async"></div>':'<div class="vf-impact-media vf-impact-media-illustrative"><img src="'+fallbackPhoto+'" alt="Illustrative image, not evidence of this case" loading="lazy" decoding="async"><span class="vf-impact-photo-label">ILLUSTRATIVE IMAGE · NOT CASE PHOTO</span></div>';
+    var amount=Number(x.completed_amount||0),grossAmount=Number(x.completed_gross_amount||0),operatingAmount=Number(x.completed_operating_allocation||0);
     var isMonthly=x.support_frequency==='Monthly'||x.monthly===true;
     var caseCode=x.case_code||x.reference||'';
-    var clinic=String(x.hospital||'').split('(')[0].replace(/\s+/g,' ').trim();
-    var condition=compact(x.condition,92);
-    var details=[clinic,condition].filter(Boolean).join(' · ');
+    var details=nonAnimal?[x.activity_type,x.beneficiary_count!=null?String(x.beneficiary_count)+' participants / beneficiaries':null].filter(Boolean).join(' · '):[x.hospital,x.condition].filter(Boolean).join(' · ');
     var supportLine=amount?'<div class="vf-impact-money"><strong>₹'+amount.toLocaleString('en-IN')+'</strong><span>'+(x.completed_amount_source==='verified_donations'?'VERIFIED CASE SUPPORT':'SUPPORT AMOUNT RECORDED')+'</span></div>':'<div class="vf-impact-money vf-impact-no-money"><strong>—</strong><span>AMOUNT NOT RECORDED</span></div>';
     var financeLine=(grossAmount>amount&&operatingAmount>0)?'<p class="vf-impact-finance">₹'+grossAmount.toLocaleString('en-IN')+' total received <span>·</span> ₹'+operatingAmount.toLocaleString('en-IN')+' operating allocation</p>':'';
-    var status=x.treatment_completed?'Treatment marked completed':'Funding closed · treatment outcome not confirmed';
-    var supportType=isMonthly?'Monthly animal-feeding support':(x.treatment_completed?'Veterinary treatment completed':'One-time veterinary support');
-    return '<article class="vf-impact-card">'+photoMarkup+'<div class="vf-impact-body"><div class="vf-impact-topline"><span class="vf-impact-code">'+safe(caseCode)+'</span><span class="vf-impact-kind">'+(isMonthly?'MONTHLY SUPPORT':'ONE-TIME SUPPORT')+'</span></div><h3>'+safe(title)+'</h3><p class="vf-impact-type">'+safe(supportType)+'</p>'+(x.location?'<p class="vf-impact-location">'+safe(x.location)+'</p>':'')+(details?'<p class="vf-impact-details">'+safe(details)+'</p>':'')+supportLine+financeLine+'<div class="vf-impact-status '+(x.treatment_completed?'is-complete':'is-support-closed')+'">'+safe(status)+'</div></div></article>';
-      }).join('');
-   host.innerHTML=cards?'<div class="vf-impact-grid">'+cards+'</div>':'<div class="vf2-impact-empty"><p>Completed animal-welfare support records will appear here after Founder review.</p></div>';
+    var publicDetails=x.description?'<p class="vf-impact-details">'+safe(x.description)+'</p>':'';
+    var outcome=x.outcome?'<p class="vf-impact-outcome"><b>Verified outcome:</b> '+safe(x.outcome)+'</p>':'';
+    var status=nonAnimal?'Activity completed':(x.treatment_completed?'Treatment marked completed':'Funding closed · treatment outcome not confirmed');
+    var supportType=nonAnimal?projectCategory:(isMonthly?'Monthly animal-feeding support':(x.treatment_completed?'Veterinary treatment completed':'One-time veterinary support'));
+    return '<article class="vf-impact-card">'+photoMarkup+'<div class="vf-impact-body"><div class="vf-impact-topline"><span class="vf-impact-code">'+safe(caseCode)+'</span><span class="vf-impact-kind">'+(nonAnimal?'PROJECT CASE':(isMonthly?'MONTHLY SUPPORT':'ONE-TIME SUPPORT'))+'</span></div><p class="vf-impact-project">'+safe(projectCategory)+'</p><h3>'+safe(title)+'</h3><p class="vf-impact-type">'+safe(supportType)+'</p>'+(x.location?'<p class="vf-impact-location">'+safe(x.location)+'</p>':'')+(details?'<p class="vf-impact-details">'+safe(details)+'</p>':'')+publicDetails+outcome+supportLine+financeLine+'<div class="vf-impact-status '+(nonAnimal||x.treatment_completed?'is-complete':'is-support-closed')+'">'+safe(status)+'</div></div></article>';
+   }).join('');
+   host.innerHTML=cards?'<div class="vf-impact-grid">'+cards+'</div>':'<div class="vf2-impact-empty"><p>Completed cases and activities from all three projects will appear here after Founder review.</p></div>';
   }).catch(function(){host.innerHTML='<p class="vf2-muted">Could not load past work. Please refresh the page.</p>';});
  }
  setTimeout(loadImpact,100);
