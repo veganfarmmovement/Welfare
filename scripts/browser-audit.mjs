@@ -179,7 +179,7 @@ try{
  const projectFields=await projectForm.locator('input,select,textarea').evaluateAll(es=>es.map(e=>e.name).filter(Boolean));
  const projectRequired=await projectForm.locator('[required]').evaluateAll(es=>es.map(e=>e.name));
  const projectOptions=await projectForm.locator('select[name="project"] option').allTextContents();
- const projectGrid=await projectForm.locator('.vf-case-grid').first().evaluate(e=>({display:getComputedStyle(e).display,columns:getComputedStyle(e).gridTemplateColumns.split(' ').length}));
+ const projectGrid=await projectForm.locator('.vf-case-grid').nth(1).evaluate(e=>({display:getComputedStyle(e).display,columns:getComputedStyle(e).gridTemplateColumns.split(' ').length}));
  const expectedProject=['project','n','loc','activity_type','beneficiary_count','desc','photo','vname','vphone'];
  const missingProject=expectedProject.filter(x=>!projectFields.includes(x)||!projectRequired.includes(x)&&x!=='beneficiary_count');
  const projectCheck={fields:projectFields,missing:missingProject,options:projectOptions,grid:projectGrid};
@@ -188,7 +188,7 @@ try{
  await save('team-project-case-form-desktop.png',true);
  await page.setViewportSize({width:390,height:844});
  await page.evaluate(()=>window.showTeamCaseForm('Project'));
- const projectMobileGrid=await page.locator('#vf-team-case-form .vf-case-grid').first().evaluate(e=>({columns:getComputedStyle(e).gridTemplateColumns.split(' ').length}));
+ const projectMobileGrid=await page.locator('#vf-team-case-form .vf-case-grid').nth(1).evaluate(e=>({columns:getComputedStyle(e).gridTemplateColumns.split(' ').length}));
  if(projectMobileGrid.columns!==1)report.errors.push({type:'project-case-form-mobile-layout-failed',actual:projectMobileGrid});
  await page.setViewportSize({width:1440,height:1000});
  const submitHandler=await page.evaluate(()=>String(window.tNew));
