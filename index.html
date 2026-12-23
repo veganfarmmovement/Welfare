@@ -1151,13 +1151,196 @@ ev.forEach(function(e,i){var n=i+1;LG.push([n,fmt(e.ts),e.k==='don'?'Donation':'
 })};
 window.vfReload=function(){return window.vfLoadFounder().then(window.vfLoadFounderMore)};
 window.shareVfCase=function(caseCode){var url=location.origin+location.pathname+'#case-'+encodeURIComponent(caseCode);var title='Help this VEGANFARM rescue appeal';var message='Please support or share this Founder-approved animal rescue appeal: '+url;if(navigator.share){navigator.share({title:title,text:message,url:url}).catch(function(err){if(err&&err.name!=='AbortError')console.error(err)})}else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(message).then(function(){toast('Appeal link copied. Share it with your contacts.')},function(){window.prompt('Copy this appeal link',url)})}else{window.prompt('Copy this appeal link',url)}};
+window.vfLoadPublicMore=function(){return sb.from('public_rescue_cases').select('*').order('created_at',{ascending:false}).then(function(r){
+if(r.error){console.error('Public rescue appeals could not be loaded:',r.error);return false}
+APP.length=0;(r.data||[]).forEach(function(c){var a=mapCase(c);a.src='';APP.push(a);goLive(a)});syncCases();return true})};
+/* Load approved appeals for every visitor, without requiring Founder or Team sign-in. */
+function refreshPublicAppeals(){return window.vfRefreshPublicData?window.vfRefreshPublicData():window.vfLoadPublicMore()}
+/* Public case data is loaded after auth/role resolution below. */
+/* Keep the public dashboard fresh while the page remains open. */
+if(window.vfPublicRefreshTimer)clearInterval(window.vfPublicRefreshTimer);
+window.vfPublicRefreshTimer=setInterval(function(){if(document.visibilityState!=='hidden')refreshPublicAppeals()},120000);
+window.vfAfterLogin=function(){if(window.vfRole!=='team')return Promise.resolve();
+return me().then(function(id){return sb.from('rescue_cases').select(TEAMCASECOLS).eq('submitted_by',id).order('created_at',{ascending:false})}).then(function(r){
+if(r.error)return console.error(r.error);APP.length=0;r.data.forEach(function(c){var a=mapCase(c);a.src='team';APP.push(a)});go(true)})};
+
+/* Rescue cases */
+window.addCase=function(e){e.preventDefault();if(needF())return;var f=new FormData(e.target),v=function(k){return(f.get(k)||'').trim()};
+if(!v('n')){toast('Name is required');return}var kind=f.get('kind')==='Feeding'?'Feeding':'Treatment';
+save(function(){return me().then(function(id){return sb.from('rescue_cases').insert({animal_name:v('n'),location:v('loc'),hospital:v('hosp'),condition:v('cond'),treatment:v('treat'),kind:kind,status:kind==='Feeding'?'Feeding ongoing':'Awaiting treatment',target_amount:f.get('amt')?+f.get('amt'):null,publication:'draft',submitted_by:id,extra:{fdaily:kind==='Feeding'?(+f.get('fdaily')||0):0,fn:kind==='Feeding'?(+f.get('fn')||0):0}})})},'Case created as a draft')};
+window.caseEdit=function(e){e.preventDefault();if(needF())return;var a=APP.find(function(x){return x.id==csel});if(!a||!a.dbId){toast('This case is not linked to a saved database record. Reload the dashboard and try again.');return}var f=new FormData(e.target),form=e.target,v=function(k){return(f.get(k)||'').trim()};
+if(!v('n')){toast('Name is required');return}var kind=f.get('kind')==='Feeding'?'Feeding':'Treatment';
+save(function(){return up('rescue-case-photos',fileIn(form,'photo')).then(function(path){var extra=Object.assign({},a.extra||{});extra.fdaily=kind==='Feeding'?(+f.get('fdaily')||0):0;extra.fn=kind==='Feeding'?(+f.get('fn')||0):0;var p={animal_name:v('n'),kind:kind,location:v('loc'),hospital:v('hosp'),condition:v('cond'),treatment:v('treat'),description:v('desc'),status:f.get('st'),target_amount:f.get('amt')?+f.get('amt'):null,urgent:!!f.get('urg'),extra:extra};if(path)p.photo_path=path;
+return sb.from('rescue_cases').update(p).eq('id',a.dbId).select('id').single()})},'Case saved to the database',function(){csel=null;location.hash='admin-cases'})};
+/* Founder case controls must write through to Supabase, not only the temporary browser state. */
+window.fSt=function(id,value){if(needF())return;var a=APP.find(function(x){return x.id==id});if(!a||!a.dbId)return;var complete=/^(Completed|Recovered|Closed)$/i.test(String(value||''));save(function(){return sb.from('donations').select('amount').eq('case_id',a.dbId).eq('status','verified').then(function(dr){if(dr.error)throw dr.error;var extra=Object.assign({},a.extra||{});if(complete){extra.completed=true;extra.completed_amount=(dr.data||[]).reduce(function(n,d){return n+Number(d.amount||0)},0)}else{delete extra.completed;delete extra.completed_amount}return sb.from('rescue_cases').update({status:value,extra:extra}).eq('id',a.dbId).select('id').single()})},complete?'Case completed and moved to Past Work':'Recovery status saved')};
+window.fClose=function(id){window.fSt(id,'Closed')};
+window.setT=function(id){if(needF())return;var a=APP.find(function(x){return x.id==id}),el=document.getElementById('t-'+id),v=el?Number(el.value):0;if(!a||!a.dbId)return;if(!(v>0)){toast('Enter a target above zero');return}var extra=Object.assign({},a.extra||{});extra.req=null;save(function(){return sb.from('rescue_cases').update({target_amount:v,extra:extra}).eq('id',a.dbId).select('id').single()},'Fundraising target saved')};
+window.fUpd=function(id){if(needF())return;var a=APP.find(function(x){return x.id==id}),el=document.getElementById('u-'+id),t=el?(el.value||'').trim():'';if(!a||!a.dbId)return;if(!t){toast('Write the update first');return}var extra=Object.assign({},a.extra||{});extra.updates=(Array.isArray(extra.updates)?extra.updates:[]).concat([[now(),t]]);save(function(){return sb.from('rescue_cases').update({extra:extra}).eq('id',a.dbId).select('id').single()},'Case update saved')};
+window.fUrg=function(id){if(needF())return;var a=APP.find(function(x){return x.id==id});if(!a||!a.dbId)return;save(function(){return sb.from('rescue_cases').update({urgent:!a.urgent}).eq('id',a.dbId).select('id').single()},a.urgent?'Urgent flag removed':'Case marked urgent')};
+window.useEst=function(id){if(needF())return;var a=APP.find(function(x){return x.id==id});if(!a||!a.dbId||!(Number(a.est)>0)){toast('No valid team estimate is available');return}var extra=Object.assign({},a.extra||{});extra.est=Number(a.est);extra.req=null;save(function(){return sb.from('rescue_cases').update({target_amount:Number(a.est),extra:extra}).eq('id',a.dbId).select('id').single()},'Team estimate saved as fundraising target')};
+window.useReq=function(id){if(needF())return;var a=APP.find(function(x){return x.id==id});if(!a||!a.dbId||!(Number(a.req)>0)){toast('No valid target change request is available');return}var extra=Object.assign({},a.extra||{});extra.req=null;save(function(){return sb.from('rescue_cases').update({target_amount:Number(a.req),extra:extra}).eq('id',a.dbId).select('id').single()},'Requested fundraising target approved and saved')};
+
+window.decide=function(id,k){if(needF())return;var a=APP.find(function(x){return x.id==id});if(!a)return;
+var m={publish:'published',approve:'published',unpublish:'unpublished',archive:'archived',restore:'unpublished',reject:'rejected',correct:'draft'}[k];
+if(!m){toast('This action is not supported.');return}var p={publication:m};if(k==='correct')p.review_note='Founder note: please clarify the details.';if(m==='published')p.review_note=null;
+save(function(){return sb.from('rescue_cases').update(p).eq('id',a.dbId).select('id').single()},'Case '+id+' is now '+PUBL[m].toLowerCase())};
+window.tNew=function(e){e.preventDefault();if(needT())return;if(!TP.submit){toast('Submitting cases is turned off by the Founder');return}
+var f=new FormData(e.target),form=e.target,v=function(k){return(f.get(k)||'').trim()};
+if(v('vphone').replace(/\D/g,'').length<10){toast('Enter a valid contact number');return}if(!v('n')){toast('Animal name is required');return}
+save(function(){return me().then(function(id){return up('rescue-case-photos',fileIn(form,'photo')).then(function(path){
+return sb.from('rescue_cases').insert({animal_name:v('n'),location:v('loc'),hospital:v('hosp'),condition:v('cond'),treatment:v('treat'),description:v('desc'),status:'Awaiting treatment',publication:'pending_review',photo_path:path,submitted_by:id,extra:{est:f.get('amt')?+f.get('amt'):null}}).select('id').single()})}).then(function(r){
+if(r.error||!r.data)return r;return sb.from('case_private').insert({case_id:r.data.id,finder_name:v('vname'),finder_phone:v('vphone')})})},'Case submitted. Pending Founder review.',function(){location.hash='team-manage'})};
+window.tSave=function(e){e.preventDefault();if(needT())return;if(!TP.edit){toast('Editing cases is turned off by the Founder');return}
+var a=APP.find(function(x){return x.id==tsel});if(!a)return;var f=new FormData(e.target),rq=f.get('req')?+f.get('req'):null;
+var ex=Object.assign({},{est:a.est,fdaily:a.fdaily,fn:a.fn});if(rq>0)ex.req=rq;
+save(function(){return sb.from('rescue_cases').update({animal_name:(f.get('n')||'').trim()||a.n,hospital:f.get('hosp'),treatment:f.get('treat'),condition:f.get('cond'),status:f.get('st'),extra:ex}).eq('id',a.dbId).select('id')},'Case saved')};
+
+/* Expenses */
+window.addExp=function(e){e.preventDefault();if(needF())return;var f=new FormData(e.target),form=e.target,a=+f.get('a'),dts=f.get('dt')||todayStr();
+if(!(a>0)){toast('Enter an amount above zero');return}if(dts>todayStr()){toast('The expense date cannot be in the future');return}
+save(function(){return me().then(function(id){return up('expense-receipts',fileIn(form,'rec')).then(function(path){
+return sb.from('expenses').insert({amount:a,category:f.get('c'),project:f.get('p'),description:(f.get('d')||'').trim(),expense_date:dts,receipt_path:path,status:'pending',submitted_by:id})})})},'Expense added as Pending')};
+window.apprExp=function(id,ok){if(needF())return;var x=EXPS.find(function(q){return q.id==id});if(!x||x.st!=='Pending')return;
+if(ok&&x.a>BAL()){toast('This expense is larger than the available balance');return}
+save(function(){return sb.from('expenses').update({status:ok?'approved':'rejected'}).eq('id',id).eq('status','pending').select('id')},ok?'Expense approved':'Expense rejected')};
+
+/* Team management: profile status is enforced by RLS, so Suspended or Rejected people lose database access at once */
+window.treqSet=function(id,st){if(needF())return;
+save(function(){return sb.from('profiles').update({status:st}).eq('id',id).eq('role','team').select('id')},st==='approved'?'Approved. This person can now sign in.':'Rejected. This person has no access.')};
+
+/* Stories and story images */
+window.sAdd=function(e){e.preventDefault();if(needF())return;var f=new FormData(e.target),form=e.target,t=(f.get('t')||'').trim(),b=(f.get('b')||'').trim();
+if(!t||!b){toast('Title and activity description are required');return}var edit=sEd;
+save(function(){return up('story-photos',fileIn(form,'photo')).then(function(path){var row={title:t,body:b};if(path)row.photo_path=path;
+return edit?sb.from('stories').update(row).eq('id',edit):sb.from('stories').insert(Object.assign(row,{published:true}))})},edit?'Activity updated':'Activity added',function(){sEd=null})};
+window.sPub=function(id){if(needF())return;var s=STORIES.find(function(x){return x.id==id});if(!s)return;
+save(function(){return sb.from('stories').update({published:!s.pub}).eq('id',id)},s.pub?'Story unpublished':'Story published')};
+})();
+</script>
+<script>
+/* VEGANFARM persistence and production workflow patch */
+(function(){
+'use strict';
+var sb=window.vfSupabase;
+if(!sb)return;
+var saveTimer=null,restoring=false,baseMore=window.vfLoadFounderMore,basePublicMore=window.vfLoadPublicMore,baseAfterLogin=window.vfAfterLogin;
+var stateId='founder_ui_v1';
+var fmtDate=function(v){return v?new Date(v).toLocaleString('en-IN'):'-'};
+var reportError=function(label,error){console.error(label,error);toast(label+(error&&error.message?': '+error.message:''));};
+var currentUser=function(){return sb.auth.getSession().then(function(r){return r.data&&r.data.session?r.data.session.user:null;});};
+function statePayload(){
+  return {
+    notifications:NOTIF,
+    donationAdjustments:ADJ,
+    teamPermissions:TP,
+    visibility:VIS,
+    eightyG:G,
+    notificationCounter:xid,
+    sharedAccessEnabled:shOn
+  };
+}
+function persistFounderState(){
+  if(window.vfRole!=='founder'||restoring)return Promise.resolve();
+  return currentUser().then(function(user){
+    if(!user)return;
+    var settings=Object.keys(SET).map(function(key){return {key:key,value:SET[key],updated_at:new Date().toISOString()};});
+    return Promise.all([
+      sb.from('vf_app_state').upsert({id:stateId,payload:statePayload(),updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'id'}),
+      sb.from('site_settings').upsert(settings,{onConflict:'key'})
+    ]).then(function(results){
+      var bad=results.find(function(x){return x&&x.error;});
+      if(bad)throw bad.error;
+    });
+  });
+}
+function schedulePersist(){
+  if(window.vfRole!=='founder'||restoring)return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){persistFounderState().catch(function(e){reportError('Could not save dashboard settings',e);});},350);
+}
+var originalCommit=window.commit;
+if(typeof originalCommit==='function'){
+  window.commit=function(){var v=originalCommit.apply(this,arguments);schedulePersist();return v;};
+}
+function restoreFounderState(){
+  return Promise.all([
+    sb.from('vf_app_state').select('payload').eq('id',stateId).maybeSingle(),
+    sb.from('site_settings').select('key,value'),
+    sb.from('ledger_adjustments').select('*').order('created_at',{ascending:true}),
+    sb.from('volunteer_applications').select('*').order('created_at',{ascending:false}),
+    sb.from('contact_messages').select('*').order('created_at',{ascending:false})
+  ]).then(function(r){
+    for(var i=0;i<r.length;i++)if(r[i].error)throw r[i].error;
+    restoring=true;
+    var payload=r[0].data&&r[0].data.payload||{};
+    (r[1].data||[]).forEach(function(x){SET[x.key]=x.value;});
+    if(Array.isArray(payload.notifications)){NOTIF.length=0;payload.notifications.forEach(function(x){NOTIF.push(x);});}
+    if(payload.teamPermissions)Object.assign(TP,payload.teamPermissions);
+    if(payload.visibility)Object.assign(VIS,payload.visibility);
+    if(payload.eightyG)Object.assign(G,payload.eightyG);
+    if(payload.notificationCounter)xid=payload.notificationCounter;
+    if(typeof payload.sharedAccessEnabled==='boolean')shOn=payload.sharedAccessEnabled;
+    ADJ.length=0;
+    var expenseAdj=0;
+    (r[2].data||[]).forEach(function(x){
+      if(x.direction==='expenses')expenseAdj+=+x.amount;
+      else ADJ.push({cat:x.direction==='human_donations'?'Human Welfare':'Animal Welfare',amt:+x.amount,reason:x.reason,dbId:x.id});
+      var ln=LG.length+1,entryAmount=x.direction==='expenses'?-Number(x.amount):Number(x.amount);
+      LG.push([ln,fmtDate(x.created_at),'Adjustment',x.direction.replace('_',' ')+' · '+x.reason,entryAmount]);LGM[ln]={k:'adj',id:x.id};
+    });
+    EXP=(EXPS||[]).filter(function(x){return x.st==='Approved'&&!x.rev;}).reduce(function(a,x){return a+x.a;},0)+expenseAdj;
+    VOL.length=0;
+    (r[3].data||[]).forEach(function(x){var p=x.payload||{};VOL.push(Object.assign({},p,{id:x.id,t:fmtDate(x.created_at),st:x.status==='new'?'New':x.status==='approved'?'Approved':'Declined',name:x.name||p.name||'',email:x.email||p.email||'',phone:x.phone||p.phone||'',city:p.city||'',areas:p.areas||p.interests||'',avail:p.availability||p.avail||'',msg:p.message||p.msg||''}));});
+    MSG.length=0;
+    (r[4].data||[]).forEach(function(x){var p=x.payload||{};MSG.push(Object.assign({},p,{id:x.id,t:fmtDate(x.created_at),st:x.handled?'Handled':'New',name:x.name||p.name||'',email:x.email||p.email||'',phone:x.phone||p.phone||'',msg:p.message||p.msg||''}));});
+    restoring=false;
+  }).catch(function(e){restoring=false;throw e;});
+}
+
+/* Load private case details, uploaded documents and timeline records for the Founder. */
+function loadFounderCaseExtras(){
+  return Promise.all([
+    sb.from('case_private').select('*'),
+    sb.from('case_documents').select('*').order('created_at',{ascending:true}),
+    sb.from('case_updates').select('*').order('created_at',{ascending:true})
+  ]).then(function(r){
+    var bad=r.find(function(x){return x.error;});if(bad)throw bad.error;
+    var privateById={},docsById={},updatesById={};
+    (r[0].data||[]).forEach(function(x){privateById[x.case_id]=x;});
+    (r[1].data||[]).forEach(function(x){(docsById[x.case_id]=docsById[x.case_id]||[]).push(x);});
+    (r[2].data||[]).forEach(function(x){(updatesById[x.case_id]=updatesById[x.case_id]||[]).push([fmtDate(x.created_at),x.note]);});
+    var jobs=[];
+    APP.forEach(function(a){
+      if(!a.dbId)return;
+      var p=privateById[a.dbId];if(p){a.vname=p.finder_name||'';a.vphone=p.finder_phone||'';}
+      a.updates=updatesById[a.dbId]||[];
+      var d=docsById[a.dbId]||[];if(!d.length)return;
+      a.docs={};a.docsPub={};
+      d.forEach(function(row){
+        var key=row.document_type==='medical_report'?'rep':row.document_type==='veterinary_bill'?'bill':row.document_type==='treatment_video'?'video':'other';
+        jobs.push(sb.storage.from('case-documents').createSignedUrl(row.file_path,3600).then(function(s){
+          if(s.error)throw s.error;
+          a.docs[key]=s.data.signedUrl;a.docsPub[key]=!!row.is_public;
+        }));
+      });
+    });
+    return Promise.all(jobs);
+  });
+}
+window.vfLoadFounderMore=function(){return Promise.resolve(baseMore&&baseMore()).then(restoreFounderState).then(loadFounderCaseExtras);};
+window.vfReload=function(){return Promise.resolve(window.vfLoadFounder&&window.vfLoadFounder()).then(window.vfLoadFounderMore).then(function(){go(true);});};
 window.vfLoadPublicMore=function(){
-  // Public case feeds never fetch supporting documents. Those remain private and
-  // are loaded for a Team user only through case_documents under submitter RLS.
+  // Public visitors use only the curated public_rescue_cases view. The view exposes no rescuer contact details or private attachments.
   return Promise.resolve(basePublicMore&&basePublicMore()).then(function(loaded){
     if(loaded===false)throw new Error('The public rescue case feed could not be loaded.');
     if(typeof syncCases==='function')syncCases();
-    return true;
+    var ids=APP.filter(function(a){return a.dbId;}).map(function(a){return a.dbId;});
+    if(window.vfRole!=='team'||!ids.length)return true;
+    // Only an authenticated Team session can request its permitted public case documents.
+    return sb.from('public_case_documents').select('case_id,document_type,file_path,is_public').in('case_id',ids).then(function(r){
+      if(r.error)throw r.error;var jobs=[];(r.data||[]).forEach(function(d){var a=APP.find(function(x){return x.dbId===d.case_id;});if(!a)return;a.docs=a.docs||{};a.docsPub=a.docsPub||{};a.docsPath=a.docsPath||{};var k=d.document_type==='medical_report'?'rep':d.document_type==='veterinary_bill'?'bill':d.document_type==='treatment_video'?'video':'other';a.docsPath[k]=d.file_path;jobs.push(sb.storage.from('case-documents').createSignedUrl(d.file_path,3600).then(function(s){if(s.error)throw s.error;a.docs[k]=s.data.signedUrl;a.docsPub[k]=true;}));});return Promise.all(jobs).then(function(){if(typeof syncCases==='function')syncCases();return true;});
+    });
   }).catch(function(error){
     window.vfPublicDataError=error;
     console.warn('Public rescue case data is unavailable; private case data was not queried.',error);
