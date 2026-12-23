@@ -14,7 +14,7 @@ const publicBlock=publicApi.slice(start,end);
 assert.match(publicBlock,/\.in\("publication",\["published","archived"\]\)/,'Public case query must exclude pending and rejected publication states');
 assert.doesNotMatch(publicBlock,/case_private|case_documents|finder_phone|file_path|review_note|internal_note/i,'Public case projection must not query contact, document or internal-note data');
 assert.match(publicBlock,/description:completed\?safe\(row\.extra&&row\.extra\.public_description/,'Public description must be gated on completion');
-assert.match(publicBlock,/outcome:completed\?safe\(row\.extra&&row\.extra\.public_outcome/,'Verified outcome must be gated on completion');
+assert.match(publicBlock,/const verifiedOutcome=markedCompleted\\?safe\\(row\\.extra&&row\\.extra\\.public_outcome/,'Verified outcome must be sourced from Founder-approved completion metadata');
 assert.match(publicBlock,/publication:row\.publication/,'Public projection must expose only the publication state needed for defensive rendering');
 assert.match(publicBlock,/case_updates.*public_visible/s,'Public progress updates must be selected from the public-visible subset');
 assert.match(publicBlock,/updates:updatesByCase\.get/,'Publicly visible progress updates must be grouped with their approved case');
@@ -36,9 +36,9 @@ assert.match(appealUi,/document\.addEventListener\('visibilitychange'/,'Project 
 
 assert.match(privateDocsMigration,/drop policy if exists case_documents_read_public/i,'Pending hardening migration must remove anonymous table reads');
 assert.match(privateDocsMigration,/drop policy if exists vf_case_documents_public_read/i,'Pending hardening migration must remove anonymous storage reads');
-assert.match(privateDocsMigration,/revoke select on table public\\.public_case_documents from anon, authenticated/i,'Pending hardening migration must revoke public document-view access');
+assert.match(privateDocsMigration,/revoke select on table public\.public_case_documents from anon, authenticated/i,'Pending hardening migration must revoke public document-view access');
 assert.match(privateDocsMigration,/is_public = false/i,'New case-document inserts must be private by policy');
-assert.match(impactUi,/!!x\\.outcome&&!!x\\.photo_url/,'Impact must require a verified outcome and approved photo');
+assert.match(impactUi,/!!x\.outcome&&!!x\.photo_url/,'Impact must require a verified outcome and approved photo');
 assert.doesNotMatch(impactUi,/vf-impact-media-illustrative|ILLUSTRATIVE IMAGE · NOT CASE PHOTO/,'Impact must not substitute illustrative stock photos for case evidence');
 
 console.log('Case public API / permission / fallback source checks passed.');
