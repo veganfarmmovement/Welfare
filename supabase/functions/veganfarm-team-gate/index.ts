@@ -67,6 +67,11 @@ async function validFileSignature(file: File) {
   return false;
 }
 
+function safeNotification(value: unknown) {
+  const allowed=["Case approved","Case rejected","Public progress update","Case completed"];
+  return typeof value==="string"&&allowed.includes(value)?value:"Case status updated";
+}
+
 function getClientIp(req: Request) {
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   return req.headers.get("cf-connecting-ip")?.trim()
@@ -105,7 +110,24 @@ Deno.serve(async (req: Request) => {
         .contains("extra", { submitted_via: "VEGANFARM Team" })
         .order("created_at", { ascending: false });
       if (submissionsError) return json({ error: "Could not load Team submissions." }, 500);
-      return json({ ok: true, submissions: submissions || [] });
+      const caseIds=(submissions||[]).map((row)=>row.id).filter(Boolean);
+      let notifications:Record<string,unknown>[]=[];
+      if(caseIds.length){
+        const {data:events,error:eventError}=await db.from("audit_log")
+          .select("record_id,action,created_at")
+          .in("record_id",caseIds)
+          .in("action",["Case approved","Case rejected","Public progress update","Case completed"])
+          .order("created_at",{ascending:false})
+          .limit(100);
+        if(eventError) return json({ error: "Could not load Team notifications." }, 500);
+        const caseById=new Map((submissions||[]).map((row)=>[String(row.id),row]));
+        notifications=(events||[]).map((event)=>({
+          case_code:caseById.get(String(event.record_id))?.case_code||"Case",
+          event:safeNotification(event.action),
+          created_at:event.created_at,
+        }));
+      }
+      return json({ ok: true, submissions: submissions || [], notifications });
     }
     if (payload.action !== "verify" || typeof payload.code !== "string") {
       return json({ error: "Invalid request." }, 400);
