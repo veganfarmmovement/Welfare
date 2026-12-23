@@ -317,13 +317,14 @@ console.log("Inline scripts parsed:", inlineCount);
 console.log("Case-photo upload call sites:", appUploads.length);
 
 for(const [path,title,route] of [
- ["../appeals/animal-welfare/index.html","Animal Welfare Appeals","animal-welfare-appeals"],
- ["../appeals/aashram-education/index.html","Aashram Education Appeals","aashram-education-appeals"],
- ["../appeals/social-welfare/index.html","Social Welfare Appeals","social-welfare-appeals"]
+ ["../appeals/animal-welfare/index.html","Animal Welfare Appeals","animal-welfare-appeals","animal"],
+ ["../appeals/aashram-education/index.html","Aashram Education Appeals","aashram-education-appeals","education"],
+ ["../appeals/social-welfare/index.html","Social Welfare Appeals","social-welfare-appeals","social"]
 ]){
  const page=read(path);
  assert.match(page,new RegExp('<title>'+title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' \\| VEGANFARM Movement</title>'),"Appeal share page must have a unique title");
  assert.match(page,new RegExp('og:description'),"Appeal share page must provide Open Graph description");
  assert.ok(page.includes("https://veganfarmmovement.github.io/Welfare/#"+route),"Appeal share page must link to the matching SPA route");
  assert.doesNotMatch(page,/window\.location\.replace/,"Share page must remain crawlable instead of auto-redirecting crawlers");
+ assert.ok(page.includes('class="project-visual '+slug+'"'),"Appeal share page must include its project-specific editorial panel");
 }

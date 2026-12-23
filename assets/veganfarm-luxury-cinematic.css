@@ -697,3 +697,17 @@ body>nav #menu .vf2-nav-cta,body>nav .vf2-nav-cta{background:#F5D928!important;c
 
 /* Keep the founder statement editorially balanced at every viewport. */
 .vf-lx-quote-layout .vf-lx-founder-quote h1{ text-wrap:balance; }
+
+
+/* Project-specific editorial panels: decorative graphics, not documentary photographs. */
+.vf-lx-appeal-visual{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:16/7;min-height:210px;overflow:hidden;margin:0 0 34px;padding:clamp(24px,4vw,48px);border:1px solid rgba(245,217,40,.32);background:linear-gradient(135deg,#173d2b,#0b2418);color:#fffdf2}
+.vf-lx-appeal-visual:before,.vf-lx-appeal-visual:after{content:"";position:absolute;border:1px solid currentColor;border-radius:50%;opacity:.16;pointer-events:none}
+.vf-lx-appeal-visual:before{width:290px;height:290px;right:-70px;top:-130px}
+.vf-lx-appeal-visual:after{width:190px;height:190px;right:25px;bottom:-120px}
+.vf-lx-appeal-visual-index,.vf-lx-appeal-visual-title,.vf-lx-appeal-visual-caption{position:relative;z-index:1}
+.vf-lx-appeal-visual-index{font-size:11px;font-weight:800;letter-spacing:.18em;opacity:.8}
+.vf-lx-appeal-visual-title{display:block;max-width:14ch;margin:auto 0;font:500 clamp(2.5rem,6.5vw,5rem)/.92 Georgia,serif;letter-spacing:-.045em;text-wrap:balance}
+.vf-lx-appeal-visual-caption{font-size:10px;font-weight:800;letter-spacing:.16em}
+.vf-lx-appeal-visual-education{background:linear-gradient(135deg,#f2e9cf,#c8a95d);color:#173526;border-color:rgba(23,53,38,.2)}
+.vf-lx-appeal-visual-social{background:linear-gradient(135deg,#e1eadf,#a9c1ad);color:#173526;border-color:rgba(23,53,38,.2)}
+@media(max-width:640px){.vf-lx-appeal-visual{aspect-ratio:4/3;min-height:180px;padding:24px}.vf-lx-appeal-visual-title{font-size:clamp(2.35rem,11vw,3.2rem)}}

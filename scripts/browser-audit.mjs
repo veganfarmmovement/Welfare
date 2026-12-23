@@ -48,10 +48,10 @@ try{
     if(route==='home'){
      item.founderQuote=await page.locator('#app .vf-lx-founder-quote').evaluate(el=>{
       const p=el.querySelector('.vf-lx-founder-quote-title')||el.querySelector('p'),f=el.querySelector('footer'),r=p?.getBoundingClientRect();
-      return {text:p?.innerText||'',attribution:f?.innerText||'',visible:!!r&&r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).opacity!=='0',withinViewport:!!r&&r.left>=-1&&r.right<=innerWidth+1,paragraphFits:!!p&&p.scrollWidth<=p.clientWidth+1};
+      return {text:p?.innerText||'',attribution:f?.innerText||'',visible:!!r&&r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).opacity!=='0',withinViewport:!!r&&r.left>=-1&&r.right<=innerWidth+1,paragraphFits:!!p&&p.scrollWidth<=p.clientWidth+1,fontSize:p?parseFloat(getComputedStyle(p).fontSize):0,withinFirstScreen:!!r&&r.top>=-1&&r.bottom<=innerHeight+1};
      }).catch(()=>null);
      const expected='Saving one innocent life may not change the whole world, but it proves that humanity still exists.';
-     if(!item.founderQuote||!item.founderQuote.text.includes(expected)||!item.founderQuote.attribution.includes('Harshit Dedhia')||!item.founderQuote.attribution.includes('Founder & Movement Lead · VEGANFARM Movement')||!item.founderQuote.visible||!item.founderQuote.withinViewport||!item.founderQuote.paragraphFits)report.errors.push({type:'founder-quote-hero-check-failed',actual:item.founderQuote,width});
+     if(!item.founderQuote||!item.founderQuote.text.includes(expected)||!item.founderQuote.attribution.includes('Harshit Dedhia')||!item.founderQuote.attribution.includes('Founder & Movement Lead · VEGANFARM Movement')||!item.founderQuote.visible||!item.founderQuote.withinViewport||!item.founderQuote.paragraphFits||!item.founderQuote.withinFirstScreen||item.founderQuote.fontSize<28)report.errors.push({type:'founder-quote-hero-check-failed',actual:item.founderQuote,width});
     }
     if(!item.loaded)report.errors.push({type:'blank-route',route,width});
     if(route==='home'){
@@ -66,8 +66,8 @@ try{
     }
     if(['appeals','animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals'].includes(route)){
      const body=await page.locator('#app').innerText();
-     item.appealContent={heading:body.slice(0,120),hasMainHeading:await page.locator('#app .vf-lx-appeal-index, #app .vf-lx-appeal-detail').count()>0,hasNoFakeFigures:!/(\d+\+\s*(students|beneficiaries|animals))/i.test(body)};
-     if(!item.appealContent.hasMainHeading||!item.appealContent.hasNoFakeFigures)report.errors.push({type:'appeal-page-content-failed',actual:item.appealContent,width});
+     item.appealContent={heading:body.slice(0,120),hasMainHeading:await page.locator('#app .vf-lx-appeal-index, #app .vf-lx-appeal-detail').count()>0,hasVisualPanel:await page.locator('#app .vf-lx-appeal-detail .vf-lx-appeal-visual').count()>0,hasNoFakeFigures:!/(\d+\+\s*(students|beneficiaries|animals))/i.test(body)};
+     if(!item.appealContent.hasMainHeading||!item.appealContent.hasVisualPanel||!item.appealContent.hasNoFakeFigures)report.errors.push({type:'appeal-page-content-failed',actual:item.appealContent,width});
     }
     if(route==='funding'&&localPreview){
      await page.waitForFunction(()=>document.querySelector('#vf-funding-appeals')?.innerText.toLowerCase().includes('live funding dashboard could not be loaded'),null,{timeout:5000}).catch(()=>{});
@@ -141,7 +141,7 @@ try{
  report.assetCacheCheck=await page.evaluate(()=>{
   const required=['veganfarm-luxury-cinematic.css','veganfarm-founder-admin.css','veganfarm-frontend-v2.js','veganfarm-frontend-v2.css','veganfarm-public-applications.js','veganfarm-founder-admin.js','veganfarm-luxury-cinematic.js','veganfarm-private-case-photos.js'];
   const refs=Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"][href]')).map(el=>el.src||el.href);
-  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null,expectedVersion:name==='veganfarm-private-case-photos.js'?'20261214-live-audit-2':name==='veganfarm-luxury-cinematic.css'?'20261223-reconciled-visual-1':name==='veganfarm-founder-admin.css'?'20261219-no-white-flash-1':name==='veganfarm-luxury-cinematic.js'?'20261223-reconciled-visual-1':name==='veganfarm-frontend-v2.js'?'20261223-reconciled-visual-1':name==='veganfarm-frontend-v2.css'?'20261222-in-person-education-1':name==='veganfarm-public-applications.js'?'20261223-reconciled-visual-1':'20261214-live-audit-1'};});
+  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null,expectedVersion:name==='veganfarm-private-case-photos.js'?'20261214-live-audit-2':name==='veganfarm-luxury-cinematic.css'?'20261223-appeal-visuals-1':name==='veganfarm-founder-admin.css'?'20261219-no-white-flash-1':name==='veganfarm-luxury-cinematic.js'?'20261223-appeal-visuals-1':name==='veganfarm-frontend-v2.js'?'20261223-reconciled-visual-1':name==='veganfarm-frontend-v2.css'?'20261222-in-person-education-1':name==='veganfarm-public-applications.js'?'20261223-reconciled-visual-1':'20261214-live-audit-1'};});
  });
  const staleAssets=report.assetCacheCheck.filter(x=>x.version!==x.expectedVersion);
  if(staleAssets.length)report.errors.push({type:'stale-asset-cache-versions',assets:staleAssets});
