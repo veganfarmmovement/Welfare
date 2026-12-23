@@ -14,7 +14,7 @@ on:
       - '.github/workflows/browser-regression.yml'
       - '.github/workflows/live-site-smoke.yml'
   push:
-    branches: [main, development/platform-transformation, frontend/rebuild-v2]
+    branches: [main, development/platform-transformation, frontend/rebuild-v2, design/premium-movement-experience]
   workflow_dispatch:
 
 permissions:
