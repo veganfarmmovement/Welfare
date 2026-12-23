@@ -18,12 +18,33 @@ revoke all on table public.case_public_events from public, anon, authenticated;
 grant select on table public.case_public_events to anon, authenticated;
 grant all on table public.case_public_events to service_role;
 
+create or replace function public.vf_case_event_is_public(p_case_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.rescue_cases rc
+    where rc.id = p_case_id
+      and (
+        (rc.publication = 'published' and coalesce(rc.extra->>'completed','false') <> 'true')
+        or (rc.publication = 'archived' and rc.extra->>'completed' = 'true')
+      )
+  );
+$function$;
+
+revoke all on function public.vf_case_event_is_public(uuid) from public;
+grant execute on function public.vf_case_event_is_public(uuid) to anon, authenticated, service_role;
+
 drop policy if exists case_public_events_read_published on public.case_public_events;
 create policy case_public_events_read_published
 on public.case_public_events
 for select
 to anon, authenticated
-using (is_public = true);
+using (is_public = true and public.vf_case_event_is_public(case_id));
 
 do $$
 begin
