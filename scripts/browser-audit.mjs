@@ -16,6 +16,7 @@ const report={base,widths,routes,routeChecks:[],errors:[],networkFailures:[],ext
 let activeRoute='',activeWidth=0;
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
+if(localPreview)await page.routeWebSocket('wss://isijlklxfdqhrlpjxadj.supabase.co/**',ws=>ws.close({code:1000,reason:'Realtime disabled in isolated mock audit'}));
 page.on('pageerror',e=>report.errors.push({type:'pageerror',message:e.message,route:activeRoute,width:activeWidth}));
 let mockBackendRequests=0;
 if(localPreview){
@@ -228,6 +229,10 @@ try{
 
  // Capture the new public design at a phone viewport for review.
  const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+ if(localPreview){
+  await mobilePage.routeWebSocket('wss://isijlklxfdqhrlpjxadj.supabase.co/**',ws=>ws.close({code:1000,reason:'Realtime disabled in isolated mock audit'}));
+  await mobilePage.route('https://isijlklxfdqhrlpjxadj.supabase.co/**',async route=>{const url=new URL(route.request().url()),cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,prefer,range','Content-Type':'application/json'};if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers:cors,body:''});return;}let data={ok:true,appeals:[],grants:[],donations:[],totals:{}};if(url.pathname.includes('/rest/v1/')||url.pathname.includes('/rpc/'))data=[];else if(url.pathname.includes('/auth/v1/'))data={};await route.fulfill({status:200,headers:cors,body:JSON.stringify(data)});});
+ }
  try{
   for(const route of ['home','animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals']){
    await mobilePage.goto(base+'#'+route,{waitUntil:'domcontentloaded',timeout:45000});
