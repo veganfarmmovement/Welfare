@@ -20,8 +20,9 @@ const sha = async (v:string) => {
 const token = () => [...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,"0")).join("");
 const ip = (r:Request) => r.headers.get("cf-connecting-ip") || r.headers.get("x-real-ip") || r.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 const safe = (v:unknown,max=4000) => typeof v==="string" ? v.trim().slice(0,max) : "";
-async function audit(module:string,action:string,id:string,detail:string) {
-  await db!.from("audit_log").insert({actor:null,actor_role:"founder",module,action,record_id:id,record_ref:id,detail});
+async function audit(module:string,action:string,id:string,detail:string,sessionToken:string) {
+  const sessionFingerprint=(await sha(sessionToken)).slice(0,16);
+  await db!.from("audit_log").insert({actor:null,actor_role:"founder",module,action,record_id:id,record_ref:id,detail:detail+" Shared Founder-session fingerprint: "+sessionFingerprint});
 }
 async function valid(tokenValue:string) {
   if(!/^[0-9a-f]{64}$/.test(tokenValue)) return false;
@@ -183,7 +184,7 @@ Deno.serve(async (req:Request)=>{
     });
     if(error||!data) return reply({error:error?.message||"Case not found."},400);
     const caseEvent=patch.extra&&((patch.extra as Record<string,unknown>).completed===true)?"Case completed":publication==="published"?"Case approved":publication==="rejected"?"Case rejected":"Case status updated";
-    await audit("Rescue Appeals",caseEvent,id,"Founder changed the case review state.");
+    await audit("Rescue Appeals",caseEvent,id,"Founder changed the case review state.",session);
     return reply({ok:true,case:data});
   }
   if(action==="donation_review") {
@@ -215,7 +216,7 @@ Deno.serve(async (req:Request)=>{
     } else {
       await db.from("public_donation_feed").delete().eq("donation_id",id);
     }
-    await audit("Donations","Donation "+status,id,"Founder reviewed payment as "+status);
+    await audit("Donations","Donation "+status,id,"Founder reviewed payment as "+status,session);
     return reply({ok:true,donation:data});
   }
   if(action==="expense_review") {
@@ -226,7 +227,7 @@ Deno.serve(async (req:Request)=>{
     if(body.amount!==undefined) { const n=Number(body.amount); if(!Number.isFinite(n)||n<=0)return reply({error:"Enter a valid expense amount."},400); patch.amount=n; }
     const {data,error}=await db.from("expenses").update(patch).eq("id",id).select("*").maybeSingle();
     if(error||!data)return reply({error:error?.message||"Expense not found."},400);
-    await audit("Expenses","Expense "+status,id,"Founder updated expense status to "+status);
+    await audit("Expenses","Expense "+status,id,"Founder updated expense status to "+status,session);
     return reply({ok:true,expense:data});
   }
   if(action==="case_update") {
@@ -234,14 +235,14 @@ Deno.serve(async (req:Request)=>{
     if(!id||!note)return reply({error:"Enter a case update."},400);
     const {error}=await db.from("case_updates").insert({case_id:id,note,public_visible:body.public_visible===true,created_by:null});
     if(error)return reply({error:error.message},400);
-    await audit("Rescue Appeals",body.public_visible===true?"Public progress update":"Private case note added",id,body.public_visible===true?"Founder published a public progress update.":"Founder added a private case note.");
+    await audit("Rescue Appeals",body.public_visible===true?"Public progress update":"Private case note added",id,body.public_visible===true?"Founder published a public progress update.":"Founder added a private case note.",session);
     return reply({ok:true});
   }
   if(action==="message_handled") {
     const id=safe(body.id,80);
     const {error}=await db.from("contact_messages").update({handled:body.handled===true}).eq("id",id);
     if(error)return reply({error:error.message},400);
-    await audit("Messages","Message status updated",id,"Founder updated contact message status");
+    await audit("Messages","Message status updated",id,"Founder updated contact message status",session);
     return reply({ok:true});
   }
   if(action==="volunteer_review") {
@@ -249,7 +250,7 @@ Deno.serve(async (req:Request)=>{
     if(!id||!["new","reviewed","approved","rejected"].includes(status))return reply({error:"Invalid volunteer review."},400);
     const {error}=await db.from("volunteer_applications").update({status,reviewed_at:new Date().toISOString(),reviewed_by:null}).eq("id",id);
     if(error)return reply({error:error.message},400);
-    await audit("Volunteers","Volunteer "+status,id,"Founder reviewed volunteer application");
+    await audit("Volunteers","Volunteer "+status,id,"Founder reviewed volunteer application",session);
     return reply({ok:true});
   }
   if(action==="story_update") {
@@ -261,7 +262,7 @@ Deno.serve(async (req:Request)=>{
     if(body.location!==undefined)patch.location=safe(body.location,180);
     const {error}=await db.from("stories").update(patch).eq("id",id);
     if(error)return reply({error:error.message},400);
-    await audit("Stories","Story updated",id,"Founder updated a story");
+    await audit("Stories","Story updated",id,"Founder updated a story",session);
     return reply({ok:true});
   }
   if(action==="setting_update") {
@@ -269,7 +270,7 @@ Deno.serve(async (req:Request)=>{
     if(!key||body.value===undefined)return reply({error:"Invalid setting."},400);
     const {error}=await db.from("site_settings").upsert({key,value:body.value,updated_at:new Date().toISOString()},{onConflict:"key"});
     if(error)return reply({error:error.message},400);
-    await audit("Website","Setting updated",key,"Founder updated website setting");
+    await audit("Website","Setting updated",key,"Founder updated website setting",session);
     return reply({ok:true});
   }
   if(action==="profile_update") {
@@ -277,7 +278,7 @@ Deno.serve(async (req:Request)=>{
     if(!id||!["pending","approved","rejected","suspended"].includes(status)||!["founder","team"].includes(role))return reply({error:"Invalid team account update."},400);
     const {error}=await db.from("profiles").update({status,role}).eq("id",id);
     if(error)return reply({error:error.message},400);
-    await audit("Team","Team profile updated",id,"Founder updated Team account status and role");
+    await audit("Team","Team profile updated",id,"Founder updated Team account status and role",session);
     return reply({ok:true});
   }
   if(action==="change_founder_code") {
@@ -285,7 +286,7 @@ Deno.serve(async (req:Request)=>{
     if(newPin.length<8)return reply({error:"Use at least 8 characters for the Founder code."},400);
     const {data,error}=await db.rpc("vf_founder_pin_change",{p_new_pin:newPin});
     if(error||data!==true)return reply({error:error?.message||"Founder code could not be changed."},400);
-    await audit("Security","Founder access code changed","founder","Founder rotated the server-side access code");
+    await audit("Security","Founder access code changed","founder","Founder rotated the server-side access code",session);
     return reply({ok:true});
   }
   return reply({error:"Unknown action."},400);
