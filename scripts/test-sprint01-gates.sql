@@ -22,5 +22,16 @@ begin
  update private.veganfarm_team_gate_config set code_hash='synthetic-rotated-hash' where id=true;
  if public.vf_team_gate_session_valid(t) then raise exception 'Rotated token accepted'; end if;
  if public.vf_team_gate_revoke('invalid') then raise exception 'Malformed token accepted'; end if;
+  update private.veganfarm_team_gate_config set code_hash=extensions.crypt('synthetic-team-code',extensions.gen_salt('bf')),enabled=true where id=true;
+ if not public.vf_team_gate_verify('synthetic-team-code',t,ip) then raise exception 'Team login failed'; end if;
+ if not public.vf_team_gate_session_valid(t) then raise exception 'Issued session invalid'; end if;
+ perform public.vf_team_gate_revoke(t);
+ if public.vf_team_gate_session_valid(t) then raise exception 'Logged out session accepted'; end if;
+ insert into public.vf_admin_pin(id,pin_hash,updated_at) values(true,extensions.crypt('synthetic-founder-old',extensions.gen_salt('bf')),now()) on conflict(id) do update set pin_hash=excluded.pin_hash,updated_at=excluded.updated_at;
+ if not public.vf_founder_gate_verify('synthetic-founder-old',t,ip) then raise exception 'Founder login failed'; end if;
+ if not public.vf_founder_pin_change('synthetic-founder-new') then raise exception 'Founder rotation failed'; end if;
+ if public.vf_founder_gate_session_valid(t) then raise exception 'Founder session survived rotation'; end if;
+ if public.vf_founder_gate_verify('synthetic-founder-old',t,ip) then raise exception 'Old Founder code accepted'; end if;
+ if not public.vf_founder_gate_verify('synthetic-founder-new',t,ip) then raise exception 'New Founder code rejected'; end if;
 end $$;
 rollback;
