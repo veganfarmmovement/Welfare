@@ -5,6 +5,7 @@ create table if not exists public.case_public_events (
   id uuid primary key default gen_random_uuid(),
   case_id uuid not null references public.rescue_cases(id) on delete cascade,
   event_type text not null check (event_type in ('approved','progress','completed')),
+  is_public boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -21,17 +22,7 @@ create policy case_public_events_read_published
 on public.case_public_events
 for select
 to anon, authenticated
-using (
-  exists (
-    select 1
-    from public.rescue_cases rc
-    where rc.id = case_public_events.case_id
-      and (
-        rc.publication = 'published'
-        or (rc.publication = 'archived' and rc.extra->>'completed' = 'true')
-      )
-  )
-);
+using (is_public = true);
 
 do $$
 begin
