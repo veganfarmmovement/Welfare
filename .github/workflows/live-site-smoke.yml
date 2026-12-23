@@ -36,7 +36,7 @@ jobs:
           READY=0
           for attempt in $(seq 1 36); do
             if curl --fail --silent --show-error "${BASE_URL}?audit=${GITHUB_SHA}" -o /tmp/veganfarm-live.html 2>/dev/null \
-              && grep -q '2026-12-23-final-more-nav-2' /tmp/veganfarm-live.html; then
+              && grep -q '2026-12-23-appeal-visuals-1' /tmp/veganfarm-live.html; then
               READY=1
               break
             fi
