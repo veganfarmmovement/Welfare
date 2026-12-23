@@ -174,6 +174,23 @@ try{
   const grid=await page.locator('#vf-team-case-form .vf-case-grid').first().evaluate(e=>({columns:getComputedStyle(e).gridTemplateColumns.split(' ').length}));
   if(grid.columns!==1)report.errors.push({type:'team-form-mobile-layout-failed',kind,actual:grid});
  }
+ await page.evaluate(()=>window.showTeamCaseForm('Project'));
+ const projectForm=page.locator('#vf-team-case-form form.vf-case-form');
+ const projectFields=await projectForm.locator('input,select,textarea').evaluateAll(es=>es.map(e=>e.name).filter(Boolean));
+ const projectRequired=await projectForm.locator('[required]').evaluateAll(es=>es.map(e=>e.name));
+ const projectOptions=await projectForm.locator('select[name="project"] option').allTextContents();
+ const projectGrid=await projectForm.locator('.vf-case-grid').first().evaluate(e=>({display:getComputedStyle(e).display,columns:getComputedStyle(e).gridTemplateColumns.split(' ').length}));
+ const expectedProject=['project','n','loc','activity_type','beneficiary_count','desc','photo','vname','vphone'];
+ const missingProject=expectedProject.filter(x=>!projectFields.includes(x)||!projectRequired.includes(x)&&x!=='beneficiary_count');
+ const projectCheck={fields:projectFields,missing:missingProject,options:projectOptions,grid:projectGrid};
+ report.projectCaseForm=projectCheck;
+ if(missingProject.length||projectOptions.join('|')!=='Animal Welfare|English Speaking Classes|Social Welfare'||projectGrid.display!=='grid'||projectGrid.columns!==2)report.errors.push({type:'project-case-form-render-failed',actual:projectCheck});
+ await save('team-project-case-form-desktop.png',true);
+ await page.setViewportSize({width:390,height:844});
+ await page.evaluate(()=>window.showTeamCaseForm('Project'));
+ const projectMobileGrid=await page.locator('#vf-team-case-form .vf-case-grid').first().evaluate(e=>({columns:getComputedStyle(e).gridTemplateColumns.split(' ').length}));
+ if(projectMobileGrid.columns!==1)report.errors.push({type:'project-case-form-mobile-layout-failed',actual:projectMobileGrid});
+ await page.setViewportSize({width:1440,height:1000});
  const submitHandler=await page.evaluate(()=>String(window.tNew));
  report.teamSubmitHandler={secureEdgeFunction:submitHandler.includes('veganfarm-team-gate'),usesGateToken:submitHandler.includes('gateToken()')&&submitHandler.includes("fd.set('token',token)"),usesFormData:submitHandler.includes('new FormData(form)')};
  if(!report.teamSubmitHandler.secureEdgeFunction||!report.teamSubmitHandler.usesGateToken||!report.teamSubmitHandler.usesFormData)report.errors.push({type:'team-submit-handler-not-secure',actual:report.teamSubmitHandler});
