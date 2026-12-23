@@ -109,8 +109,10 @@
       if(!sb)throw new Error('The live data service is not available. Please refresh the page.');
       var r=await sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}});
       if(r.error)throw r.error;if(!r.data||r.data.ok!==true)throw new Error(r.data&&r.data.error||'The funding dashboard could not be loaded.');
+      if(!Array.isArray(r.data.appeals))throw new Error('Invalid funding response');
+      if(r.data.appeals.some(function(a){return a.raised_amount==null||!Number.isFinite(Number(a.raised_amount));}))throw new Error('Unverified funding amount');
       cache=r.data;render();
-    }catch(e){if(area)area.innerHTML='<div class="vf-funding-error">The live funding dashboard could not be loaded. Please use Refresh dashboard to try again.</div>';console.error('VEGANFARM funding dashboard:',e);}
+    }catch(e){cache=null;window.vfApprovedGrantOptions=[];var updated=document.getElementById('vf-funding-last-updated');if(updated)updated.textContent='Live data unavailable';if(area)area.innerHTML='<div class="vf-funding-error">The live funding dashboard could not be loaded. Please use Refresh dashboard to try again.</div>';console.error('VEGANFARM funding dashboard:',e);}
     finally{loading=false;}
   }
   function loadGrantOptions(){
