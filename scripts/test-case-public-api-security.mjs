@@ -5,6 +5,7 @@ const publicApi=fs.readFileSync('supabase/functions/veganfarm-public-application
 const teamGate=fs.readFileSync('supabase/functions/veganfarm-team-gate/index.ts','utf8');
 const founderAdmin=fs.readFileSync('supabase/functions/veganfarm-founder-admin/index.ts','utf8');
 const appealUi=fs.readFileSync('assets/veganfarm-luxury-cinematic.js','utf8');
+const impactUi=fs.readFileSync('assets/veganfarm-frontend-v2.js','utf8');
 const start=publicApi.indexOf('if(action==="list_funding_dashboard")');
 const end=publicApi.indexOf('if(action==="list_adoptions")',start);
 assert.ok(start>=0&&end>start,'Public dashboard action must be identifiable');
@@ -25,6 +26,8 @@ assert.match(teamGate,/actor_role: "team"/,'Team submissions must create a role-
 assert.match(teamGate,/self-reported identity/,'Shared Team-gate audit attribution must be explicitly identified as self-reported');
 assert.match(founderAdmin,/if\(!await valid\(session\)\)/,'Founder admin actions must require a valid Founder session');
 assert.match(founderAdmin,/vf_founder_case_review/,'Case review must pass through the Founder-authorised database RPC');
+assert.match(founderAdmin,/verified outcome before completing this case/,'Completion must require a verified outcome');
+assert.match(founderAdmin,/approved case photograph is required before completing this case/,'Completion must require an approved case photo');
 assert.doesNotMatch(founderAdmin,/storage\\/v1\\/object\\/public\\/case-photos/,'Completion must not assume the private case-photos bucket is public');
 assert.match(appealUi,/publication==='published'/,'Project appeal feeds must render only published cases');
 assert.match(appealUi,/setInterval\(function\(\).*refreshProjectAppealFeed/s,'Project appeal feeds must poll as a no-Realtime fallback');
