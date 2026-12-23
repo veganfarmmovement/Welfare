@@ -132,7 +132,7 @@ function buildHeader(){
  nav.className='vf2-nav';
  var wrap=nav.querySelector('.wrap');if(!wrap)return;
  var logo=wrap.querySelector('.logo');
- if(logo){logo.className='vf2-brand';logo.setAttribute('aria-label','VEGANFARM Movement home');logo.innerHTML=logo.innerHTML.replace(/<small>Movement<\\/small>/,'<span class="vf2-brand-caption">INDEPENDENT WELFARE MOVEMENT</span>')}
+ if(logo){logo.className='vf2-brand';logo.setAttribute('aria-label','VEGANFARM Movement home');logo.innerHTML=logo.innerHTML.replace('<small>Movement</small>','<span class="vf2-brand-caption">INDEPENDENT WELFARE MOVEMENT</span>')}
  var menu=wrap.querySelector('#menu');
  if(menu){
   menu.className='vf2-menu';
