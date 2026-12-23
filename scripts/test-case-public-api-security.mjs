@@ -48,7 +48,9 @@ assert.doesNotMatch(appealUi,/table:'rescue_cases'|table:'case_updates'/,'Realti
 assert.match(appealUi,/window\.setInterval\(refreshAllProjectAppealFeeds,15000\)/,'Polling must remain available as a Realtime fallback');
 assert.match(realtimeMigration,/create table if not exists public\.case_public_events/i,'Branch migration must create a minimal public event table');
 assert.match(realtimeMigration,/event_type text not null check \(event_type in \('approved','progress','completed'\)\)/,'Public event table must allow only safe lifecycle event types');
-assert.match(realtimeMigration,/using \(is_public = true\)/,'Public event rows must be explicitly approved for public visibility');
+assert.match(realtimeMigration,/using \(is_public = true and public\.vf_case_event_is_public\(case_id\)\)/,'Realtime events must be rechecked against current case publication status');
+assert.match(realtimeMigration,/security definer[\\s\\S]*set search_path = ''/i,'Public event visibility helper must use a locked search path');
+assert.match(realtimeMigration,/revoke all on function public\.vf_case_event_is_public\(uuid\) from public/i,'Public event helper must not retain default PUBLIC execute');
 assert.match(realtimeMigration,/revoke all on table public\.case_public_events from public, anon, authenticated/i,'Public event table must begin with no inherited client privileges');
 assert.match(realtimeMigration,/grant select on table public\.case_public_events to anon, authenticated/i,'Public clients must have read-only access to the safe event table');
 assert.match(realtimeMigration,/grant all on table public\.case_public_events to service_role/i,'Only the server service role must write public events');
