@@ -693,3 +693,7 @@ body>nav #menu .vf2-nav-cta,body>nav .vf2-nav-cta{background:#F5D928!important;c
 .vf-lx-story-list>a:hover{background:#fffefa}
 .vf-lx-story-empty{padding:24px;background:#fffefa;color:#68756b;border-left:2px solid #c9ad78}
 @media(max-width:760px){.vf-lx-story-list{grid-template-columns:1fr}.vf-lx-story-list>a{min-height:125px;padding:20px}}
+
+
+/* Keep the founder statement editorially balanced at every viewport. */
+.vf-lx-quote-layout .vf-lx-founder-quote h1{ text-wrap:balance; }
