@@ -29,13 +29,30 @@ function refreshProjectAppealFeed(project,id){
   host.innerHTML=rows.length?'<div class="vf-lx-appeal-case-list">'+rows.map(function(c){var updates=Array.isArray(c.updates)?c.updates:[];return '<article>'+(c.photo_url?'<img class="vf-lx-appeal-case-photo" src="'+esc(c.photo_url)+'" alt="'+esc(c.title||'Welfare case')+' — approved case photograph" loading="lazy" decoding="async">':'')+'<span>'+esc(c.location||'Location not publicly specified')+'</span><strong>'+esc(c.title||'Welfare case')+'</strong><small>'+esc(c.case_code||c.reference||'')+' · '+esc(c.status||'Approved')+'</small>'+(Number(c.target_amount)>0?'<small>Founder-approved target: ₹'+Number(c.target_amount).toLocaleString('en-IN')+'</small>':'')+(updates.length?'<div class="vf-lx-public-updates"><b>Public progress updates</b>'+updates.map(function(u){return '<p>'+esc(u.note||'')+' <small>'+esc(String(u.created_at||'').slice(0,10))+'</small></p>';}).join('')+'</div>':'')+'</article>';}).join('')+'</div>':'<p class="note">There are no active public cases in this project at the moment. New cases appear here only after Founder approval and publication.</p>';
  }).catch(function(){host.innerHTML='<p class="note">Approved public cases could not be loaded. Please refresh the page.</p>';}).finally(function(){var current=document.getElementById(id);if(current)current.dataset.loading='0';});
 }
+function bindProjectAppealRealtime(sb){
+ if(window.__vfProjectAppealRealtimeBound||!sb||typeof sb.channel!=='function')return;
+ window.__vfProjectAppealRealtimeBound=true;
+ try{
+  var channel=sb.channel('vf-public-case-feed')
+   .on('postgres_changes',{event:'*',schema:'public',table:'rescue_cases'},function(){refreshAllProjectAppealFeeds();})
+   .on('postgres_changes',{event:'*',schema:'public',table:'case_updates'},function(){refreshAllProjectAppealFeeds();})
+   .subscribe(function(status){if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){window.__vfProjectAppealRealtimeBound=false;}});
+  window.__vfProjectAppealRealtimeChannel=channel;
+ }catch(e){window.__vfProjectAppealRealtimeBound=false;}
+}
+function refreshAllProjectAppealFeeds(){
+ var feeds=window.__vfProjectAppealFeeds||{};
+ Object.keys(feeds).forEach(function(id){if(document.getElementById(id))refreshProjectAppealFeed(feeds[id],id);});
+}
 function projectAppealList(project,id){
  if(!window.__vfProjectAppealFeeds)window.__vfProjectAppealFeeds={};
  window.__vfProjectAppealFeeds[id]=project;
+ var sb=window.vfSupabase;
+ bindProjectAppealRealtime(sb);
  if(!window.__vfProjectAppealRefreshBound){
   window.__vfProjectAppealRefreshBound=true;
-  window.setInterval(function(){var feeds=window.__vfProjectAppealFeeds||{};Object.keys(feeds).forEach(function(id){if(document.getElementById(id))refreshProjectAppealFeed(feeds[id],id);});},15000);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden){var feeds=window.__vfProjectAppealFeeds||{};Object.keys(feeds).forEach(function(id){if(document.getElementById(id))refreshProjectAppealFeed(feeds[id],id);});}});
+  window.setInterval(refreshAllProjectAppealFeeds,15000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshAllProjectAppealFeeds();});
  }
  setTimeout(function(){refreshProjectAppealFeed(project,id);},120);
  return '<div class="vf-lx-project-case-feed" id="'+esc(id)+'" aria-live="polite"><p class="note">Loading Founder-approved public cases…</p></div>';
