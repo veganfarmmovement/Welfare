@@ -66,8 +66,8 @@ assert.match(frontendJs,/Completed work across our projects/,"Impact page must i
 assert.match(frontendJs,/x\.support_completed===true/,"Impact page must only include Founder-completed support records");
 assert.match(frontendJs,/x\.treatment_completed/,"Impact page must distinguish treatment completion from fundraising closure");
 assert.match(edgeSource,/treatment_status/,"The public case query must select treatment status for accurate Impact labels.");
-assert.match(frontendJs,/ILLUSTRATIVE IMAGE · NOT CASE PHOTO/,"Illustrative animal images must be visibly labelled and never presented as genuine case photographs");
-assert.match(frontendJs,/vf-impact-photo-label/,"Impact cards must render an explicit illustrative-photo label");
+assert.match(frontendJs,/!!x\.outcome&&!!x\.photo_url/,"Impact must require a verified outcome and an approved case photograph");
+assert.doesNotMatch(frontendJs,/vf-impact-media-illustrative|ILLUSTRATIVE IMAGE · NOT CASE PHOTO/,"Impact must not substitute illustrative stock photographs for approved case evidence");
 assert.ok(edgeSource.includes('let photo="";')&&edgeSource.includes("if(row.photo_path)"),"The public Impact API must resolve the private uploaded case photo before considering a legacy photo URL");
 assert.match(frontendJs,/vf-impact-grid/,"Impact records must use the responsive card grid");
 assert.match(frontendJs,/x\.completed_amount/,"Impact cards must use recorded completed support amounts");
