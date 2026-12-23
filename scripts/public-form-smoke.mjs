@@ -143,7 +143,7 @@ try{
     await form.locator('[name="vphone"]').fill('9999999999');
     await form.locator('[name="photo"]').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=','base64')});
     if(project==='Animal Welfare'){
-      await form.locator('[name="animal_type"]').fill('Dog');
+      await form.locator('[name="animal_type"]').selectOption({label:'Dog'});
       await form.locator('[name="fn"]').fill('1');
       await form.locator('[name="food_type"]').fill('Dry food');
       await form.locator('[name="frequency"]').fill('Daily');
