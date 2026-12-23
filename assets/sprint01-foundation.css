@@ -1,0 +1,4 @@
+:root{--vf-forest:#153D30;--vf-ivory:#F8F4E8;--vf-gold:#C5A66A;--vf-focus:#153D30;--vf-space:1rem}
+:where(button,a,input,select,textarea):focus-visible{outline:3px solid var(--vf-focus);outline-offset:3px}
+.vf-funding-error{border:1px solid var(--vf-gold);padding:var(--vf-space);border-radius:12px;background:var(--vf-ivory);color:var(--vf-forest)}
+@media(max-width:600px){.vf-team-access-form button,.vf-funding-card-actions a{min-height:44px}.vf-funding-card-actions{flex-wrap:wrap}}
