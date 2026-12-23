@@ -182,7 +182,7 @@ async function handle(req: Request) {
           else if(stored.startsWith("rescue-case-photos/")) photo=await signed("rescue-case-photos",stored.slice(19),3600)||"";
           else photo=await signed("case-photos",stored,3600)||await signed("rescue-case-photos",stored,3600)||"";
         }
-        if(!photo) photo=safe(row.photo_url,1000);
+        if(!photo && !row.photo_path) photo=safe(row.photo_url,1000);
         const allowedProjects=["Animal Welfare","English Speaking Classes","Social Welfare"];
         const project=allowedProjects.includes(String(row.extra&&row.extra.project))?String(row.extra.project):"Animal Welfare";
         const completed=row.extra&&row.extra.completed===true||/^(completed|recovered|closed)$/i.test(String(row.status||""));
