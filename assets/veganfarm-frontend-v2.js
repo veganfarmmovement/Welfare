@@ -110,7 +110,7 @@ P.impact=function(){
   }).catch(function(){host.innerHTML='<p class="vf2-muted">Could not load past work. Please refresh the page.</p>';});
  }
  setTimeout(loadImpact,100);
- if(!window.__vfImpactRefreshBound){window.__vfImpactRefreshBound=true;window.addEventListener('hashchange',function(){if(location.hash==='#impact')setTimeout(loadImpact,100);});document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#impact')loadImpact();});window.setInterval(function(){if(location.hash==='#impact'&&!document.hidden)loadImpact();},30000);}
+ if(!window.__vfImpactRefreshBound){window.__vfImpactRefreshBound=true;window.addEventListener('hashchange',function(){if(location.hash==='#impact')setTimeout(loadImpact,100);});document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#impact')loadImpact();});window.setInterval(function(){if(location.hash==='#impact'&&!document.hidden)loadImpact();},15000);}
  return root;
 };
 P.home=home;
