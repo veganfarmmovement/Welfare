@@ -711,3 +711,6 @@ body>nav #menu .vf2-nav-cta,body>nav .vf2-nav-cta{background:#F5D928!important;c
 .vf-lx-appeal-visual-education{background:linear-gradient(135deg,#f2e9cf,#c8a95d);color:#173526;border-color:rgba(23,53,38,.2)}
 .vf-lx-appeal-visual-social{background:linear-gradient(135deg,#e1eadf,#a9c1ad);color:#173526;border-color:rgba(23,53,38,.2)}
 @media(max-width:640px){.vf-lx-appeal-visual{aspect-ratio:4/3;min-height:180px;padding:24px}.vf-lx-appeal-visual-title{font-size:clamp(2.35rem,11vw,3.2rem)}}
+
+/* Project-specific public case feeds */
+.vf-lx-project-case-feed{margin:18px 0 28px}.vf-lx-project-case-feed .vf-lx-appeal-case-list{display:grid;gap:10px}.vf-lx-project-case-feed .vf-lx-appeal-case-list article{display:grid;gap:5px;padding:16px 18px;border:1px solid var(--vf-lx-line,#e6e8df);border-radius:12px;background:rgba(255,255,255,.72)}.vf-lx-project-case-feed .vf-lx-appeal-case-list article strong{font-size:1rem;color:var(--vf-lx-ink,#24352b)}.vf-lx-project-case-feed .vf-lx-appeal-case-list article span,.vf-lx-project-case-feed .vf-lx-appeal-case-list article small{font-size:.82rem;color:var(--vf-lx-muted,#69746a)}
