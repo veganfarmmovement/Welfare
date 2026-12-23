@@ -6,6 +6,7 @@ const teamGate=fs.readFileSync('supabase/functions/veganfarm-team-gate/index.ts'
 const founderAdmin=fs.readFileSync('supabase/functions/veganfarm-founder-admin/index.ts','utf8');
 const appealUi=fs.readFileSync('assets/veganfarm-luxury-cinematic.js','utf8');
 const impactUi=fs.readFileSync('assets/veganfarm-frontend-v2.js','utf8');
+const privateDocsMigration=fs.readFileSync('supabase/migrations/20261223120000_private_case_documents.sql','utf8');
 const start=publicApi.indexOf('if(action==="list_funding_dashboard")');
 const end=publicApi.indexOf('if(action==="list_adoptions")',start);
 assert.ok(start>=0&&end>start,'Public dashboard action must be identifiable');
