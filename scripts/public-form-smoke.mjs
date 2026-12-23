@@ -202,9 +202,43 @@ try{
     await page.close();
   }
 
+  // Mocked pending -> approved -> progress -> completed lifecycle with automatic polling.
+  {
+    const page=await newMockedPage();
+    await page.clock.install();
+    let lifecycle='pending';
+    const caseCode='VF-LIFECYCLE-SYNTH';
+    await page.route('https://isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-public-applications',async route=>{
+      let row={id:'synthetic-lifecycle',publication:'pending_review',project:'Social Welfare',support_category:'Social Welfare',appeal_kind:'Social Welfare',title:'Synthetic lifecycle case',case_code:caseCode,status:'Awaiting review',completed:false,support_completed:false};
+      if(lifecycle==='approved')row={...row,publication:'published',status:'Approved'};
+      if(lifecycle==='progress')row={...row,publication:'published',status:'Approved',updates:[{note:'Synthetic progress update recorded.',created_at:'2026-12-23T12:00:00Z'}]};
+      if(lifecycle==='completed')row={...row,publication:'archived',status:'Completed',completed:true,support_completed:true,outcome:'Synthetic verified completion outcome.',description:'Synthetic completed case summary.',photo_url:'https://example.test/lifecycle-approved-photo.png',photo_is_illustrative:false,completed_amount:100,updates:[{note:'Synthetic progress update recorded.',created_at:'2026-12-23T12:00:00Z'}]};
+      await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,appeals:[row],donations:[],totals:{}})});
+    });
+    await page.goto(new URL('#social-welfare-appeals',base).toString(),{waitUntil:'domcontentloaded'});
+    await page.clock.fastForward(120);
+    assert.ok(!(await page.locator('#vf-lx-social-cases').innerText()).includes(caseCode),'Pending case must remain hidden');
+    lifecycle='approved';
+    await page.clock.fastForward(15000);
+    await page.getByText('Synthetic lifecycle case',{exact:true}).waitFor({state:'visible',timeout:10000});
+    lifecycle='progress';
+    await page.clock.fastForward(15000);
+    await page.getByText('Synthetic progress update recorded.',{exact:false}).waitFor({state:'visible',timeout:10000});
+    lifecycle='completed';
+    await page.clock.fastForward(15000);
+    await page.waitForFunction(code=>!(document.getElementById('vf-lx-social-cases')?.innerText||'').includes(code),caseCode,{timeout:10000});
+    await page.evaluate(()=>{location.hash='#impact';});
+    await page.clock.fastForward(120);
+    await page.getByText('Synthetic verified completion outcome.',{exact:false}).waitFor({state:'visible',timeout:10000});
+    const lifecycleImpact=await page.locator('#vf-impact-live').innerText();
+    assert.ok(lifecycleImpact.includes(caseCode),'Completed case must appear in Impact after automatic refresh');
+    assert.ok(lifecycleImpact.includes('Synthetic verified completion outcome.'),'Impact must include verified outcome');
+    await page.close();
+  }
+
   console.log(JSON.stringify({
     passed:true,
-    checks:['volunteer database submission (mock)','contact database submission (mock)','donation screenshot upload (mock)','pending donation insert (mock)','80/20 allocation preview and submission (mock)','Animal Welfare, English Speaking Classes and Social Welfare case submission payloads (mock)','approved active appeal visibility and completed-only Impact rendering (mock)'],
+    checks:['volunteer database submission (mock)','contact database submission (mock)','donation screenshot upload (mock)','pending donation insert (mock)','80/20 allocation preview and submission (mock)','Animal Welfare, English Speaking Classes and Social Welfare case submission payloads (mock)','approved active appeal visibility and completed-only Impact rendering (mock)','pending-to-completed lifecycle with 15-second automatic polling (mock)'],
     realDatabaseWrites:0,
     captured:{volunteer:true,contact:true,donation:true,screenshotUpload:true,projectCases:captured.projectCases.length===3}
   },null,2));
