@@ -48,7 +48,7 @@ assert.doesNotMatch(appealUi,/table:'rescue_cases'|table:'case_updates'/,'Realti
 assert.match(appealUi,/window\.setInterval\(refreshAllProjectAppealFeeds,15000\)/,'Polling must remain available as a Realtime fallback');
 assert.match(realtimeMigration,/create table if not exists public\.case_public_events/i,'Branch migration must create a minimal public event table');
 assert.match(realtimeMigration,/event_type text not null check \(event_type in \('approved','progress','completed'\)\)/,'Public event table must allow only safe lifecycle event types');
-assert.match(realtimeMigration,/using \(is_public = true and public\.vf_case_event_is_public\(case_id\)\)/,'Realtime events must be rechecked against current case publication status');
+assert.match(realtimeMigration,/using \(is_public = true and private\.vf_case_event_is_public\(case_id\)\)/,'Realtime events must be rechecked against current case publication status');
 assert.match(realtimeMigration,/security definer[\s\S]*set search_path = ''/i,'Public event visibility helper must use a locked search path');
 assert.match(realtimeMigration,/create or replace function private\.vf_case_event_is_public\(p_case_id uuid\)/i,'Realtime visibility helper must be in a non-exposed schema');
 assert.match(realtimeMigration,/set search_path = ''/i,'Realtime helper must lock its search path');
@@ -64,7 +64,7 @@ assert.match(realtimeMigration,/grant select on table public\.case_public_events
 assert.match(realtimeMigration,/grant all on table public\.case_public_events to service_role/i,'Only the server service role must write public events');
 assert.match(realtimeMigration,/alter publication supabase_realtime add table public\.case_public_events/i,'Branch migration must publish only the public-safe event table');
 assert.match(founderAdmin,/syncPublicCaseEvents\(id,publicVisible/,'Founder review must synchronize public event visibility with publication status');
-assert.match(founderAdmin,/event_type:"progress",is_public:true/,'Only public progress updates may create Realtime progress events');
+assert.match(founderAdmin,/syncPublicCaseEvents\(id,isPublic,isPublic\?"progress":undefined/,'Only currently public progress updates may create Realtime progress events');
 assert.match(browserAudit,/routeWebSocket\('wss:\/\/isijlklxfdqhrlpjxadj\.supabase\.co\/\*\*/,'Browser audit must isolate Realtime WebSockets from production');
 assert.match(publicFormSmoke,/routeWebSocket\('wss:\/\/isijlklxfdqhrlpjxadj\.supabase\.co\/\*\*/,'Mocked form tests must isolate Realtime WebSockets from production');
 
