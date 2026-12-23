@@ -55,14 +55,11 @@ try{
     }
     if(!item.loaded)report.errors.push({type:'blank-route',route,width});
     if(route==='home'){
-     item.navigation=await page.evaluate(()=>{const menu=document.querySelector('#menu');const primary=Array.from(menu?.children||[]).filter(el=>el.tagName==='A').map(el=>el.textContent.trim());const more=Array.from(menu?.querySelectorAll('details.more .mp a')||[]).map(el=>el.textContent.trim());return {primary,more};});
-     const requiredPrimary=['Home','About','Rescue Cases','Appeals','Impact','Stories'];
-     const missingPrimary=requiredPrimary.filter(x=>!item.navigation.primary.includes(x));
-     const forbiddenPrimary=['Transparency','Projects','Education','Animal Adoption','Adoption','Fund Grant','Funding Dashboard','Team Access','Admin Access'];
-     const exposedPrimary=forbiddenPrimary.filter(x=>item.navigation.primary.includes(x));
-     const requiredMore=['Animal Welfare Appeals','Aashram Education Appeals','Social Welfare Appeals','Animal Adoption','Fund Grant','Funding Dashboard','Team Access','Admin Access','Financial Transparency'];
-     const missingMore=requiredMore.filter(x=>!item.navigation.more.includes(x));
-     if(missingPrimary.length||exposedPrimary.length||missingMore.length)report.errors.push({type:'primary-navigation-structure-failed',missingPrimary,exposedPrimary,missingMore,actual:item.navigation});
+     item.navigation=await page.evaluate(()=>{const menu=document.querySelector('#menu');const primary=Array.from(menu?.children||[]).filter(el=>el.tagName==='A').map(el=>el.textContent.trim());const appeal=Array.from(menu?.querySelectorAll('details.appeal .vf2-nav-dropdown-menu a')||[]).map(el=>el.textContent.trim());const more=Array.from(menu?.querySelectorAll('details.more .mp a')||[]).map(el=>el.textContent.trim());const summaries=Array.from(menu?.querySelectorAll('details > summary')||[]).map(el=>el.textContent.trim());const cta=document.querySelector('nav a.vf2-nav-cta');return {primary,appeal,more,summaries,cta:cta?.textContent.trim()||''};});
+     const expected={primary:['Home','About','Impact'],appeal:['Animal Welfare','English Speaking Classes','Social Welfare'],more:['Team Access','Admin Access'],summaries:['Appeal','More'],cta:'Support Our Work'};
+     const exact=(actual,want)=>actual.length===want.length&&want.every((x,i)=>actual[i]===x);
+     const ok=exact(item.navigation.primary,expected.primary)&&exact(item.navigation.appeal,expected.appeal)&&exact(item.navigation.more,expected.more)&&exact(item.navigation.summaries,expected.summaries)&&item.navigation.cta===expected.cta;
+     if(!ok)report.errors.push({type:'simplified-navigation-structure-failed',expected,actual:item.navigation});
     }
     if(['animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals'].includes(route)){
      const body=await page.locator('#app').innerText();
