@@ -271,6 +271,7 @@ if(typeof originalGo==='function'){
  window.go=function(keep){if(route()){if(!keep)window.scrollTo(0,0);return;}return originalGo(keep);};
 }
 window.addEventListener('hashchange',function(){route();});
+if(!window.__vfFounderRefreshBound){window.__vfFounderRefreshBound=true;window.setInterval(function(){if(getToken()&&!document.hidden&&(location.hash||'').slice(1).startsWith('admin'))refresh(false);},30000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&getToken()&&(location.hash||'').slice(1).startsWith('admin'))refresh(false);});}
 if((location.hash||'#home').slice(1).startsWith('admin'))route();
 window.VeganFarmFounderConsole={version:1,refresh:refresh,logout:logout};
 })();
