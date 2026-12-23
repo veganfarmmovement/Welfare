@@ -161,9 +161,48 @@ try{
     await page.close();
   }
 
+  // Public project feeds: mock approved, pending, rejected and completed records.
+  // This validates frontend visibility rules only; it does not execute the Edge Function.
+  {
+    const page=await newMockedPage();
+    const projects=['Animal Welfare','English Speaking Classes','Social Welfare'];
+    const publicAppeals=[];
+    for(const [index,project] of projects.entries()){
+      publicAppeals.push({id:'approved-'+index,publication:'published',project,support_category:project,appeal_kind:project,title:'Synthetic approved '+project+' case',case_code:'VF-APPROVED-'+index,location:'Test City',status:'Approved',target_amount:100,completed:false,support_completed:false});
+      publicAppeals.push({id:'pending-'+index,publication:'pending_review',project,support_category:project,appeal_kind:project,title:'Synthetic pending '+project+' case',case_code:'VF-PENDING-'+index,completed:false,support_completed:false});
+      publicAppeals.push({id:'rejected-'+index,publication:'rejected',project,support_category:project,appeal_kind:project,title:'Synthetic rejected '+project+' case',case_code:'VF-REJECTED-'+index,completed:false,support_completed:false});
+      publicAppeals.push({id:'completed-'+index,publication:'archived',project,support_category:project,appeal_kind:project,title:'Synthetic completed '+project+' case',case_code:'VF-COMPLETED-'+index,status:'Completed',completed:true,support_completed:true,description:'Synthetic public summary.',outcome:'Synthetic verified outcome.',photo_url:'https://example.test/synthetic-approved-photo-'+index+'.png',photo_is_illustrative:false,completed_amount:100});
+    }
+    await page.route('https://isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-public-applications',async route=>{
+      await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,appeals:publicAppeals,donations:[],totals:{}})});
+    });
+    for(const project of projects){
+      const routeName=project==='Animal Welfare'?'animal-welfare-appeals':project==='English Speaking Classes'?'aashram-education-appeals':'social-welfare-appeals';
+      await page.goto(new URL('#'+routeName,base).toString(),{waitUntil:'domcontentloaded'});
+      await page.getByText('Synthetic approved '+project+' case',{exact:true}).waitFor({state:'visible',timeout:10000});
+      const body=await page.locator('#app').innerText();
+      assert.ok(body.includes('VF-APPROVED-'+projects.indexOf(project)));
+      assert.ok(!body.includes('VF-PENDING-'+projects.indexOf(project)),'Pending case must not render in '+project);
+      assert.ok(!body.includes('VF-REJECTED-'+projects.indexOf(project)),'Rejected case must not render in '+project);
+      assert.ok(!body.includes('VF-COMPLETED-'+projects.indexOf(project)),'Completed case must leave active appeal feed for '+project);
+    }
+    await page.goto(new URL('#impact',base).toString(),{waitUntil:'domcontentloaded'});
+    await page.getByText('Synthetic verified outcome.',{exact:false}).first().waitFor({state:'visible',timeout:10000});
+    const impact=await page.locator('#vf-impact-live').innerText();
+    for(let i=0;i<projects.length;i++){
+      assert.ok(impact.includes('VF-COMPLETED-'+i),'Completed '+projects[i]+' case missing from Impact');
+      assert.ok(impact.includes(projects[i]),'Project label missing from Impact');
+    }
+    assert.ok(!impact.includes('VF-APPROVED-'),'Active approved cases must not appear in Impact');
+    assert.ok(!impact.includes('VF-PENDING-'),'Pending cases must not appear in Impact');
+    assert.ok(!impact.includes('VF-REJECTED-'),'Rejected cases must not appear in Impact');
+    assert.ok(await page.locator('#vf-impact-live img[alt*="approved case photograph"]').count()>=3,'Approved completed photos must render in Impact');
+    await page.close();
+  }
+
   console.log(JSON.stringify({
     passed:true,
-    checks:['volunteer database submission (mock)','contact database submission (mock)','donation screenshot upload (mock)','pending donation insert (mock)','80/20 allocation preview and submission (mock)','Animal Welfare, English Speaking Classes and Social Welfare case submission payloads (mock)'],
+    checks:['volunteer database submission (mock)','contact database submission (mock)','donation screenshot upload (mock)','pending donation insert (mock)','80/20 allocation preview and submission (mock)','Animal Welfare, English Speaking Classes and Social Welfare case submission payloads (mock)','approved active appeal visibility and completed-only Impact rendering (mock)'],
     realDatabaseWrites:0,
     captured:{volunteer:true,contact:true,donation:true,screenshotUpload:true,projectCases:captured.projectCases.length===3}
   },null,2));
