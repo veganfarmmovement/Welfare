@@ -156,28 +156,8 @@ Deno.serve(async (req:Request)=>{
           delete extra.completed_amount;
         }
         extra.completed=true; extra.completed_at=new Date().toISOString();
-        // Copy the submitted animal photograph into the public case-photos bucket only
-        // when the Founder completes the appeal. Medical documents remain private.
-        const storedPath=safe(current.photo_path,500);
-        if(storedPath && !current.photo_url) {
-          const bucketPrefix=storedPath.startsWith("case-photos/")?"case-photos/":storedPath.startsWith("rescue-case-photos/")?"rescue-case-photos/":"";
-          const sourcePath=bucketPrefix?storedPath.slice(bucketPrefix.length):storedPath;
-          const sourceBuckets=bucketPrefix?[bucketPrefix.slice(0,-1)]:["case-photos","rescue-case-photos"];
-          let photoBlob:Blob|null=null,photoReadMessage="";
-          for(const sourceBucket of sourceBuckets){
-            const {data:blob,error:readError}=await db.storage.from(sourceBucket).download(sourcePath);
-            if(!readError&&blob){photoBlob=blob;break;}
-            photoReadMessage=readError?.message||"Image not found";
-          }
-          if(photoBlob) {
-            const ext=(sourcePath.split(".").pop()||"jpg").toLowerCase();
-            const contentType=ext==="png"?"image/png":ext==="webp"?"image/webp":"image/jpeg";
-            const publicPath="completed/"+id+"."+ext;
-            const {error:photoWriteError}=await db.storage.from("case-photos").upload(publicPath,photoBlob,{contentType,upsert:true});
-            if(!photoWriteError) patch.photo_url=URL+"/storage/v1/object/public/case-photos/"+publicPath;
-            else console.error("Completed case photo copy failed",photoWriteError.message);
-          } else console.error("Completed case photo read failed",photoReadMessage);
-        }
+        // Keep case photographs in private storage. The public API issues a short-lived
+        // signed URL only after approval; medical reports and supporting documents stay private.
       } else {
         delete extra.completed; delete extra.completed_amount; delete extra.completed_at;
       }
