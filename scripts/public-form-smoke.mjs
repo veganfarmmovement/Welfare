@@ -168,7 +168,7 @@ try{
     const projects=['Animal Welfare','English Speaking Classes','Social Welfare'];
     const publicAppeals=[];
     for(const [index,project] of projects.entries()){
-      publicAppeals.push({id:'approved-'+index,publication:'published',project,support_category:project,appeal_kind:project,title:'Synthetic approved '+project+' case',case_code:'VF-APPROVED-'+index,location:'Test City',status:'Approved',target_amount:100,completed:false,support_completed:false,updates:[{note:'Synthetic public progress note.',created_at:'2026-12-23T10:00:00Z'}]});
+      publicAppeals.push({id:'approved-'+index,publication:'published',project,support_category:project,appeal_kind:project,title:'Synthetic approved '+project+' case',case_code:'VF-APPROVED-'+index,location:'Test City',status:'Approved',target_amount:100,photo_url:'https://example.test/approved-active-photo.png',photo_is_illustrative:false,completed:false,support_completed:false,updates:[{note:'Synthetic public progress note.',created_at:'2026-12-23T10:00:00Z'}]});
       publicAppeals.push({id:'pending-'+index,publication:'pending_review',project,support_category:project,appeal_kind:project,title:'Synthetic pending '+project+' case',case_code:'VF-PENDING-'+index,completed:false,support_completed:false});
       publicAppeals.push({id:'rejected-'+index,publication:'rejected',project,support_category:project,appeal_kind:project,title:'Synthetic rejected '+project+' case',case_code:'VF-REJECTED-'+index,completed:false,support_completed:false});
       publicAppeals.push({id:'completed-'+index,publication:'archived',project,support_category:project,appeal_kind:project,title:'Synthetic completed '+project+' case',case_code:'VF-COMPLETED-'+index,status:'Completed',completed:true,support_completed:true,description:'Synthetic public summary.',outcome:'Synthetic verified outcome.',photo_url:'https://example.test/synthetic-approved-photo-'+index+'.png',photo_is_illustrative:false,completed_amount:100,updates:[{note:'Synthetic completed progress update.',created_at:'2026-12-23T11:00:00Z'}]});
@@ -186,6 +186,7 @@ try{
       assert.ok(!body.includes('VF-REJECTED-'+projects.indexOf(project)),'Rejected case must not render in '+project);
       assert.ok(!body.includes('VF-COMPLETED-'+projects.indexOf(project)),'Completed case must leave active appeal feed for '+project);
       assert.ok(body.includes('Synthetic public progress note.'),'Approved public progress update missing from '+project);
+      assert.equal(await page.locator('#app .vf-lx-project-case-feed img[alt*="approved case photograph"]').count(),1,'Approved case photo missing from '+project+' appeal feed');
     }
     await page.goto(new URL('#impact',base).toString(),{waitUntil:'domcontentloaded'});
     await page.getByText('Synthetic verified outcome.',{exact:false}).first().waitFor({state:'visible',timeout:10000});
