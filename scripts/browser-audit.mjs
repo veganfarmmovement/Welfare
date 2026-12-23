@@ -58,9 +58,9 @@ try{
      item.navigation=await page.evaluate(()=>{const menu=document.querySelector('#menu');const primary=Array.from(menu?.children||[]).filter(el=>el.tagName==='A').map(el=>el.textContent.trim());const more=Array.from(menu?.querySelectorAll('details.more .mp a')||[]).map(el=>el.textContent.trim());return {primary,more};});
      const requiredPrimary=['Home','About','Rescue Cases','Appeals','Impact','Stories'];
      const missingPrimary=requiredPrimary.filter(x=>!item.navigation.primary.includes(x));
-     const forbiddenPrimary=['Transparency','Projects','Education','Adoption','Fund Grant','Funding Dashboard'];
+     const forbiddenPrimary=['Transparency','Projects','Education','Animal Adoption','Adoption','Fund Grant','Funding Dashboard','Team Access','Admin Access'];
      const exposedPrimary=forbiddenPrimary.filter(x=>item.navigation.primary.includes(x));
-     const requiredMore=['Animal Welfare Appeals','Aashram Education Appeals','Social Welfare Appeals','Financial Transparency','Adoption','Fund Grant','Funding Dashboard'];
+     const requiredMore=['Animal Welfare Appeals','Aashram Education Appeals','Social Welfare Appeals','Animal Adoption','Fund Grant','Funding Dashboard','Team Access','Admin Access','Financial Transparency'];
      const missingMore=requiredMore.filter(x=>!item.navigation.more.includes(x));
      if(missingPrimary.length||exposedPrimary.length||missingMore.length)report.errors.push({type:'primary-navigation-structure-failed',missingPrimary,exposedPrimary,missingMore,actual:item.navigation});
     }
