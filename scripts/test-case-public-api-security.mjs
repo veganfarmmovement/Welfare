@@ -29,7 +29,7 @@ assert.match(founderAdmin,/if\(!await valid\(session\)\)/,'Founder admin actions
 assert.match(founderAdmin,/vf_founder_case_review/,'Case review must pass through the Founder-authorised database RPC');
 assert.match(founderAdmin,/verified outcome before completing this case/,'Completion must require a verified outcome');
 assert.match(founderAdmin,/approved case photograph is required before completing this case/,'Completion must require an approved case photo');
-assert.doesNotMatch(founderAdmin,/storage\\/v1\\/object\\/public\\/case-photos/,'Completion must not assume the private case-photos bucket is public');
+assert.doesNotMatch(founderAdmin,/storage\/v1\/object\/public\/case-photos/,'Completion must not assume the private case-photos bucket is public');
 assert.match(appealUi,/publication==='published'/,'Project appeal feeds must render only published cases');
 assert.match(appealUi,/setInterval\(function\(\).*refreshProjectAppealFeed/s,'Project appeal feeds must poll as a no-Realtime fallback');
 assert.match(appealUi,/document\.addEventListener\('visibilitychange'/,'Project appeal feeds must refresh when the tab becomes visible');
