@@ -25,7 +25,7 @@ function refreshProjectAppealFeed(project,id){
  host.dataset.loading='1';
  sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}}).then(function(r){
   if(r.error||!r.data||r.data.ok!==true)throw r.error||new Error('Public cases unavailable');
-  var rows=(r.data.appeals||[]).filter(function(x){return String(x.project||x.support_category||'Animal Welfare')===project&&x.support_completed!==true&&x.completed!==true&&x.appeal_kind!=='Fund Grant';});
+  var rows=(r.data.appeals||[]).filter(function(x){return String(x.project||x.support_category||'Animal Welfare')===project&&x.publication==='published'&&x.support_completed!==true&&x.completed!==true&&x.appeal_kind!=='Fund Grant';});
   host.innerHTML=rows.length?'<div class="vf-lx-appeal-case-list">'+rows.map(function(c){return '<article><span>'+esc(c.location||'Location not publicly specified')+'</span><strong>'+esc(c.title||'Welfare case')+'</strong><small>'+esc(c.case_code||c.reference||'')+' · '+esc(c.status||'Published')+'</small>'+(Number(c.target_amount)>0?'<small>Founder-approved target: ₹'+Number(c.target_amount).toLocaleString('en-IN')+'</small>':'')+'</article>';}).join('')+'</div>':'<p class="note">There are no active public cases in this project at the moment. New cases appear here only after Founder approval and publication.</p>';
  }).catch(function(){host.innerHTML='<p class="note">Approved public cases could not be loaded. Please refresh the page.</p>';}).finally(function(){var current=document.getElementById(id);if(current)current.dataset.loading='0';});
 }
