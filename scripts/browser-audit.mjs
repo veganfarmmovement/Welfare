@@ -70,6 +70,7 @@ try{
      if(!item.appealContent.hasMainHeading||!item.appealContent.hasNoFakeFigures)report.errors.push({type:'appeal-page-content-failed',actual:item.appealContent,width});
     }
     if(route==='funding'&&localPreview){
+     await page.waitForFunction(()=>document.querySelector('#vf-funding-appeals')?.innerText.toLowerCase().includes('live funding dashboard could not be loaded'),null,{timeout:5000}).catch(()=>{});
      const body=await page.locator('#app').innerText();
      item.fundingDashboardFallback=/live funding dashboard could not be loaded/i.test(body);
      if(!item.fundingDashboardFallback)report.errors.push({type:'funding-dashboard-fallback-missing',width});
