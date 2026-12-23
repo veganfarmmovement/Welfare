@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const base=process.env.VF_BASE_URL||'http://127.0.0.1:4173/';
 const browser=await chromium.launch({headless:true});
-const captured={volunteer:null,contact:null,donation:null,screenshotUpload:null,projectCase:null};
+const captured={volunteer:null,contact:null,donation:null,screenshotUpload:null,projectCases:[]};
 const cors={
   'access-control-allow-origin':'*',
   'access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS',
@@ -117,8 +117,8 @@ try{
     await page.close();
   }
 
-  // Project case submission: a synthetic Team session and mocked Edge Function only.
-  {
+  // Three project submissions: synthetic Team session and mocked Edge Function only.
+  for(const [index,project] of ['Animal Welfare','English Speaking Classes','Social Welfare'].entries()){
     const page=await newMockedPage();
     await page.addInitScript(()=>sessionStorage.setItem('vf_team_gate_session_v1','a'.repeat(64)));
     await page.route('https://isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-team-gate',async route=>{
@@ -127,36 +127,46 @@ try{
         await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,submissions:[]})});
         return;
       }
-      captured.projectCase=body;
-      await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,case_id:'synthetic-case-id',case_code:'VF-SYNTH-001',project:'Social Welfare',status:'pending_review',message:'Synthetic case submitted for Founder review.'})});
+      captured.projectCases.push(body);
+      const submittedProject=(body.match(/name="project"[^\\r\\n]*\\r?\\n\\r?\\n([^\\r\\n]+)/)||[])[1]||project;
+      await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,case_id:'synthetic-case-'+index,case_code:'VF-SYNTH-00'+(index+1),project:submittedProject,status:'pending_review',message:'Synthetic case submitted for Founder review.'})});
     });
     await page.goto(new URL('#veganfarm-team',base).toString(),{waitUntil:'domcontentloaded'});
     await page.locator('#vf-team-case-form').waitFor({state:'attached',timeout:10000});
     await page.evaluate(()=>window.showTeamCaseForm('Project'));
-    const form=page.locator('#vf-team-case-form form.vf-case-form');
-    await form.locator('[name="project"]').selectOption('Social Welfare');
-    await form.locator('[name="n"]').fill('Synthetic stationery drive');
+    let form=page.locator('#vf-team-case-form form.vf-case-form');
+    await form.locator('[name="project"]').selectOption(project);
+    form=page.locator('#vf-team-case-form form.vf-case-form');
+    await form.locator('[name="n"]').fill('Synthetic '+project+' activity');
     await form.locator('[name="loc"]').fill('Test City, India');
-    await form.locator('[name="activity_type"]').fill('Stationery distribution');
-    await form.locator('[name="beneficiary_count"]').fill('12');
     await form.locator('[name="desc"]').fill('Synthetic test activity. No real beneficiary information.');
     await form.locator('[name="vname"]').fill('Synthetic Team Tester');
     await form.locator('[name="vphone"]').fill('9999999999');
     await form.locator('[name="photo"]').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=','base64')});
+    if(project==='Animal Welfare'){
+      await form.locator('[name="animal_type"]').fill('Dog');
+      await form.locator('[name="fn"]').fill('1');
+      await form.locator('[name="food_type"]').fill('Dry food');
+      await form.locator('[name="frequency"]').fill('Daily');
+      await form.locator('[name="fdaily"]').fill('100');
+    }else{
+      await form.locator('[name="activity_type"]').fill(project==='Social Welfare'?'Stationery distribution':'English speaking class');
+      await form.locator('[name="beneficiary_count"]').fill('12');
+    }
     await form.locator('button[type="submit"]').click();
-    await page.getByText(/VF-SYNTH-001/).waitFor({state:'visible',timeout:10000});
-    assert.ok(captured.projectCase&&captured.projectCase.includes('Social Welfare'));
-    assert.ok(captured.projectCase.includes('activity_type'));
-    assert.ok(captured.projectCase.includes('Synthetic stationery drive'));
-    assert.ok(captured.projectCase.includes('kind'));
+    await page.getByText(/VF-SYNTH-00/).waitFor({state:'visible',timeout:10000});
+    const payload=captured.projectCases[index]||'';
+    assert.ok(payload.includes(project),project+' project missing from multipart payload');
+    assert.ok(payload.includes('Synthetic '+project+' activity'),project+' title missing from payload');
+    assert.ok(payload.includes('kind'),project+' activity kind missing from payload');
     await page.close();
   }
 
   console.log(JSON.stringify({
     passed:true,
-    checks:['volunteer database submission (mock)','contact database submission (mock)','donation screenshot upload (mock)','pending donation insert (mock)','80/20 allocation preview and submission (mock)','project case submission payload (mock)'],
+    checks:['volunteer database submission (mock)','contact database submission (mock)','donation screenshot upload (mock)','pending donation insert (mock)','80/20 allocation preview and submission (mock)','Animal Welfare, English Speaking Classes and Social Welfare case submission payloads (mock)'],
     realDatabaseWrites:0,
-    captured:{volunteer:true,contact:true,donation:true,screenshotUpload:true,projectCase:true}
+    captured:{volunteer:true,contact:true,donation:true,screenshotUpload:true,projectCases:captured.projectCases.length===3}
   },null,2));
 }catch(error){
   console.error('Public form smoke test failed:',error);
@@ -165,7 +175,7 @@ try{
     contact:!!captured.contact,
     donation:!!captured.donation,
     screenshotUpload:!!captured.screenshotUpload,
-    projectCase:!!captured.projectCase
+    projectCases:captured.projectCases.length
   },null,2));
   process.exitCode=1;
 }finally{
