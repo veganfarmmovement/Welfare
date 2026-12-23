@@ -7,6 +7,7 @@ const founderAdmin=fs.readFileSync('supabase/functions/veganfarm-founder-admin/i
 const appealUi=fs.readFileSync('assets/veganfarm-luxury-cinematic.js','utf8');
 const impactUi=fs.readFileSync('assets/veganfarm-frontend-v2.js','utf8');
 const privateDocsMigration=fs.readFileSync('supabase/migrations/20261223120000_private_case_documents.sql','utf8');
+const realtimeMigration=fs.readFileSync('supabase/migrations/20261223121000_case_updates_realtime.sql','utf8');
 const start=publicApi.indexOf('if(action==="list_funding_dashboard")');
 const end=publicApi.indexOf('if(action==="list_adoptions")',start);
 assert.ok(start>=0&&end>start,'Public dashboard action must be identifiable');
@@ -33,6 +34,11 @@ assert.doesNotMatch(founderAdmin,/storage\/v1\/object\/public\/case-photos/,'Com
 assert.match(appealUi,/publication==='published'/,'Project appeal feeds must render only published cases');
 assert.match(appealUi,/setInterval\(function\(\).*refreshProjectAppealFeed/s,'Project appeal feeds must poll as a no-Realtime fallback');
 assert.match(appealUi,/document\.addEventListener\('visibilitychange'/,'Project appeal feeds must refresh when the tab becomes visible');
+assert.match(appealUi,/sb\.channel\('vf-public-case-feed'\)/,'Public project feeds must attempt Supabase Realtime');
+assert.match(appealUi,/table:'rescue_cases'/,'Realtime must subscribe to case approval/completion changes');
+assert.match(appealUi,/table:'case_updates'/,'Realtime must subscribe to public progress updates');
+assert.match(appealUi,/window\.setInterval\(refreshAllProjectAppealFeeds,15000\)/,'Polling must remain available as a Realtime fallback');
+assert.match(realtimeMigration,/alter publication supabase_realtime add table public\.case_updates/i,'Branch migration must publish case_updates for Realtime');
 
 assert.match(privateDocsMigration,/drop policy if exists case_documents_read_public/i,'Pending hardening migration must remove anonymous table reads');
 assert.match(privateDocsMigration,/drop policy if exists vf_case_documents_public_read/i,'Pending hardening migration must remove anonymous storage reads');
