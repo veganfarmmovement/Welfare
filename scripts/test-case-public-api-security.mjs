@@ -34,4 +34,11 @@ assert.match(appealUi,/publication==='published'/,'Project appeal feeds must ren
 assert.match(appealUi,/setInterval\(function\(\).*refreshProjectAppealFeed/s,'Project appeal feeds must poll as a no-Realtime fallback');
 assert.match(appealUi,/document\.addEventListener\('visibilitychange'/,'Project appeal feeds must refresh when the tab becomes visible');
 
+assert.match(privateDocsMigration,/drop policy if exists case_documents_read_public/i,'Pending hardening migration must remove anonymous table reads');
+assert.match(privateDocsMigration,/drop policy if exists vf_case_documents_public_read/i,'Pending hardening migration must remove anonymous storage reads');
+assert.match(privateDocsMigration,/revoke select on table public\\.public_case_documents from anon, authenticated/i,'Pending hardening migration must revoke public document-view access');
+assert.match(privateDocsMigration,/is_public = false/i,'New case-document inserts must be private by policy');
+assert.match(impactUi,/!!x\\.outcome&&!!x\\.photo_url/,'Impact must require a verified outcome and approved photo');
+assert.doesNotMatch(impactUi,/vf-impact-media-illustrative|ILLUSTRATIVE IMAGE · NOT CASE PHOTO/,'Impact must not substitute illustrative stock photos for case evidence');
+
 console.log('Case public API / permission / fallback source checks passed.');
