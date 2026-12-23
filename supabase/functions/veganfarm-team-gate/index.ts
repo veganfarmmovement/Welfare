@@ -148,21 +148,32 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Team access has expired. Enter the code again." }, 401);
   }
 
+  const project = text(form, "project", 60) || "Animal Welfare";
+  const allowedProjects = ["Animal Welfare", "English Speaking Classes", "Social Welfare"];
+  if (!allowedProjects.includes(project)) return json({ error: "Choose one of the available VEGANFARM projects." }, 400);
   const kind = text(form, "kind", 20);
-  if (kind !== "Feeding" && kind !== "Treatment") return json({ error: "Choose Feeding or Treatment." }, 400);
+  const animalProject = project === "Animal Welfare";
+  if (animalProject && kind !== "Feeding" && kind !== "Treatment") return json({ error: "Choose Feeding or Treatment for Animal Welfare." }, 400);
+  if (!animalProject && kind !== "Project") return json({ error: "Choose the project activity form for this project." }, 400);
 
   const animalName = text(form, "n", 120);
-  const animalType = text(form, "animal_type", 80);
+  const animalType = animalProject ? text(form, "animal_type", 80) : project;
   const location = text(form, "loc", 240);
   const description = text(form, "desc", 4000);
   const finderName = text(form, "vname", 120);
   const finderPhone = text(form, "vphone", 40);
   if (!animalName || !animalType || !location || !description || finderName.length < 2 || finderPhone.replace(/\D/g, "").length < 10) {
-    return json({ error: "Complete all required animal, location and contact details." }, 400);
+    return json({ error: "Complete the required case title, project details, location and private contact details." }, 400);
   }
 
   const photo = validFile(form.get("photo"), 5 * 1024 * 1024, ["image/jpeg", "image/png"]);
-  if (!photo) return json({ error: "Upload a JPG or PNG animal photograph up to 5 MB." }, 400);
+  if (!photo) return json({ error: "Upload a JPG or PNG case photograph up to 5 MB." }, 400);
+  const activityType = text(form, "activity_type", 120);
+  const beneficiaryCountText = text(form, "beneficiary_count", 20);
+  const beneficiaryCount = beneficiaryCountText ? Number(beneficiaryCountText) : null;
+  if (!animalProject && (!activityType || (beneficiaryCount !== null && (!Number.isInteger(beneficiaryCount) || beneficiaryCount < 0)))) {
+    return json({ error: "Enter the activity type and a valid beneficiary count when known." }, 400);
+  }
 
   const fdaily = Number(text(form, "fdaily", 30));
   const animalCount = Number(text(form, "fn", 20));
@@ -173,10 +184,10 @@ Deno.serve(async (req: Request) => {
   const foodType = text(form, "food_type", 240);
   const frequency = text(form, "frequency", 100);
 
-  if (kind === "Feeding" && (!Number.isFinite(fdaily) || fdaily <= 0 || !Number.isInteger(animalCount) || animalCount <= 0 || !foodType || !frequency)) {
+  if (animalProject && kind === "Feeding" && (!Number.isFinite(fdaily) || fdaily <= 0 || !Number.isInteger(animalCount) || animalCount <= 0 || !foodType || !frequency)) {
     return json({ error: "Complete the number of animals, food, feeding frequency and daily cost." }, 400);
   }
-  if (kind === "Treatment" && (!hospital || !condition || !treatment || !Number.isFinite(treatmentEstimate) || treatmentEstimate <= 0)) {
+  if (animalProject && kind === "Treatment" && (!hospital || !condition || !treatment || !Number.isFinite(treatmentEstimate) || treatmentEstimate <= 0)) {
     return json({ error: "Complete the hospital, condition, treatment and estimated cost." }, 400);
   }
 
@@ -228,7 +239,13 @@ Deno.serve(async (req: Request) => {
 
     const extra = {
       case_type: kind,
-      est: kind === "Feeding" ? fdaily * 30 : treatmentEstimate,
+      project,
+      project_label: project,
+      activity_type: animalProject ? "" : activityType,
+      beneficiary_count: animalProject ? null : beneficiaryCount,
+      public_description: "",
+      public_outcome: "",
+      est: kind === "Feeding" ? fdaily * 30 : kind === "Treatment" ? treatmentEstimate : 0,
       fdaily: kind === "Feeding" ? fdaily : 0,
       fn: kind === "Feeding" ? animalCount : 0,
       food_type: kind === "Feeding" ? foodType : "",
@@ -249,8 +266,8 @@ Deno.serve(async (req: Request) => {
       treatment: kind === "Treatment" ? treatment : null,
       description,
       kind,
-      status: kind === "Feeding" ? "Feeding ongoing" : "Awaiting treatment",
-      treatment_status: kind === "Feeding" ? "Feeding ongoing" : "Awaiting treatment",
+      status: kind === "Feeding" ? "Feeding ongoing" : kind === "Treatment" ? "Awaiting treatment" : "Awaiting review",
+      treatment_status: kind === "Feeding" ? "Feeding ongoing" : kind === "Treatment" ? "Awaiting treatment" : "Awaiting review",
       publication: "pending_review",
       publication_status: "Pending",
       target_amount: null,
@@ -320,6 +337,7 @@ Deno.serve(async (req: Request) => {
       case_code: insertCase.data.case_code,
       kind,
       status: "pending_review",
+      project,
       message: "Case submitted to the Founder for review.",
     });
   } catch (error) {
