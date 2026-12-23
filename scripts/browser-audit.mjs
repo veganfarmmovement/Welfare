@@ -10,12 +10,27 @@ const base=process.env.VF_BASE_URL||'http://127.0.0.1:4173/';
 const widths=[360,390,430,768,1024,1440,1920];
 const routes=['home','about','cases','adoption','fund-grant','funding','case-archived','appeals','animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals','projects','education','impact','transparency','donate','volunteer','contact','stories','policy-privacy','policy-donation','policy-refund','policy-terms','policy-financial','policy-volunteer','team','admin','admin-cases','admin-adoptions','admin-grants','admin-donations','admin-expenses','admin-volunteers','admin-messages','admin-stories','admin-team','admin-settings','admin-security','admin-audit'];
 const out=path.resolve('artifacts');fs.mkdirSync(path.join(out,'screenshots'),{recursive:true});
-const report={base,widths,routes,routeChecks:[],errors:[],networkFailures:[],externalBackendFailures:[],screenshots:[],englishOnlyCheck:null,menuChecks:[]};
+const report={base,widths,routes,routeChecks:[],errors:[],networkFailures:[],externalBackendFailures:[],screenshots:[],englishOnlyCheck:null,menuChecks:[],mockBackend:localPreview,mockBackendRequests:0};
 let activeRoute='',activeWidth=0;
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
 page.on('pageerror',e=>report.errors.push({type:'pageerror',message:e.message,route:activeRoute,width:activeWidth}));
 const localPreview=['127.0.0.1','localhost'].includes(new URL(base).hostname);
+let mockBackendRequests=0;
+if(localPreview){
+ await page.route('https://isijlklxfdqhrlpjxadj.supabase.co/**',async route=>{
+  mockBackendRequests++;
+  const request=route.request(),url=new URL(request.url());
+  const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,prefer,range','Access-Control-Expose-Headers':'content-range,content-type','Content-Type':'application/json'};
+  if(request.method()==='OPTIONS'){await route.fulfill({status:204,headers:cors,body:''});return;}
+  let data={ok:true,appeals:[],grants:[],donations:[],cases:[],adoptions:[],stories:[],submissions:[]};
+  if(url.pathname.includes('/functions/v1/veganfarm-public-applications')){try{const payload=JSON.parse(request.postData()||'{}');if(payload.action==='list_funding_dashboard')data={ok:true,appeals:[],grants:[],donations:[],totals:{}};}catch(_e){}}
+  else if(url.pathname.includes('/rest/v1/')||url.pathname.includes('/rpc/'))data=[];
+  else if(url.pathname.includes('/auth/v1/'))data={};
+  else if(url.pathname.includes('/storage/v1/object/sign'))data={signedURL:''};
+  await route.fulfill({status:200,headers:cors,body:JSON.stringify(data)});
+ });
+}
 const localSupabase400ConsoleEvents=[];
 page.on('console',m=>{if(m.type()==='error'){const message=m.text();const expectedLocalCors=localPreview&&(message.includes('blocked by CORS policy')&&message.includes('isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-public-applications')||message.includes('Failed to load resource: net::ERR_FAILED'));const matchedLocalSupabase400=localPreview&&message.includes('Failed to load resource: the server responded with a status of 400')&&localSupabase400ConsoleEvents.shift();const expectedLocalFundingFetch=localPreview&&message.includes('VEGANFARM funding dashboard: FunctionsFetchError: Failed to send a request to the Edge Function');if(!expectedLocalCors&&!matchedLocalSupabase400&&!expectedLocalFundingFetch)report.errors.push({type:'console',message,route:activeRoute,width:activeWidth})}});
 page.on('requestfailed',r=>{const item={type:'requestfailed',url:r.url(),failure:r.failure()?.errorText,route:activeRoute,width:activeWidth};if(localPreview&&r.url().includes('isijlklxfdqhrlpjxadj.supabase.co'))report.externalBackendFailures.push(item);else report.networkFailures.push(item)});
@@ -223,12 +238,9 @@ try{
   }
  }catch(e){report.mobileScreenshotsUnavailable=e.message;report.errors.push({type:'mobile-screenshot-failed',message:e.message})}
  finally{await mobilePage.close()}
- // Capture a production baseline screenshot for visual comparison; it is never used as the test target.
- const baselinePage=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
- try{await baselinePage.goto('https://veganfarmmovement.github.io/Welfare/',{waitUntil:'domcontentloaded',timeout:20000});await baselinePage.waitForTimeout(500);const file=path.join(out,'screenshots','before-production-homepage.png');await baselinePage.screenshot({path:file,fullPage:false,animations:'disabled'});report.screenshots.push('before-production-homepage.png')}
- catch(e){report.baselineScreenshotUnavailable=e.message}
- finally{await baselinePage.close()}
+  report.baselineScreenshotUnavailable='Skipped during isolated mock testing to avoid production requests.';
  fs.writeFileSync(path.join(out,'browser-audit.json'),JSON.stringify(report,null,2));
- console.log(JSON.stringify({routeChecks:report.routeChecks.length,errors:report.errors,networkFailures:report.networkFailures,externalBackendFailures:report.externalBackendFailures.length,screenshots:report.screenshots.length,englishOnlyCheck:report.englishOnlyCheck,menuChecks:report.menuChecks,team:report.team,founderGate:report.founderGate},null,2));
+  report.mockBackendRequests=mockBackendRequests;
+  console.log(JSON.stringify({routeChecks:report.routeChecks.length,errors:report.errors,networkFailures:report.networkFailures,externalBackendFailures:report.externalBackendFailures.length,mockBackend:report.mockBackend,mockBackendRequests:report.mockBackendRequests,screenshots:report.screenshots.length,englishOnlyCheck:report.englishOnlyCheck,menuChecks:report.menuChecks,team:report.team,founderGate:report.founderGate},null,2));
 }finally{await browser.close()}
 if(report.errors.length||report.networkFailures.length)process.exitCode=1;
