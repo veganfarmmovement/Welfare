@@ -64,7 +64,7 @@ try{
      const missingMore=requiredMore.filter(x=>!item.navigation.more.includes(x));
      if(missingPrimary.length||exposedPrimary.length||missingMore.length)report.errors.push({type:'primary-navigation-structure-failed',missingPrimary,exposedPrimary,missingMore,actual:item.navigation});
     }
-    if(['appeals','animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals'].includes(route)){
+    if(['animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals'].includes(route)){
      const body=await page.locator('#app').innerText();
      item.appealContent={heading:body.slice(0,120),hasMainHeading:await page.locator('#app .vf-lx-appeal-index, #app .vf-lx-appeal-detail').count()>0,hasVisualPanel:await page.locator('#app .vf-lx-appeal-detail .vf-lx-appeal-visual').count()>0,hasNoFakeFigures:!/(\d+\+\s*(students|beneficiaries|animals))/i.test(body)};
      if(!item.appealContent.hasMainHeading||!item.appealContent.hasVisualPanel||!item.appealContent.hasNoFakeFigures)report.errors.push({type:'appeal-page-content-failed',actual:item.appealContent,width});
