@@ -13,6 +13,7 @@ const cors={
 };
 async function newMockedPage(){
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
+  await page.routeWebSocket('wss://isijlklxfdqhrlpjxadj.supabase.co/**',ws=>ws.close({code:1000,reason:'Realtime disabled in isolated mock test'}));
   await page.route('https://isijlklxfdqhrlpjxadj.supabase.co/**',async route=>{
     const request=route.request(),url=new URL(request.url()),method=request.method(),path=url.pathname;
     if(method==='OPTIONS'){await route.fulfill({status:200,headers:cors,body:''});return;}
