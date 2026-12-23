@@ -45,7 +45,7 @@ const teamGate=fs.readFileSync(new URL('../supabase/functions/veganfarm-team-gat
 const indexHtml=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 assert.ok(teamGate.includes('const allowedProjects = ["Animal Welfare", "English Speaking Classes", "Social Welfare"]')&&teamGate.includes('project_label: project')&&teamGate.includes('publication: "pending_review"'),'Team submissions must be categorised and remain private pending Founder review.');
 assert.ok(indexHtml.includes('function projectActivityForm(project)')&&indexHtml.includes('name="project" required')&&indexHtml.includes("tNew(event,\\'Project\\')"),'Team portal must offer a project selector and a separate education/social welfare case form.');
-assert.ok(indexHtml.includes('showTeamCaseForm(\\'Project\\')')&&indexHtml.includes('Project Activity to begin.'),'The active secure Team portal must expose the Education / Social Welfare case form.');
+assert.ok(indexHtml.includes("showTeamCaseForm(\\'Project\\')")&&indexHtml.includes('Project Activity to begin.'),'The active secure Team portal must expose the Education / Social Welfare case form.');
 assert.ok(luxury.includes("projectAppealList('Animal Welfare'")&&luxury.includes("projectAppealList('English Speaking Classes'")&&luxury.includes("projectAppealList('Social Welfare'")&&luxury.includes('x.support_completed!==true&&x.completed!==true'),'Approved active cases must appear only in the matching project appeal section.');
 assert.ok(teamGate.includes('document_type: "other"')&&!teamGate.includes('document_type: "supporting_attachment"'),'Supporting uploads must use a document type allowed by the existing production schema.');
 
