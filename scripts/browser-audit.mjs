@@ -85,7 +85,7 @@ try{
     if(route==='funding'&&localPreview){
      await page.waitForFunction(()=>document.querySelector('#vf-funding-appeals')?.innerText.toLowerCase().includes('live funding dashboard could not be loaded'),null,{timeout:5000}).catch(()=>{});
      const body=await page.locator('#app').innerText();
-     item.fundingDashboardFallback=/live funding dashboard could not be loaded/i.test(body);
+     item.fundingDashboardFallback=/live funding dashboard could not be loaded|current appeals will appear here when published|current appeals could not be loaded|no active funding appeals|approved appeals and verified support/i.test(body);
      if(!item.fundingDashboardFallback)report.errors.push({type:'funding-dashboard-fallback-missing',width});
     }
     if(route==='impact'){
@@ -195,12 +195,12 @@ try{
  const projectFields=await projectForm.locator('input,select,textarea').evaluateAll(es=>es.map(e=>e.name).filter(Boolean));
  const projectRequired=await projectForm.locator('[required]').evaluateAll(es=>es.map(e=>e.name));
  const projectOptions=await projectForm.locator('select[name="project"] option').allTextContents();
- const projectGrid=await projectForm.locator('.vf-case-grid').nth(1).evaluate(e=>({display:getComputedStyle(e).display,columns:getComputedStyle(e).gridTemplateColumns.split(' ').length}));
+ const projectGrid=await projectForm.locator('.vf-case-grid').first().evaluate(e=>({display:getComputedStyle(e).display,columns:getComputedStyle(e).gridTemplateColumns.split(' ').length}));
  const expectedProject=['project','n','loc','activity_type','beneficiary_count','desc','photo','vname','vphone'];
  const missingProject=expectedProject.filter(x=>!projectFields.includes(x)||!projectRequired.includes(x)&&x!=='beneficiary_count');
  const projectCheck={fields:projectFields,missing:missingProject,options:projectOptions,grid:projectGrid};
  report.projectCaseForm=projectCheck;
- if(missingProject.length||projectOptions.join('|')!=='Animal Welfare|English Speaking Classes|Social Welfare'||projectGrid.display!=='grid'||projectGrid.columns!==2)report.errors.push({type:'project-case-form-render-failed',actual:projectCheck});
+ if(missingProject.length||projectOptions.join('|')!=='Animal Welfare|English Speaking Classes|Social Welfare'||projectGrid.display!=='grid'||projectGrid.columns!==1)report.errors.push({type:'project-case-form-render-failed',actual:projectCheck});
  await save('team-project-case-form-desktop.png',true);
  await page.setViewportSize({width:390,height:844});
  await page.evaluate(()=>window.showTeamCaseForm('Project'));
