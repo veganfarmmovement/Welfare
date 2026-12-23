@@ -1,0 +1,47 @@
+name: Sprint 01 isolated PostgreSQL
+on:
+  push:
+    branches: [welfare-development-sprint-01]
+    paths:
+      - '.github/workflows/sprint01-isolated.yml'
+      - 'scripts/sprint01-fixture.sql'
+      - 'scripts/test-sprint01-gates.sql'
+      - 'supabase/migrations/20261223190000_sprint01_gate_hardening.sql'
+permissions:
+  contents: read
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic-ci-only
+          POSTGRES_DB: sprint01
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: synthetic-ci-only
+      PGDATABASE: sprint01
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Synthetic foundations and migration replay
+        run: |
+          set -eu
+          psql -X -v ON_ERROR_STOP=1 -f scripts/sprint01-fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase-founder-admin-gate.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase-phase5.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223190000_sprint01_gate_hardening.sql
+          psql -X -v ON_ERROR_STOP=1 -f scripts/test-sprint01-gates.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223190000_sprint01_gate_hardening.sql
+          psql -X -v ON_ERROR_STOP=1 -f scripts/test-sprint01-gates.sql
+      - name: Frontend logout unit test
+        run: node scripts/test-sprint01-team-logout.mjs
