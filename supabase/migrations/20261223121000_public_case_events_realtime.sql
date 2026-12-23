@@ -14,7 +14,7 @@ create index if not exists case_public_events_case_created_idx
 
 alter table public.case_public_events enable row level security;
 
-revoke all on table public.case_public_events from anon, authenticated;
+revoke all on table public.case_public_events from public, anon, authenticated;
 grant select on table public.case_public_events to anon, authenticated;
 grant all on table public.case_public_events to service_role;
 
