@@ -124,7 +124,7 @@ try{
     await page.route('https://isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-team-gate',async route=>{
       const body=route.request().postData()||'';
       if(body.includes('my_submissions')){
-        await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,submissions:[]})});
+        await route.fulfill({status:200,headers:cors,body:JSON.stringify({ok:true,submissions:[],notifications:[{case_code:'VF-NOTIFY-SYNTH',event:'Case approved',created_at:'2026-12-23T12:00:00Z'}]})});
         return;
       }
       captured.projectCases.push(body);
@@ -132,6 +132,8 @@ try{
     });
     await page.goto(new URL('#veganfarm-team',base).toString(),{waitUntil:'domcontentloaded'});
     await page.locator('#vf-team-case-form').waitFor({state:'attached',timeout:10000});
+    await page.getByText('Case approved',{exact:true}).waitFor({state:'visible',timeout:10000});
+    assert.ok((await page.locator('#vf-team-live-summary').innerText()).includes('VF-NOTIFY-SYNTH'),'Team notification must render safe synthetic status event');
     await page.evaluate(()=>window.showTeamCaseForm('Project'));
     let form=page.locator('#vf-team-case-form form.vf-case-form');
     await form.locator('[name="project"]').selectOption(project);
@@ -146,7 +148,7 @@ try{
       await form.locator('[name="animal_type"]').selectOption({label:'Dog'});
       await form.locator('[name="fn"]').fill('1');
       await form.locator('[name="food_type"]').fill('Dry food');
-      await form.locator('[name="frequency"]').fill('Daily');
+      await form.locator('[name="frequency"]').selectOption({label:'Once daily'});
       await form.locator('[name="fdaily"]').fill('100');
     }else{
       await form.locator('[name="activity_type"]').fill(project==='Social Welfare'?'Stationery distribution':'English speaking class');
