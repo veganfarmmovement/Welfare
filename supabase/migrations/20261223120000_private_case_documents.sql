@@ -41,4 +41,5 @@ with check (
   and is_public = false
 );
 
-revoke select on table public.public_case_documents from anon, authenticated;
+revoke all on table public.public_case_documents from public, anon, authenticated;
+revoke all on table public.case_documents from anon;
