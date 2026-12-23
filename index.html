@@ -2131,7 +2131,7 @@ currentUser().then(function(u){
   }
   function commonFields(feeding){
     return projectSelector('Animal Welfare')+
-    return caseSection('Animal and location','Tell us who needs support and where the work is taking place.',
+    caseSection('Animal and location','Tell us who needs support and where the work is taking place.',
       caseField(feeding?'Animal group / feeding location name *':'Animal or group name *','<input name="n" required maxlength="120" placeholder="'+(feeding?'Example: Community dog feeding point':'Enter the animal or group name')+'">')+
       caseField('Animal type *','<select name="animal_type" required>'+animalChoices()+'</select>')+
       caseField(feeding?'Feeding location *':'Rescue / service location *','<input name="loc" required placeholder="Area, city and state">')+
