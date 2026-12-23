@@ -34,7 +34,7 @@ function projectAppealList(project,id){
  window.__vfProjectAppealFeeds[id]=project;
  if(!window.__vfProjectAppealRefreshBound){
   window.__vfProjectAppealRefreshBound=true;
-  window.setInterval(function(){var feeds=window.__vfProjectAppealFeeds||{};Object.keys(feeds).forEach(function(id){if(document.getElementById(id))refreshProjectAppealFeed(feeds[id],id);});},30000);
+  window.setInterval(function(){var feeds=window.__vfProjectAppealFeeds||{};Object.keys(feeds).forEach(function(id){if(document.getElementById(id))refreshProjectAppealFeed(feeds[id],id);});},15000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden){var feeds=window.__vfProjectAppealFeeds||{};Object.keys(feeds).forEach(function(id){if(document.getElementById(id))refreshProjectAppealFeed(feeds[id],id);});}});
  }
  setTimeout(function(){refreshProjectAppealFeed(project,id);},120);
