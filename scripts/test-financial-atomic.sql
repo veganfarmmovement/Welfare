@@ -96,3 +96,73 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin if (select count(*) from public.audit_log where module='Donations')<>2 then raise exception 'Failed mutation generated audit'; end if; end $$;
+
+-- Historical net/gross allocation reporting: preserve submitted amounts, never recompute old allocations.
+alter table public.donations add column gross_amount numeric, add column operating_allocation numeric;
+create table public.expenses(id uuid primary key,amount numeric not null check(amount>0),status text not null);
+create table public.public_financial_totals(id boolean primary key,verified_donations numeric,approved_expenses numeric,operating_allocations numeric,updated_at timestamptz);
+-- Public financial transparency: distinguish gross received donations from net project allocations,
+-- and expose only aggregate expense-record counts so an empty expense table is not presented as
+-- proof that no spending occurred.
+ALTER TABLE public.public_financial_totals
+  ADD COLUMN IF NOT EXISTS verified_gross_received numeric NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS expense_record_count integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS approved_expense_record_count integer NOT NULL DEFAULT 0;
+
+CREATE OR REPLACE FUNCTION private.refresh_public_financial_totals()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+begin
+  insert into public.public_financial_totals(
+    id, verified_donations, approved_expenses, operating_allocations,
+    verified_gross_received, expense_record_count, approved_expense_record_count, updated_at
+  )
+  values (
+    true,
+    (select coalesce(sum(amount),0) from public.donations where status='verified'),
+    (select coalesce(sum(amount),0) from public.expenses where status='approved'),
+    (select coalesce(sum(operating_allocation),0) from public.donations where status='verified'),
+    (select coalesce(sum(coalesce(gross_amount,amount)),0) from public.donations where status='verified'),
+    (select count(*)::integer from public.expenses),
+    (select count(*)::integer from public.expenses where status='approved'),
+    now()
+  )
+  on conflict (id) do update
+  set verified_donations=excluded.verified_donations,
+      approved_expenses=excluded.approved_expenses,
+      operating_allocations=excluded.operating_allocations,
+      verified_gross_received=excluded.verified_gross_received,
+      expense_record_count=excluded.expense_record_count,
+      approved_expense_record_count=excluded.approved_expense_record_count,
+      updated_at=excluded.updated_at;
+  if TG_OP='DELETE' then return OLD; else return NEW; end if;
+end
+$function$;
+
+UPDATE public.public_financial_totals
+SET verified_gross_received=(SELECT coalesce(sum(coalesce(gross_amount,amount)),0) FROM public.donations WHERE status='verified'),
+    expense_record_count=(SELECT count(*)::integer FROM public.expenses),
+    approved_expense_record_count=(SELECT count(*)::integer FROM public.expenses WHERE status='approved'),
+    updated_at=now()
+WHERE id=true;
+
+create trigger synthetic_totals_donation after insert or update or delete on public.donations for each row execute function private.refresh_public_financial_totals();
+create trigger synthetic_totals_expense after insert or update or delete on public.expenses for each row execute function private.refresh_public_financial_totals();
+insert into public.donations(id,amount,gross_amount,operating_allocation,status,upi_reference) values ('10000000-0000-0000-0000-000000000003',800,1000,200,'pending','SYNTHETIC-3');
+set role service_role;
+select public.vf_review_donation_atomic(repeat('a',64),'10000000-0000-0000-0000-000000000003','verified');
+select public.vf_review_donation_atomic(repeat('a',64),'10000000-0000-0000-0000-000000000003','verified');
+reset role;
+do $$ begin
+ if not exists(select 1 from public.public_financial_totals where verified_donations=800 and verified_gross_received=1000 and operating_allocations=200) then raise exception 'Allocation aggregate mismatch'; end if;
+ if not exists(select 1 from public.donations where upi_reference='SYNTHETIC-3' and amount=800 and gross_amount=1000 and operating_allocation=200) then raise exception 'Allocation changed'; end if;
+end $$;
+set role service_role;
+select public.vf_review_donation_atomic(repeat('a',64),'10000000-0000-0000-0000-000000000003','reversed');
+reset role;
+do $$ begin
+ if not exists(select 1 from public.public_financial_totals where verified_donations=0 and verified_gross_received=0 and operating_allocations=0) then raise exception 'Reversal aggregate mismatch'; end if;
+end $$;
