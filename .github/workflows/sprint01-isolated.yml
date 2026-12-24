@@ -72,22 +72,22 @@ jobs:
       - name: Project appeals security assertions
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-project-appeals.sql
       - name: Financial migration replay and atomic assertions
-        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration' || github.ref_name == 'welfare-directive-036-integration'
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-financial-atomic.sql
       - name: Concurrent financial approval assertions
-        if: github.ref_name == 'welfare-backend-hardening-01'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
         run: bash scripts/test-financial-concurrency.sh
       - name: Concurrent expense integrity
-        if: github.ref_name == 'welfare-backend-hardening-01'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
         run: bash scripts/test-expense-concurrency.sh
       - name: Historical financial row and Founder decision audits
-        if: github.ref_name == 'welfare-backend-hardening-01'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-financial-audit.sql
       - name: Duplicate payout reference integrity
-        if: github.ref_name == 'welfare-backend-hardening-01'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-payout-reference.sql
       - name: Financial direct-write guard
-        if: github.ref_name == 'welfare-backend-hardening-01'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
         run: |
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261225100000_financial_status_write_guard.sql
           psql -X -v ON_ERROR_STOP=1 -f scripts/test-financial-status-write-guard.sql
@@ -98,19 +98,19 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f scripts/test-financial-settlement.sql
           bash scripts/test-settlement-concurrency.sh
       - name: Founder atomic financial Edge API contracts
-        if: github.ref_name == 'welfare-backend-hardening-01'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
         run: node --test scripts/test-financial-edge-api.mjs
       - name: Deno Edge HTTP runtime integration
-        if: github.ref_name == 'welfare-backend-hardening-01'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
         uses: denoland/setup-deno@v2
       - name: Execute real Deno Edge handler over local HTTP
-        if: github.ref_name == 'welfare-backend-hardening-01'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
         run: deno test --allow-env --allow-net supabase/functions/veganfarm-founder-admin/index_test.ts
       - name: HTTP integration via actual PostgreSQL financial RPCs
-        if: github.ref_name == 'welfare-backend-hardening-01'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
         run: node scripts/test-financial-http-postgres.mjs
       - name: Original donation submission 80/20 calculation
-        if: github.ref_name == 'welfare-backend-hardening-01'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
         run: node --test scripts/test-financial-submission.mjs
       - name: Frontend logout unit test
         run: node scripts/test-sprint01-team-logout.mjs
