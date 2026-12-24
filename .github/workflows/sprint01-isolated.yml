@@ -9,6 +9,8 @@ on:
       - 'scripts/test-project-appeals.sql'
       - 'scripts/test-financial-atomic.sql'
       - 'scripts/test-financial-concurrency.sh'
+      - 'scripts/test-expense-concurrency.sh'
+      - 'supabase/migrations/20261224150000_expense_atomic_candidate.sql'
       - 'supabase-phase4.sql'
       - 'supabase/migrations/20261223200000_sprint01_atomic_donation_candidate.sql'
       - 'supabase/migrations/20261224120000_project_appeals.sql'
@@ -57,5 +59,8 @@ jobs:
       - name: Concurrent financial approval assertions
         if: github.ref_name == 'welfare-backend-hardening-01'
         run: bash scripts/test-financial-concurrency.sh
+      - name: Concurrent expense integrity
+        if: github.ref_name == 'welfare-backend-hardening-01'
+        run: bash scripts/test-expense-concurrency.sh
       - name: Frontend logout unit test
         run: node scripts/test-sprint01-team-logout.mjs
