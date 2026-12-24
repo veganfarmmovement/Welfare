@@ -248,7 +248,7 @@ begin
     'donations_received',coalesce((select sum(coalesce(gross_amount,amount)) from public.donations),0),
     'donations_verified',coalesce((select sum(coalesce(gross_amount,amount)) from public.donations where status='verified'),0),
     'funds_allocated',coalesce((select sum(amount) from public.donations where status='verified'),0),
-    'expenses_approved',coalesce((select sum(amount) from public.expenses where status in ('approved','processing','paid','failed')),0),
+    'expenses_approved',coalesce((select sum(amount) from public.expenses where status in ('approved','processing','paid')),0),
     'expenses_paid',coalesce((select sum(amount) from public.expenses where status='paid'),0),
     'remaining_available_balance',
       coalesce((select sum(amount) from public.donations where status='verified'),0)
