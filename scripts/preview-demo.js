@@ -25,7 +25,8 @@ function routeName(){return decodeURIComponent(location.hash.slice(1).split('?')
 window.vfSyntheticAppeals=[];
 window.vfSyntheticDonations=[
  {id:'DEMO-DON-001',donor:'Synthetic supporter A',gross:5000,project:4000,operating:1000,status:'verified',purpose:'Animal Welfare'},
- {id:'DEMO-DON-002',donor:'Synthetic supporter B',gross:2500,project:2000,operating:500,status:'pending',purpose:'Aashram Education'}
+ {id:'DEMO-DON-002',donor:'Synthetic supporter B',gross:2500,project:2000,operating:500,status:'pending',purpose:'Aashram Education'},
+ {id:'DEMO-DON-003',donor:'Synthetic supporter C',gross:750,project:600,operating:150,status:'pending',purpose:'Social Welfare'}
 ];
 window.vfSyntheticExpenses=[
  {id:'DEMO-EXP-001',amount:1200,description:'Illustrative veterinary treatment',status:'approved',attempt:0},
