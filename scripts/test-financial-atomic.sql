@@ -191,3 +191,12 @@ begin
   if (select verified_donations - approved_expenses from public.public_financial_totals where id=true) <> 50 then raise exception 'Incorrect protected financial balance'; end if;
 end $$;
 
+-- Return disposable fixture to zero for independent concurrent-expense tests.
+update public.expenses set status='reversed' where id='20000000-0000-0000-0000-000000000010';
+set role service_role;
+select public.vf_review_donation_atomic(repeat('a',64),'10000000-0000-0000-0000-000000000004','reversed');
+reset role;
+do $$
+begin
+ if (select verified_donations - approved_expenses from public.public_financial_totals where id=true) <> 0 then raise exception 'Cleanup ledger imbalance'; end if;
+end $$;
