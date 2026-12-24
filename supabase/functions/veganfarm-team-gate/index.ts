@@ -155,6 +155,8 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Team access has expired. Enter the code again." }, 401);
   }
 
+  const project = text(form, "project_id", 30);
+  if (!["animal_welfare","education","social_welfare"].includes(project)) return json({ error: "Choose a valid project." }, 400);
   const kind = text(form, "kind", 20);
   if (kind !== "Feeding" && kind !== "Treatment") return json({ error: "Choose Feeding or Treatment." }, 400);
 
@@ -246,6 +248,7 @@ Deno.serve(async (req: Request) => {
 
     const row = {
       id: caseId,
+      project_id: project,
       animal_name: animalName,
       animal_type: animalType,
       location,
