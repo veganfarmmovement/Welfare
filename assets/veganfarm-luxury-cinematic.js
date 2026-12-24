@@ -97,10 +97,6 @@ function projectPage(p){
 projectOptions.forEach(function(p){P[p.route]=function(){return projectPage(p)}});
 /* Route details without changing the legacy global router: its P lookup matches
    the complete fragment, so register a project-scoped handler for each detail URL. */
-projectOptions.forEach(function(p){
- var original=P[p.route];
- P[p.route+'?appeal=1']=original; // offline synthetic example; general IDs below handled by hash listener
-});
 window.addEventListener('hashchange',function(){
  var fragment=(location.hash||'').slice(1);
  var base=fragment.split('?')[0];
