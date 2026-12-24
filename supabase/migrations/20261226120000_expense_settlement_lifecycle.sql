@@ -26,13 +26,8 @@ create unique index vf_expenses_settled_payout_reference_unique
   on public.expenses(lower(regexp_replace(btrim(payout_reference),'\\s+','','g')))
   where payout_reference is not null and btrim(payout_reference)<>'' and status='paid';
 
--- Update the shared available-balance calculation: approved, processing and paid
--- payments remain allocated; a failed payment releases its reservation.
-create or replace function public.vf_review_expense_atomic(p_token_hash text,p_id uuid,p_status text)
-returns jsonb language plpgsql security definer set search_path='' as $expense$
-declare e public.expenses; balance numeric; previous_marker text;
-begin
- if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64} (
+-- Financial review functions are extended in the next isolated migration.
+create table if not exists public.payout_settlement_attempts (
   id uuid primary key default gen_random_uuid(),
   expense_id uuid not null references public.expenses(id),
   attempt_no integer not null check(attempt_no>0),
