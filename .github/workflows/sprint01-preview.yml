@@ -2,7 +2,7 @@ name: Isolated downloadable website preview
 on:
   push:
     branches: [welfare-development-sprint-01]
-    paths: ['.github/workflows/sprint01-preview.yml','scripts/build-isolated-preview.mjs','scripts/preview-shim.js','scripts/preview-browser.mjs']
+    paths: ['.github/workflows/sprint01-preview.yml','scripts/build-isolated-preview.mjs','scripts/preview-shim.js','scripts/preview-browser.mjs','scripts/preview-demo.js','scripts/preview-demo.css']
 permissions:
   contents: read
 jobs:
