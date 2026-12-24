@@ -2144,7 +2144,7 @@ currentUser().then(function(u){
   }
   function feedingForm(){
     return '<form class="vf-case-form" onsubmit="tNew(event,\'Feeding\')"><header class="vf-case-form-intro"><span class="vf-case-kicker">SUPPORT REQUEST</span><h3>Feeding support details</h3><p>Share the feeding activity and its recurring requirements. The Founder reviews the information before any appeal is published.</p></header>'+
-      '<label>Choose Project *<select name="project_id" required><option value="">Choose Project</option><option value="animal_welfare">Animal Welfare</option><option value="education">Education</option><option value="social_welfare">Social Welfare</option></select></label>'+commonFields(true)+
+      '<label>Choose Project *<select name="project_id" required><option value="">Choose Project</option><option value="animal_welfare">Animal Welfare</option></select></label>'+commonFields(true)+
       caseSection('Feeding requirements','Give a clear picture of the number of animals and the regular cost.',
         caseField('Number of animals being fed *','<input name="fn" type="number" min="1" step="1" required placeholder="e.g. 12">')+
         caseField('Food being provided *','<input name="food_type" required placeholder="e.g. dry food, cooked food, fodder">')+
@@ -2159,7 +2159,7 @@ currentUser().then(function(u){
   }
   function treatmentForm(){
     return '<form class="vf-case-form" onsubmit="tNew(event,\'Treatment\')"><header class="vf-case-form-intro"><span class="vf-case-kicker">SUPPORT REQUEST</span><h3>Treatment support details</h3><p>Provide the veterinary details and estimated costs so the Founder can review the case before publication.</p></header>'+
-      '<label>Choose Project *<select name="project_id" required><option value="">Choose Project</option><option value="animal_welfare">Animal Welfare</option><option value="education">Education</option><option value="social_welfare">Social Welfare</option></select></label>'+commonFields(false)+
+      '<label>Choose Project *<select name="project_id" required><option value="">Choose Project</option><option value="animal_welfare">Animal Welfare</option></select></label>'+commonFields(false)+
       caseSection('Veterinary and treatment details','Add the clinic, medical condition and treatment plan.',
         caseField('Hospital / veterinary clinic name *','<input name="hosp" required placeholder="Name of hospital or veterinary clinic">')+
         caseField('Medical condition or injury *','<input name="cond" required placeholder="e.g. fracture, infection, accident injury">')+
@@ -2175,9 +2175,12 @@ currentUser().then(function(u){
       '<p class="vf-case-note">The Founder verifies the medical details and sets the official fundraising target before publication. Please do not upload unrelated or unnecessary personal documents.</p>'+
       contactFields()+'<p id="vf-case-error" class="vf-case-error" role="alert" aria-live="polite"></p><button class="btn vf-case-submit" type="submit">Submit treatment request for review <span aria-hidden="true">→</span></button></form>';
   }
+  function projectForm(){
+    return '<form class="vf-case-form" onsubmit="tNew(event,\'Project Appeal\')"><h3>Education or Social Welfare appeal</h3><label>Choose Project *<select name="project_id" required><option value="">Choose Project</option><option value="education">Education</option><option value="social_welfare">Social Welfare</option></select></label>'+caseSection('Project details','Provide the information needed for private Founder review.',caseField('Appeal title *','<input name="appeal_title" required maxlength="120">')+caseField('Location *','<input name="loc" required maxlength="240">')+caseField('Description and intended support *','<textarea name="desc" required maxlength="4000"></textarea>',true)+caseField('Required funding (₹) *','<input name="project_estimate" type="number" min="1" step="0.01" required>')+caseField('Project photograph *','<input name="photo" type="file" accept="image/jpeg,image/png" required>')+caseField('Supporting documentation *','<input name="attachments" type="file" accept="image/jpeg,image/png,application/pdf" multiple required>',true))+contactFields()+'<p id="vf-case-error" role="alert"></p><button class="btn" type="submit">Submit for Founder review</button></form>';
+  }
   function teamHome(){
     var who=(window.vfUser&&(window.vfUser.display_name||window.vfUser.email))||'Approved Team member';
-    return '<section class="sec"><div class="wrap" style="max-width:920px"><div class="row" style="justify-content:space-between;align-items:center"><div><h1 style="font-size:2.1rem">Team Member Portal</h1><p class="mut">Signed in as '+esc(who)+'. Every submission goes to the Founder for review.</p></div><button class="btn out sm" onclick="tOut()">Sign out</button></div><div class="card" style="margin:18px 0"><div class="b"><h2>Choose a submission form</h2><p class="mut">Feeding and Treatment use different questions and are reviewed separately.</p><div class="row"><button class="btn" type="button" onclick="showTeamCaseForm(\'Feeding\')">Feeding Form</button><button class="btn out" type="button" onclick="showTeamCaseForm(\'Treatment\')">Treatment Form</button><a class="btn out" href="#team-manage">My submissions</a></div><div id="vf-team-case-form" style="margin-top:22px"><p class="note">Select Feeding Form or Treatment Form to begin.</p></div></div></div></div></section>';
+    return '<section class="sec"><div class="wrap" style="max-width:920px"><div class="row" style="justify-content:space-between;align-items:center"><div><h1 style="font-size:2.1rem">Team Member Portal</h1><p class="mut">Signed in as '+esc(who)+'. Every submission goes to the Founder for review.</p></div><button class="btn out sm" onclick="tOut()">Sign out</button></div><div class="card" style="margin:18px 0"><div class="b"><h2>Choose a submission form</h2><p class="mut">Feeding and Treatment use different questions and are reviewed separately.</p><div class="row"><button class="btn" type="button" onclick="showTeamCaseForm(\'Feeding\')">Feeding Form</button><button class="btn out" type="button" onclick="showTeamCaseForm(\'Treatment\')">Treatment Form</button><button class="btn out" type="button" onclick="showTeamCaseForm(\'Project Appeal\')">Education / Social Welfare</button><a class="btn out" href="#team-manage">My submissions</a></div><div id="vf-team-case-form" style="margin-top:22px"><p class="note">Select Feeding Form or Treatment Form to begin.</p></div></div></div></div></section>';
   }
   function mySubmissions(){
     var rows=(APP||[]).map(function(a){
@@ -2189,7 +2192,7 @@ currentUser().then(function(u){
   }
   window.showTeamCaseForm=function(kind){
     var target=document.getElementById('vf-team-case-form');if(!target)return;
-    target.innerHTML=kind==='Feeding'?feedingForm():kind==='Treatment'?treatmentForm():'<p class="note">Select a form above.</p>';
+    target.innerHTML=kind==='Feeding'?feedingForm():kind==='Treatment'?treatmentForm():kind==='Project Appeal'?projectForm():'<p class="note">Select a form above.</p>';
   };
   window.TEAM2=function(h){
     if(window.vfRole==='team'){
@@ -2509,7 +2512,7 @@ currentUser().then(function(u){
       '<h2>Case submissions</h2><p class="mut">Choose the correct form. Submitted cases remain pending until the Founder reviews and approves them.</p>'+
       '<div class="row" style="flex-wrap:wrap">'+
       '<button class="btn" type="button" onclick="showTeamCaseForm(\'Feeding\')">Feeding Form</button>'+
-      '<button class="btn out" type="button" onclick="showTeamCaseForm(\'Treatment\')">Treatment Form</button></div>'+
+      '<button class="btn out" type="button" onclick="showTeamCaseForm(\'Treatment\')">Treatment Form</button><button class="btn out" type="button" onclick="showTeamCaseForm(\'Project Appeal\')">Education / Social Welfare</button></div>'+
       '<div id="vf-team-case-form" style="margin-top:22px"><p class="note">Select Feeding Form or Treatment Form to begin.</p></div>'+
       '</div></div></div></section>';
   }
