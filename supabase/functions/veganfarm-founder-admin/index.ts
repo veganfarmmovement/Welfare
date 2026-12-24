@@ -38,9 +38,9 @@ async function valid(tokenValue:string):Promise<"valid"|"invalid"|"unavailable">
     return "unavailable";
   }
 }
-async function signed(bucket:string,path:string) {
+async function signed(bucket:string,path:string,expiresIn=900) {
   if(!path) return null;
-  const {data,error}=await db!.storage.from(bucket).createSignedUrl(path,900);
+  const {data,error}=await db!.storage.from(bucket).createSignedUrl(path,expiresIn);
   return error ? null : data?.signedUrl || null;
 }
 async function signedCasePhoto(p:string) {
@@ -151,7 +151,7 @@ export async function handleRequest(req:Request){
       return reply({ok:true,url});
     } else return reply({error:"Unsupported document type."},400);
     if(!path) return reply({error:"No file is attached to this record."},404);
-    const url=await signed(bucket,path);
+    const url=await signed(bucket,path,kind==="settlement_evidence"?60:900);
     if(!url) return reply({error:"The private file could not be opened."},404);
     return reply({ok:true,url});
   }
