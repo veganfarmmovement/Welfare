@@ -3,6 +3,7 @@
 alter table public.audit_log add column if not exists actor uuid, add column if not exists actor_role text, add column if not exists module text, add column if not exists record_id text;
 create table public.fund_grant_applications(id uuid primary key,reference_code text unique,status text);
 create table public.donations(id uuid primary key,amount numeric not null check(amount>0),status text not null check(status in ('pending','verified','rejected','reversed')),case_id uuid references public.rescue_cases(id),fund_grant_application_id uuid references public.fund_grant_applications(id),target_label text,verified_at timestamptz,upi_reference text);
+create table public.expenses(id uuid primary key,amount numeric not null check(amount>0),status text not null);
 alter table public.donations add column show_name boolean default false, add column donor_name text, add column category text default 'Animal Welfare', add column created_at timestamptz default now();
 create table public.public_donation_feed(donation_id uuid primary key, donor text, amount numeric, category text, case_id uuid, created_at timestamptz, target_label text);
 create or replace function private.sync_public_donation_feed()
@@ -99,7 +100,6 @@ do $$ begin if (select count(*) from public.audit_log where module='Donations')<
 
 -- Historical net/gross allocation reporting: preserve submitted amounts, never recompute old allocations.
 alter table public.donations add column gross_amount numeric, add column operating_allocation numeric;
-create table public.expenses(id uuid primary key,amount numeric not null check(amount>0),status text not null);
 create table public.public_financial_totals(id boolean primary key,verified_donations numeric,approved_expenses numeric,operating_allocations numeric,updated_at timestamptz);
 -- Public financial transparency: distinguish gross received donations from net project allocations,
 -- and expose only aggregate expense-record counts so an empty expense table is not presented as
