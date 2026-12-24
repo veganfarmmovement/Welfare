@@ -14,6 +14,7 @@ on:
       - 'scripts/test-financial-http-postgres.mjs'
       - 'scripts/test-financial-submission.mjs'
       - 'scripts/test-financial-status-write-guard.sql'
+      - 'docs/directive-035-financial-system-completion.md'
       - 'supabase/migrations/20261225100000_financial_status_write_guard.sql'
       - 'supabase/functions/veganfarm-founder-admin/index_test.ts'
       - 'index.html'
