@@ -72,3 +72,17 @@ html[dir=rtl] .vf-premium-journeys a{border-inline-start:1px solid var(--vf-gold
 /* RTL overflow root cause: legacy skip link at left:-9999px. Keep it keyboard-accessible. */
 html[dir=rtl] a.skip{position:fixed!important;left:0!important;right:auto!important;top:0!important;transform:none!important;clip-path:inset(50%)!important;width:1px!important;height:1px!important;overflow:hidden!important}
 html[dir=rtl] a.skip:focus,html[dir=rtl] a.skip:focus-visible{clip-path:none!important;width:auto!important;height:auto!important;overflow:visible!important;padding:12px!important;background:#F8F4E8!important;color:#153D30!important;z-index:2147483646!important}
+
+/* Directive 037 · synthetic financial command centre */
+.vf-demo-finance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0}
+.vf-demo-finance-grid>div{background:#f1f4ec;border:1px solid #dce3d7;border-radius:10px;padding:16px;min-width:0}
+.vf-demo-finance-grid small,.vf-demo-finance-grid b{display:block}
+.vf-demo-finance-grid small{font-size:11px;color:#647468;line-height:1.4}
+.vf-demo-finance-grid b{font:normal clamp(20px,2.5vw,29px) Georgia,serif;color:#153d30;margin-top:8px;overflow-wrap:anywhere}
+.vf-demo-panel article .vf-demo-row{margin:12px 0}
+.vf-demo-panel button:not(:disabled){background:#173f31;color:#fff;border:1px solid #c5a66a;border-radius:8px;padding:11px 15px;min-height:42px;cursor:pointer;font-weight:700}
+.vf-demo-panel button:not(:disabled):hover{background:#285b46}
+.vf-demo-panel a{color:#24543e;font-weight:700}
+.vf-demo-panel .vf-demo-chip{display:inline-block}
+@media(max-width:960px){.vf-demo-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.vf-demo-finance-grid{grid-template-columns:1fr 1fr}.vf-demo-finance-grid>div{padding:12px}}
