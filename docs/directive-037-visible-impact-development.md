@@ -1,6 +1,6 @@
 # Directive #037 — Visible impact development and continuous backend engineering
 
-**Status: VISIBLE IMPLEMENTATION DELIVERED; LATEST PREVIEW CERTIFICATION IN PROGRESS. Production remains NO-GO.**
+**Status: VISIBLE IMPLEMENTATION + ISOLATED BROWSER CERTIFICATION PASSED. Production remains NO-GO.**
 
 Date: 2026-12-24  
 Repository: `veganfarmmovement/Welfare`  
@@ -102,9 +102,10 @@ These are local disposable PostgreSQL and Deno runtime certifications, not hoste
 ### Browser and preview
 
 - [Workflow #51615534047 — isolated website preview, settlement dashboard browser tests, synthetic demo tests, responsive route sweep and ZIP/evidence artifacts](https://github.com/veganfarmmovement/Welfare/actions/runs/51615534047) — **Passed**.
-- [Workflow #51616444227 — latest Founder finance responsive tests, synthetic donation approve/reject, settlement simulation, audit history, Team appeal publication and full responsive route sweep](https://github.com/veganfarmmovement/Welfare/actions/runs/51616444227) — **Passed**. Artifacts: `isolated-website-preview` (ID `17781081862`) and `isolated-preview-evidence` (ID `17779689478`).
-- [Workflow #51616763341 — before/after screenshot capture against the Directive #036 baseline, plus final responsive route sweep](https://github.com/veganfarmmovement/Welfare/actions/runs/51616763341) — **In progress at report update**. Before/after screenshot step has passed; final route sweep and artifact upload are pending.
+- [Workflow #51616444227 — Founder finance responsive tests, synthetic donation approve/reject, settlement simulation, audit history, Team appeal publication and responsive route sweep](https://github.com/veganfarmmovement/Welfare/actions/runs/51616444227) — **Passed**. Artifacts: `isolated-website-preview` (ID `17781081862`) and `isolated-preview-evidence` (ID `17779689478`).
+- [Workflow #51616763341 — before/after Founder dashboard screenshots against the Directive #036 baseline, mobile/desktop comparison, settlement tests, synthetic workflow tests and full responsive route sweep](https://github.com/veganfarmmovement/Welfare/actions/runs/51616763341) — **Passed**. Download artifacts: `isolated-website-preview` (ID `17780641650`) and `isolated-preview-evidence` (ID `17779968055`). The evidence ZIP contains before/after desktop and mobile screenshots plus route, safety and workflow reports.
 - [Workflow #51615800817 — intermediate responsive dashboard run](https://github.com/veganfarmmovement/Welfare/actions/runs/51615800817) — failed because the test tried to click a hidden navigation element; test navigation was corrected to use the route directly.
+- [Workflow #51616097063 — intermediate synthetic demo run](https://github.com/veganfarmmovement/Welfare/actions/runs/51616097063) — failed because two pending synthetic donations made the verify locator ambiguous; the browser test was corrected to select the first pending row in commit `5ffb7135553deb747df5bbbc8fe75d5e37e0834d`. The corrected complete preview run #51616763341 passed.
 - Newer responsive dashboard and full preview runs are being executed after that correction. Do not treat them as passed until their final GitHub conclusions are available.
 
 ## Hosted schema compatibility
@@ -130,7 +131,7 @@ On the isolated preview only:
 7. `#admin-cases` — Founder approval of that synthetic appeal.
 8. `#aashram-education-appeals` — see the approved synthetic appeal in its correct public project.
 
-The preview is offline and has no connection to production. Do not enter real credentials or personal information. The screenshot artifacts include the before/after Founder dashboard comparison at desktop and mobile sizes.
+The preview is offline and has no connection to production. Do not enter real credentials or personal information. The screenshot artifacts include `before-founder-dashboard-desktop.png`, `before-founder-dashboard-mobile.png`, `after-founder-dashboard-desktop.png`, and `after-founder-dashboard-mobile.png`, alongside the real Founder financial dashboard screenshots and synthetic appeal publication screenshots.
 
 ## Remaining acceptance work
 
@@ -141,4 +142,4 @@ The preview is offline and has no connection to production. Do not enter real cr
 - Continue actual storage-object byte integrity, session revocation, evidence ownership and retry/concurrency checks before production certification.
 - No production merge, deployment, hosted migration or payment is authorized.
 
-**Decision: Directive #037 visible implementation is present on its isolated development branch. Backend PostgreSQL/Deno certification has passed. Full visible-sprint acceptance remains pending the latest browser/preview artifact run and hosted schema access. Production remains NO-GO.**
+**Decision: Directive #037 visible-sprint acceptance is PASSED on the isolated development branch: the Founder financial command centre, payment settlement interface, interactive synthetic demo, Team-to-Founder-to-public-project journey, PostgreSQL/Deno certification, responsive browser certification, before/after screenshots and downloadable preview artifacts are available. Hosted Welfare schema compatibility remains unverified because read-only project access is denied; hosted gateway certification is also outstanding. Production remains NO-GO.**
