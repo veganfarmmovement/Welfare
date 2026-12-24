@@ -1225,8 +1225,7 @@ return sb.from('expenses').insert({amount:a,category:f.get('c'),project:f.get('p
 window.apprExp=function(id,ok){if(needF())return;var x=EXPS.find(function(q){return q.id==id});if(!x||x.st!=='Pending')return;
 if(ok&&x.a>BAL()){toast('This expense is larger than the available balance');return}
 vfAtomicFinancialReview('expense',id,ok?'approved':'rejected').then(function(){toast(ok?'Expense approved':'Expense rejected');go(true);}).catch(function(err){toast('Expense decision not saved: '+(err&&err.message||'Use the secure Founder console.'));});};
-if(ok&&x.a>BAL()){toast('This expense is larger than the available balance');return}
-save(function(){return sb.from('expenses').update({status:ok?'approved':'rejected'}).eq('id',id).eq('status','pending').select('id')},ok?'Expense approved':'Expense rejected')};
+
 
 /* Team management: profile status is enforced by RLS, so Suspended or Rejected people lose database access at once */
 window.treqSet=function(id,st){if(needF())return;
