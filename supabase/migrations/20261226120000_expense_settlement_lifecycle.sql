@@ -184,7 +184,7 @@ begin
      or not coalesce(public.vf_founder_gate_session_valid(p_token_hash),false)
   then raise exception 'Founder session expired' using errcode='42501'; end if;
   if p_payout_reference is null or length(btrim(p_payout_reference)) not between 3 and 160
-     or p_payout_reference !~ '^[A-Za-z0-9][A-Za-z0-9 ._:/-]{1,159}$'
+     or btrim(p_payout_reference) !~ '^[A-Za-z0-9][A-Za-z0-9 ._:/-]{1,159}$'
   then raise exception 'Invalid payout reference' using errcode='22023'; end if;
   normalized:=lower(regexp_replace(btrim(p_payout_reference),'\s+','','g'));
   if normalized !~ '^[a-z0-9._:/-]{3,160}$' then raise exception 'Invalid normalized payout reference' using errcode='22023'; end if;
