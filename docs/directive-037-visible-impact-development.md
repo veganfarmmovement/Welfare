@@ -75,7 +75,7 @@ The public homepage and project pages retain the existing credited editorial pho
 - `d86ddeae6bccf9d7a2a27ad4e3077a9c92b93705` — interactive synthetic financial and settlement demonstration.
 - `db61c51169dc347afcbeeaaf38a38d684f9dc06f` — demo finance layout styling.
 - `6bf6991dfdb88a1fc314c38e473dbb6864a093ba` — synthetic workflow browser acceptance test.
-- `7127304394a446cbc5be27585f8a7b6fe` — preview README and safety explanation.
+- `7127304394a446cbc5be275a8b6e7fe2cdd4b584` — preview README and safety explanation.
 - `c2f4464a81d4fe1304bd2edf4b0bd81c3312181a` — isolated preview workflow branch and test.
 - `1c87eab2519766f9fe48476326cf0fdf7e755320` — isolated PostgreSQL/Deno workflow enabled on Directive #037 branch.
 - `ae53c59144e6d268b45eb8fba3037b7f655d7b6a` — all backend certification gates enabled.
