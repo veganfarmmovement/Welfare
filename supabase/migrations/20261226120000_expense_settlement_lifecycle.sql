@@ -120,7 +120,7 @@ with check (bucket_id='expense-settlement-evidence' and false);
 create or replace function public.vf_expense_settlement_start_atomic(
   p_token_hash text,p_expense_id uuid,p_idempotency_key uuid
 ) returns jsonb language plpgsql security definer set search_path='' as $start$
-declare e public.expenses; a public.payout_settlement_attempts; n integer; marker text;
+declare e public.expenses; a public.payout_settlement_attempts; n integer; balance numeric; marker text;
 begin
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
      or not coalesce(public.vf_founder_gate_session_valid(p_token_hash),false)
@@ -137,8 +137,8 @@ begin
   if e.status='failed' then
     select coalesce((select sum(amount) from public.donations where status='verified'),0)
       -coalesce((select sum(amount) from public.expenses where status in ('approved','processing','paid')),0)
-      into n;
-    if e.amount>n then raise exception 'Insufficient available balance for settlement retry' using errcode='23514'; end if;
+      into balance;
+    if e.amount>balance then raise exception 'Insufficient available balance for settlement retry' using errcode='23514'; end if;
   end if;
   select coalesce(max(attempt_no),0)+1 into n from public.payout_settlement_attempts where expense_id=p_expense_id;
   insert into public.payout_settlement_attempts(expense_id,attempt_no,status,idempotency_key)
