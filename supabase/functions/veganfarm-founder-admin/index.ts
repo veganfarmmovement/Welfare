@@ -260,10 +260,14 @@ export async function handleRequest(req:Request){
     if(!/^[0-9a-f-]{36}$/i.test(attemptId)||!(file instanceof File)) return reply({error:"Choose a settlement evidence file.",request_id:requestId},400,requestId);
     if(file.size<1||file.size>5242880) return reply({error:"Evidence must be between 1 byte and 5 MB.",request_id:requestId},413,requestId);
     const bytes=new Uint8Array(await file.arrayBuffer()),mime=file.type.toLowerCase();
+    const filename=file.name.toLowerCase();
+    const extensionOk=(mime==="application/pdf"&&filename.endsWith(".pdf"))
+      ||(mime==="image/jpeg"&&(filename.endsWith(".jpg")||filename.endsWith(".jpeg")))
+      ||(mime==="image/png"&&filename.endsWith(".png"));
     const isJpeg=bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
     const isPng=bytes.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
     const isPdf=bytes.length>=5&&new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
-    if(!((mime==="image/jpeg"&&isJpeg)||(mime==="image/png"&&isPng)||(mime==="application/pdf"&&isPdf)))
+    if(!extensionOk||!((mime==="image/jpeg"&&isJpeg)||(mime==="image/png"&&isPng)||(mime==="application/pdf"&&isPdf)))
       return reply({error:"File content does not match an allowed PDF, JPEG or PNG type.",request_id:requestId},415,requestId);
     const digest=await crypto.subtle.digest("SHA-256",bytes);
     const checksum=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
