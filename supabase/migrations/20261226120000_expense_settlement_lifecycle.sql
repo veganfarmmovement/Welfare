@@ -197,7 +197,92 @@ begin
   select * into strict a from public.payout_settlement_attempts where id=p_settlement_id for update;
   select * into strict e from public.expenses where id=a.expense_id for update;
   if a.status<>'processing' or e.status<>'processing' or a.evidence_path is null
-     or a.evidence_sha256 is null or p_expected_sha256 is null or p_expected_sha256 !~ '^[0-9a-f]{64}
+     or a.evidence_sha256 is null or p_expected_sha256 is null
+     or p_expected_sha256 !~ '^[0-9a-f]{64}  then raise exception 'Verified evidence is required before settlement' using errcode='23514'; end if;
+  update public.payout_settlement_attempts set status='paid',payout_reference=btrim(p_payout_reference),
+    normalized_reference=normalized,verified_by_role='founder',verifier_session_hash=p_token_hash,
+    verified_at=now(),updated_at=now() where id=p_settlement_id returning * into a;
+  marker:=coalesce(current_setting('vf.financial_rpc',true),'');
+  perform pg_catalog.set_config('vf.financial_rpc','expense_atomic',true);
+  update public.expenses set status='paid',payout_reference=btrim(p_payout_reference) where id=e.id returning * into e;
+  perform pg_catalog.set_config('vf.financial_rpc',marker,true);
+  insert into public.payout_settlement_events(settlement_id,expense_id,event_type,actor_role,actor_session_hash,event_detail)
+    values(a.id,e.id,'settled','founder',p_token_hash,jsonb_build_object('reference_normalized',normalized,'evidence_sha256',a.evidence_sha256));
+  insert into public.audit_log(actor,actor_role,module,action,record_id,record_ref,detail)
+    values(null,'founder','Expenses','Expense paid / settled',e.id::text,e.id::text,
+      'Settlement verified with independent evidence; reference fingerprint='||left(encode(extensions.digest(normalized,'sha256'),'hex'),16));
+  return to_jsonb(a);
+end
+$verify$;
+
+create or replace function public.vf_expense_settlement_fail_atomic(
+  p_token_hash text,p_settlement_id uuid,p_reason text
+) returns jsonb language plpgsql security definer set search_path='' as $fail$
+declare a public.payout_settlement_attempts; e public.expenses; marker text;
+begin
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
+     or not coalesce(public.vf_founder_gate_session_valid(p_token_hash),false)
+  then raise exception 'Founder session expired' using errcode='42501'; end if;
+  if p_reason is null or length(btrim(p_reason)) not between 3 and 500
+  then raise exception 'A payment failure reason is required' using errcode='22023'; end if;
+  perform pg_catalog.pg_advisory_xact_lock(782601,1);
+  select * into strict a from public.payout_settlement_attempts where id=p_settlement_id for update;
+  select * into strict e from public.expenses where id=a.expense_id for update;
+  if a.status<>'processing' or e.status<>'processing' then raise exception 'Only processing settlements can fail' using errcode='22023'; end if;
+  update public.payout_settlement_attempts set status='failed',failure_reason=btrim(p_reason),updated_at=now()
+    where id=p_settlement_id returning * into a;
+  marker:=coalesce(current_setting('vf.financial_rpc',true),'');
+  perform pg_catalog.set_config('vf.financial_rpc','expense_atomic',true);
+  update public.expenses set status='failed' where id=e.id returning * into e;
+  perform pg_catalog.set_config('vf.financial_rpc',marker,true);
+  insert into public.payout_settlement_events(settlement_id,expense_id,event_type,actor_role,actor_session_hash,event_detail)
+    values(a.id,e.id,'failed','founder',p_token_hash,jsonb_build_object('reason',btrim(p_reason)));
+  insert into public.audit_log(actor,actor_role,module,action,record_id,record_ref,detail)
+    values(null,'founder','Expenses','Expense settlement failed',e.id::text,e.id::text,'Payment attempt failed; retry requires a new idempotency key');
+  return to_jsonb(a);
+end
+$fail$;
+
+create or replace function public.vf_founder_settlement_dashboard(p_token_hash text)
+returns jsonb language plpgsql security definer set search_path='' as $dashboard$
+declare result jsonb;
+begin
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
+     or not coalesce(public.vf_founder_gate_session_valid(p_token_hash),false)
+  then raise exception 'Founder session expired' using errcode='42501'; end if;
+  select jsonb_build_object(
+    'snapshot_at',now(),
+    'donations_received',coalesce((select sum(coalesce(gross_amount,amount)) from public.donations where status in ('pending','verified')),0),
+    'donations_verified',coalesce((select sum(coalesce(gross_amount,amount)) from public.donations where status='verified'),0),
+    'funds_allocated',coalesce((select sum(amount) from public.donations where status='verified'),0),
+    'expenses_approved',coalesce((select sum(amount) from public.expenses where status in ('approved','processing','paid')),0),
+    'expenses_paid',coalesce((select sum(amount) from public.expenses where status='paid'),0),
+    'remaining_available_balance',
+      coalesce((select sum(amount) from public.donations where status='verified'),0)
+      -coalesce((select sum(amount) from public.expenses where status in ('approved','processing','paid')),0),
+    'approved_unpaid',coalesce((select jsonb_agg(to_jsonb(e) order by e.created_at desc) from public.expenses e where e.status='approved'),'[]'::jsonb),
+    'processing',coalesce((select jsonb_agg(to_jsonb(e) order by e.created_at desc) from public.expenses e where e.status='processing'),'[]'::jsonb),
+    'failed',coalesce((select jsonb_agg(to_jsonb(e) order by e.created_at desc) from public.expenses e where e.status='failed'),'[]'::jsonb),
+    'settlements',coalesce((select jsonb_agg(jsonb_build_object('attempt',to_jsonb(a),'events',
+       coalesce((select jsonb_agg(to_jsonb(ev) order by ev.created_at,ev.id) from public.payout_settlement_events ev where ev.settlement_id=a.id),'[]'::jsonb))
+       order by a.created_at desc) from public.payout_settlement_attempts a),'[]'::jsonb)
+  ) into result;
+  return result;
+end
+$dashboard$;
+
+revoke all on function public.vf_expense_settlement_start_atomic(text,uuid,uuid),
+ public.vf_expense_settlement_evidence_atomic(text,uuid,text,text,text,bigint),
+ public.vf_expense_settlement_verify_atomic(text,uuid,text,text),
+ public.vf_expense_settlement_fail_atomic(text,uuid,text),
+ public.vf_founder_settlement_dashboard(text) from public,anon,authenticated;
+grant execute on function public.vf_expense_settlement_start_atomic(text,uuid,uuid),
+ public.vf_expense_settlement_evidence_atomic(text,uuid,text,text,text,bigint),
+ public.vf_expense_settlement_verify_atomic(text,uuid,text,text),
+ public.vf_expense_settlement_fail_atomic(text,uuid,text),
+ public.vf_founder_settlement_dashboard(text) to service_role;
+
+commit; or a.evidence_sha256 is distinct from p_expected_sha256
   then raise exception 'Verified evidence is required before settlement' using errcode='23514'; end if;
   update public.payout_settlement_attempts set status='paid',payout_reference=btrim(p_payout_reference),
     normalized_reference=normalized,verified_by_role='founder',verifier_session_hash=p_token_hash,
