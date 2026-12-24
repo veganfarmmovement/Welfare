@@ -13,6 +13,7 @@ const dbIds={
  reject:'10000000-0000-0000-0000-000000000008',
  concurrent:'10000000-0000-0000-0000-000000000009',
  expense:'20000000-0000-0000-0000-000000000030',
+ drawdown:'20000000-0000-0000-0000-000000000031',
  missing:'10000000-0000-0000-0000-000000000099',
  funded:'10000000-0000-0000-0000-000000000006'
 };
@@ -75,7 +76,15 @@ try{
  const same=await Promise.all([send('donation',dbIds.concurrent,'verified'),send('donation',dbIds.concurrent,'verified')]);
  assert.ok(same.every(x=>x.status===200));
  assert.equal((await scalar(`select count(*) from public.audit_log where module='Donations' and record_id='${dbIds.concurrent}'`)),'1');assertions++;
+ // Force a genuine spent-funds scenario regardless of preceding fixture donations.
+ const available=Number(await scalar('select verified_donations-approved_expenses from public.public_financial_totals where id=true'));
+ const fundedAmount=Number(await scalar(`select amount from public.donations where id='${dbIds.funded}'`));
+ const drawdown=Math.max(1,Math.floor(available-fundedAmount)+1);
+ assert.ok(drawdown<=available,'Synthetic drawdown must be fundable');
+ await sql(`insert into public.expenses(id,amount,status,payout_reference) values ('${dbIds.drawdown}',${drawdown},'pending','HTTP-DRAWDOWN-TEST')`);
+ assert.equal((await send('expense',dbIds.drawdown,'approved')).status,200);
  assert.equal((await send('donation',dbIds.funded,'reversed')).status,409);
+ assert.equal((await send('expense',dbIds.drawdown,'reversed')).status,200);
  assert.equal((await send('donation',dbIds.verify,'reversed')).status,200);
  assert.equal((await send('donation',dbIds.concurrent,'reversed')).status,200);
  assert.equal((await send('expense',dbIds.expense,'approved')).status,200);
