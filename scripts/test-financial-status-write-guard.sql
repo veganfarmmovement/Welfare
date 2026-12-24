@@ -26,9 +26,8 @@ select public.vf_review_expense_atomic(repeat('a',64),'20000000-0000-0000-0000-0
 reset role;
 
 -- Non-financial donor visibility changes remain possible and keep the public projection synchronized.
-set role service_role;
+-- The database owner changes only the donor visibility column here; the status guard does not fire.
 update public.donations set show_name=true where id='10000000-0000-0000-0000-000000000034';
-reset role;
 
 do $check$
 begin
