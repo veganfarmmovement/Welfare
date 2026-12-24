@@ -3,7 +3,7 @@
 'use strict';
 const failure={data:null,error:{message:'Demo only: remote backend not available'}};
 const chain=new Proxy(function(){},{get(_t,k){if(k==='then')return resolve=>resolve(failure);return chain},apply(){return chain}});
-window.supabase={createClient(){return {from:()=>chain,rpc:async()=>failure,functions:{invoke:async()=>failure},storage:{from:()=>chain},auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:null}}),getUser:async()=>({data:{user:null}}),signOut:async()=>({error:null}),signInWithOtp:async()=>failure,signInWithPassword:async()=>failure}}}};
+window.supabase={createClient(){return {from:(table)=>table==='vf_project_appeals'?{select:()=>({eq:async(key,value)=>({data:(window.vfSyntheticAppeals||[]).filter(r=>r.publication==='published'&&r.project_id===value).map(({id,case_code,project_id,title,status,target_amount})=>({id,case_code,project_id,title,status,target_amount})),error:null})})}:chain,rpc:async()=>failure,functions:{invoke:async()=>failure},storage:{from:()=>chain},auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),getSession:async()=>({data:{session:null}}),getUser:async()=>({data:{user:null}}),signOut:async()=>({error:null}),signInWithOtp:async()=>failure,signInWithPassword:async()=>failure}}}};
 window.open=function(){alert('Preview only: external windows are disabled.');return null};
 window.fetch=function(){return Promise.reject(new Error('Offline demonstration: external requests blocked'))};
 document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();alert('Demonstration only: real submissions are disabled.');},true);
