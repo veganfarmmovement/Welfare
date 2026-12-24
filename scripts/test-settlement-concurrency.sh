@@ -30,10 +30,9 @@ begin
  if (select count(*) from public.payout_settlement_attempts where expense_id='41000000-0000-0000-0000-000000000036')<>1 then raise exception 'Same-key idempotency created duplicate attempts'; end if;
  if (select count(*) from public.payout_settlement_attempts where expense_id='41000000-0000-0000-0000-000000000037' and status='processing')<>1 then raise exception 'Concurrent distinct requests created multiple processing attempts'; end if;
 end $$;
-begin
- select public.vf_expense_settlement_start_atomic(repeat('a',64),'41000000-0000-0000-0000-000000000038','51000000-0000-0000-0000-000000000039');
- rollback;
-end;
+begin;
+select public.vf_expense_settlement_start_atomic(repeat('a',64),'41000000-0000-0000-0000-000000000038','51000000-0000-0000-0000-000000000039');
+rollback;
 do $$
 begin
  if (select status from public.expenses where id='41000000-0000-0000-0000-000000000038')<>'approved' then raise exception 'Settlement rollback changed expense status'; end if;
