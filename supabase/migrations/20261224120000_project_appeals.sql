@@ -2,13 +2,13 @@ begin;
 alter table public.rescue_cases add column if not exists project_id text;
 alter table public.rescue_cases drop constraint if exists vf_project_valid;
 alter table public.rescue_cases add constraint vf_project_valid check (project_id in ('animal_welfare','education','social_welfare'));
-create or replace function private.vf_project_guard() returns trigger language plpgsql security definer set search_path='' as $fn$
+create or replace function private.vf_project_guard() returns trigger language plpgsql security invoker set search_path='' as $fn$
 begin
  if TG_OP='INSERT' then
    if new.project_id is null then raise exception 'Choose Project is required'; end if;
    if new.publication is distinct from 'pending_review' then raise exception 'New appeals must await review'; end if;
  elsif new.project_id is distinct from old.project_id or new.publication is distinct from old.publication or new.status is distinct from old.status then
-   if not coalesce(public.vf_founder_gate_session_valid(current_setting('app.vf_project_review_token',true)),false) then raise exception 'Founder review required' using errcode='42501'; end if;
+   if current_user <> (select pg_catalog.pg_get_userbyid(proowner) from pg_catalog.pg_proc where oid='public.vf_founder_case_review(text,uuid,jsonb)'::regprocedure) or not coalesce(public.vf_founder_gate_session_valid(current_setting('app.vf_project_review_token',true)),false) then raise exception 'Founder review required' using errcode='42501'; end if;
    if new.publication='published' and new.project_id is null then raise exception 'Classify appeal before publication'; end if;
    insert into public.audit_log(action,record_ref,detail) values ('Appeal review',new.id::text,jsonb_build_object('old_project',old.project_id,'project',new.project_id,'old_publication',old.publication,'publication',new.publication,'old_status',old.status,'status',new.status)::text);
  end if;
@@ -79,6 +79,7 @@ begin
   end if;
 
   perform pg_catalog.set_config('app.vf_project_review_token','',true);
+  perform pg_catalog.set_config('app.vf_founder_case_review','false',true);
   return pg_catalog.to_jsonb(updated_case);
 end;
 $function$;
