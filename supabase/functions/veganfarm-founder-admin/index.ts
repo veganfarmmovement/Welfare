@@ -131,6 +131,11 @@ Deno.serve(async (req:Request)=>{
     const id=safe(body.id,80), publication=safe(body.publication,30);
     if(!id || !["published","rejected","unpublished","archived","pending_review"].includes(publication)) return reply({error:"Invalid case review request."},400);
     const patch:Record<string,unknown>={publication,publication_status:publication==="published"?"Published":publication==="rejected"?"Rejected":publication==="archived"?"Archived":publication==="unpublished"?"Unpublished":"Pending",updated_at:new Date().toISOString()};
+    if(body.project_id!==undefined) {
+      const project=safe(body.project_id,30);
+      if(!["animal_welfare","education","social_welfare"].includes(project)) return reply({error:"Choose a valid project."},400);
+      patch.project_id=project;
+    }
     if(body.target_amount!==undefined) {
       const n=Number(body.target_amount);
       if(!Number.isFinite(n)||n<0) return reply({error:"Enter a valid fundraising target."},400);
