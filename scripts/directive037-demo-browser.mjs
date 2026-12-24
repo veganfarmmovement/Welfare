@@ -16,7 +16,7 @@ try{
  if(!text.includes('Financial command centre')||!text.includes('Pending settlements'))throw Error('Financial command centre missing');
  await page.goto('http://127.0.0.1:4173/#admin-donations');
  await page.waitForSelector('[data-vf-sim="donation-verify"]');
- await page.locator('[data-vf-sim="donation-verify"]').click();
+ await page.locator('[data-vf-sim="donation-verify"]').first().click();
  await page.waitForTimeout(100);
  if(!(await page.locator('#vf-preview-demo-root').innerText()).includes('verified'))throw Error('Synthetic donation verification did not update UI');
  await page.locator('[data-vf-sim="donation-reject"]').click();
