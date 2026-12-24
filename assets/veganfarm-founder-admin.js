@@ -20,6 +20,15 @@ async function api(action,extra){
  if(!r.data||r.data.ok!==true)throw new Error(r.data&&r.data.error||'Founder request failed.');
  return r.data;
 }
+async function apiForm(action,extra,file){
+ var form=new FormData();form.append('action',action);form.append('token',getToken());
+ Object.keys(extra||{}).forEach(function(k){form.append(k,String(extra[k]));});
+ form.append('evidence',file,file.name);
+ var r=await sb.functions.invoke('veganfarm-founder-admin',{body:form});
+ if(r.error)throw new Error(await errorText(r.error));
+ if(!r.data||r.data.ok!==true)throw new Error(r.data&&r.data.error||'Founder request failed.');
+ return r.data;
+}
 async function featureApi(action,extra){var r=await sb.functions.invoke('veganfarm-public-applications',{body:Object.assign({action:action,token:getToken()},extra||{})});if(r.error)throw new Error(await errorText(r.error));if(!r.data||r.data.ok!==true)throw new Error(r.data&&r.data.error||'Application review request failed.');return r.data;}
 function login(){
  app.innerHTML='<section class="vf-admin-login"><div class="vf-admin-login-card"><div class="vf-admin-mark">VF</div><span class="vf-admin-kicker">SECURE ADMINISTRATOR ACCESS</span><h1>Administrator Login</h1><p>Sign in with your secure password to open the VEGANFARM administration dashboard.</p><form id="vf-admin-login-form"><label for="vf-admin-pin">Password</label><input id="vf-admin-pin" name="pin" type="password" autocomplete="current-password" required maxlength="100" placeholder="Enter your password"><p id="vf-admin-login-error" role="status" aria-live="polite"></p><button class="vf-admin-primary" type="submit">Sign in</button></form><small>Server-verified access · temporary secure session · private records</small></div></section>';
@@ -39,6 +48,7 @@ function shell(route,content){
  app.querySelectorAll('[data-vf-action]').forEach(function(el){el.addEventListener('click',handleAction)});
  app.querySelectorAll('[data-vf-doc-kind]').forEach(function(el){el.addEventListener('click',openDocument)});
  app.querySelectorAll('form[data-vf-form]').forEach(function(el){el.addEventListener('submit',handleForm)});
+ app.querySelectorAll('form[data-vf-settlement-upload]').forEach(function(el){el.addEventListener('submit',handleSettlementUpload)});
  armIdleLock();
 }
 function stat(label,value,sub){return '<article class="vf-admin-stat"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong><span>'+esc(sub||'Live database record')+'</span></article>'}
@@ -108,8 +118,23 @@ function donations(){
  }).join(''):'<p class="vf-admin-empty">No donation records found.</p>')+'</div>';
 }
 function expenses(){
- var rows=data.expenses||[];
- return '<div class="vf-admin-record-list">'+(rows.length?rows.map(function(x){return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><small>'+esc(x.expense_date||x.created_at||'')+' · '+esc(x.category||'Expense')+'</small><h3>'+money(x.amount)+'</h3><p>'+esc(x.description||'No description')+' · '+esc(x.project||'General')+'</p></div><span class="vf-admin-status '+esc(x.status)+'">'+esc(x.status)+'</span></div>'+(x.receipt_path?'<button type="button" class="secondary" data-vf-doc-kind="expense_receipt" data-vf-doc-id="'+esc(x.id)+'">View receipt ↗</button>':'<p class="vf-admin-muted">No receipt attached.</p>')+'<div class="vf-admin-actions"><button data-vf-action="expense-approve" data-id="'+esc(x.id)+'">Approve</button><button class="danger" data-vf-action="expense-reject" data-id="'+esc(x.id)+'">Reject</button></div></article>'}).join(''):'<p class="vf-admin-empty">No expense records found.</p>')+'</div>';
+ var d=data.settlement_dashboard||{},approved=d.approved_unpaid||[],processing=d.processing||[],failed=d.failed||[],history=d.settlements||[];
+ function stats(){return '<section class="vf-admin-stats">'+stat('Donations received',money(d.donations_received),'All recorded donations')+stat('Donations verified',money(d.donations_verified),'Founder-verified receipts')+stat('Funds allocated',money(d.funds_allocated),'Recorded 80% project allocation')+stat('Expenses approved',money(d.expenses_approved),'Approved, processing and paid')+stat('Expenses paid',money(d.expenses_paid),'Evidence-backed settlements only')+stat('Remaining available',money(d.remaining_available_balance),'Verified allocation less committed expenses')+'</section>';}
+ function expenseCard(x,kind){
+  var attempts=history.map(function(h){return h.attempt||{};}).filter(function(a){return a.expense_id===x.id;});
+  var attempt=attempts.find(function(a){return a.status==='processing';});
+  var controls='';
+  if(kind==='approved') controls='<div class="vf-admin-actions"><button data-vf-action="settlement-start" data-id="'+esc(x.id)+'">Start settlement processing</button><button class="secondary" data-vf-action="expense-reject" data-id="'+esc(x.id)+'">Reject</button></div>';
+  if(kind==='processing'&&attempt) controls='<div class="vf-admin-settlement-workflow"><p><b>Attempt:</b> '+esc(attempt.attempt_no)+' · <b>Id:</b> '+esc(attempt.id)+'</p>'+(attempt.evidence_path?'<p class="vf-admin-status paid">Evidence uploaded · SHA-256 verified on settlement</p>':'<form data-vf-settlement-upload data-id="'+esc(attempt.id)+'"><label>Settlement evidence (PDF, JPEG or PNG · max 5 MB)<input name="evidence" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></label><button type="submit">Upload private evidence</button></form>')+(attempt.evidence_path?'<label>Bank / payout transaction reference<input id="vf-payout-reference-'+esc(attempt.id)+'" maxlength="160" autocomplete="off" placeholder="Enter actual bank reference"></label><div class="vf-admin-actions"><button data-vf-action="settlement-verify" data-id="'+esc(attempt.id)+'">Verify settlement and mark paid</button><button class="danger" data-vf-action="settlement-fail" data-id="'+esc(attempt.id)+'">Record payment failure</button><button type="button" class="secondary" data-vf-doc-kind="settlement_evidence" data-vf-doc-id="'+esc(attempt.id)+'">Preview evidence securely</button></div>':'<p class="vf-admin-muted">Expense is processing. Upload evidence before it can be marked paid.</p>')+'</div>';
+  return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><small>'+esc(x.expense_date||x.created_at||'')+' · '+esc(x.category||'Expense')+'</small><h3>'+money(x.amount)+'</h3><p>'+esc(x.description||'No description')+' · '+esc(x.project||'General')+'</p></div><span class="vf-admin-status '+esc(x.status)+'">'+esc(x.status)+'</span></div>'+(x.receipt_path?'<button type="button" class="secondary" data-vf-doc-kind="expense_receipt" data-vf-doc-id="'+esc(x.id)+'">View expense receipt ↗</button>':'<p class="vf-admin-muted">No expense receipt attached.</p>')+controls+'</article>';
+ }
+ var approvedHtml='<section class="vf-admin-panel"><h2>Approved but unpaid</h2><p class="vf-admin-muted">Approval reserves available funds. It does not initiate or prove a bank transfer.</p>'+ (approved.length?approved.map(function(x){return expenseCard(x,'approved');}).join(''):'<p class="vf-admin-empty">No approved unpaid expenses.</p>')+'</section>';
+ var processingHtml='<section class="vf-admin-panel"><h2>Processing payments</h2><p class="vf-admin-muted">Upload independent settlement evidence and enter the actual payout reference before marking paid.</p>'+(processing.length?processing.map(function(x){return expenseCard(x,'processing');}).join(''):'<p class="vf-admin-empty">No processing payments.</p>')+'</section>';
+ var failedHtml='<section class="vf-admin-panel"><h2>Failed payments</h2>'+(failed.length?failed.map(function(x){return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><h3>'+money(x.amount)+'</h3><p>'+esc(x.description||'Expense')+' · '+esc(x.id)+'</p></div><span class="vf-admin-status failed">failed</span></div><button data-vf-action="settlement-start" data-id="'+esc(x.id)+'">Create new retry attempt</button></article>';}).join(''):'<p class="vf-admin-empty">No failed payments.</p>')+'</section>';
+ var historyHtml='<section class="vf-admin-panel"><h2>Settlement history</h2>'+(history.length?history.map(function(h){var a=h.attempt||{};return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><small>'+esc(a.created_at||'')+' · Attempt '+esc(a.attempt_no||'')+'</small><h3>'+esc(a.payout_reference||'No payout reference')+'</h3><p>Expense '+esc(a.expense_id||'')+' · '+esc(a.status||'')+'</p></div><span class="vf-admin-status '+esc(a.status||'')+'">'+esc(a.status||'')+'</span></div>'+(a.evidence_path?'<p>Evidence SHA-256: <code>'+esc(a.evidence_sha256)+'</code></p><button type="button" class="secondary" data-vf-doc-kind="settlement_evidence" data-vf-doc-id="'+esc(a.id)+'">Open private evidence ↗</button>':'')+'<ol>'+((h.events||[]).map(function(ev){return '<li>'+esc(ev.event_type)+' · '+esc(ev.created_at)+' · Founder session '+esc(String(ev.actor_session_hash||'').slice(0,12))+'…</li>';}).join(''))+'</ol></article>';}).join(''):'<p class="vf-admin-empty">No settlement attempts recorded.</p>')+'</section>';
+ var rejected=(data.expenses||[]).filter(function(x){return ['pending','rejected','reversed'].includes(x.status);});
+ var otherHtml='<section class="vf-admin-panel"><h2>Other expense records</h2>'+(rejected.length?rejected.map(function(x){return '<article class="vf-admin-record"><div class="vf-admin-record-head"><div><h3>'+money(x.amount)+'</h3><p>'+esc(x.description||'Expense')+' · '+esc(x.created_at||'')+'</p></div><span class="vf-admin-status '+esc(x.status)+'">'+esc(x.status)+'</span></div>'+(x.status==='pending'?'<div class="vf-admin-actions"><button data-vf-action="expense-approve" data-id="'+esc(x.id)+'">Approve</button><button class="danger" data-vf-action="expense-reject" data-id="'+esc(x.id)+'">Reject</button></div>':'')+'</article>';}).join(''):'<p class="vf-admin-empty">No pending, rejected or reversed records.</p>')+'</section>';
+ return stats()+approvedHtml+processingHtml+failedHtml+historyHtml+otherHtml;
 }
 function genericTable(title,rows,cols,buttons){
  if(!rows||!rows.length)return '<p class="vf-admin-empty">No '+title.toLowerCase()+' found.</p>';
@@ -186,6 +211,13 @@ async function refresh(force){
  finally{busy=false;}
 }
 async function logout(){try{if(getToken())await api('logout',{});}catch(e){}setToken('');data=null;login();}
+async function handleSettlementUpload(e){
+ e.preventDefault();var form=e.currentTarget,button=form.querySelector('button[type="submit"]'),file=form.elements.evidence.files&&form.elements.evidence.files[0],id=form.dataset.id;
+ if(!file||!id)return;button.disabled=true;
+ try{await apiForm('settlement_upload',{settlement_id:id},file);alert('Private settlement evidence uploaded and checksum recorded. Enter the actual payout reference to verify settlement.');await refresh(true);}
+ catch(x){alert(await errorText(x));}
+ finally{if(button.isConnected)button.disabled=false;}
+}
 async function handleAction(e){
  var b=e.currentTarget,id=b.dataset.id,action=b.dataset.vfAction;
  if(!action||b.disabled)return;
@@ -209,6 +241,17 @@ async function handleAction(e){
    if(donationStatus==='verified'&&!confirm('Mark this payment as verified after checking the UPI/bank credit?'))return;
    if(donationStatus==='reversed'&&!confirm('Reverse this verification? The server will refuse if allocated funds have already been spent.'))return;
    await api('donation_review',{id:id,status:donationStatus});
+  }else if(action==='settlement-start'){
+   await api('settlement_start',{id:id,idempotency_key:crypto.randomUUID()});
+  }else if(action==='settlement-verify'){
+   var reference=document.getElementById('vf-payout-reference-'+id)?.value||'';
+   if(!reference.trim())throw new Error('Enter the actual bank or payout transaction reference.');
+   if(!confirm('Confirm that the independent bank evidence and transaction reference have been checked. This does not initiate a payment.'))return;
+   await api('settlement_verify',{settlement_id:id,payout_reference:reference});
+  }else if(action==='settlement-fail'){
+   var reason=prompt('Enter the verified payment failure reason:');
+   if(!reason||reason.trim().length<3)return;
+   await api('settlement_fail',{settlement_id:id,reason:reason.trim()});
   }else if(action.startsWith('expense-')){
    await api('expense_review',{id:id,status:action==='expense-approve'?'approved':'rejected'});
   }else if(action==='volunteer-review'||action==='volunteer-approve'||action==='volunteer-reject'){
