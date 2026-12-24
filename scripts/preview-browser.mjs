@@ -53,7 +53,10 @@ if(!(await page.locator('#vf-project-list').innerText()).includes('Synthetic edu
 await page.evaluate(()=>location.hash='social-welfare-appeals?appeal=1');
 await page.waitForTimeout(500);
 if((await page.locator('#vf-project-list').innerText()).includes('Synthetic education appeal'))throw Error('Wrong-project detail exposed');
-await page.evaluate(()=>location.hash='aashram-education-appeals');
+await page.locator('#vf-project-list a[href="#aashram-education-appeals"]').click();
+await page.waitForTimeout(200);
+if(!(await page.evaluate(()=>location.hash==='#aashram-education-appeals')))throw Error('Detail back link failed');
+
 await projectCheck('social-welfare-appeals',false);
 await page.evaluate(()=>location.hash='admin-cases');
 await page.locator('#vf-sim-1').selectOption('social_welfare');
