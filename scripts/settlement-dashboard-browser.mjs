@@ -110,8 +110,8 @@ try {
   await page.getByText('Synthetic payment declined').waitFor();
 
   await page.setViewportSize({width:390,height:844});
-  const mobile=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
-  if(mobile.scrollWidth>mobile.width+1)throw new Error('Founder settlement dashboard overflows at mobile width');
+  const mobile=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.left< -1||r.right>innerWidth+1)}).slice(0,12).map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'',left:Math.round(e.getBoundingClientRect().left),right:Math.round(e.getBoundingClientRect().right),width:Math.round(e.getBoundingClientRect().width)}))}));
+  if(mobile.scrollWidth>mobile.width+1)throw new Error('Founder settlement dashboard overflows at mobile width: '+JSON.stringify(mobile));
   await page.setViewportSize({width:1440,height:1000});
   const desktop=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
   if(desktop.scrollWidth>desktop.width+1)throw new Error('Founder settlement dashboard overflows at desktop width');
