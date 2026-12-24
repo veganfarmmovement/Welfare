@@ -6,6 +6,8 @@ on:
       - '.github/workflows/sprint01-isolated.yml'
       - 'scripts/sprint01-fixture.sql'
       - 'scripts/test-sprint01-gates.sql'
+      - 'scripts/test-project-appeals.sql'
+      - 'supabase/migrations/20261224120000_project_appeals.sql'
       - 'supabase/migrations/20261223190000_sprint01_gate_hardening.sql'
 permissions:
   contents: read
