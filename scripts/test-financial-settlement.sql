@@ -18,7 +18,7 @@ values
 on conflict(id) do nothing;
 
 do $tests$
-declare a1 jsonb; a2 jsonb; a3 jsonb; a4 jsonb; event_id bigint; p text; available numeric;
+declare a1 jsonb; a2 jsonb; a3 jsonb; a4 jsonb; event_id bigint; p text; p_wrong text; available numeric; dash_before jsonb; dash_after jsonb; received_before numeric; verified_count bigint;
 begin
   -- Start is idempotent; duplicate start key does not create another payout attempt.
   a1:=public.vf_expense_settlement_start_atomic(repeat('a',64),'40000000-0000-0000-0000-000000000036','50000000-0000-0000-0000-000000000036');
@@ -34,6 +34,14 @@ begin
   end;
 
   p:='40000000-0000-0000-0000-000000000036/'||(a1->>'id')||'/'||repeat('b',64);
+  p_wrong:='40000000-0000-0000-0000-000000000037/'||(a1->>'id')||'/'||repeat('b',64);
+  insert into storage.objects(bucket_id,name,metadata)
+    values('expense-settlement-evidence',p_wrong,jsonb_build_object('mimetype','application/pdf'));
+  begin
+    perform public.vf_expense_settlement_evidence_atomic(repeat('a',64),(a1->>'id')::uuid,p_wrong,repeat('b',64),'application/pdf',1024);
+    raise exception 'Evidence path from another expense was accepted';
+  exception when invalid_parameter_value then null;
+  end;
   insert into storage.objects(bucket_id,name,metadata)
     values('expense-settlement-evidence',p,jsonb_build_object('mimetype','application/pdf'));
   perform public.vf_expense_settlement_evidence_atomic(repeat('a',64),(a1->>'id')::uuid,p,repeat('b',64),'application/pdf',1024);
@@ -52,7 +60,7 @@ begin
   insert into storage.objects(bucket_id,name,metadata) values('expense-settlement-evidence',p,'{}');
   perform public.vf_expense_settlement_evidence_atomic(repeat('a',64),(a2->>'id')::uuid,p,repeat('c',64),'application/pdf',2048);
   begin
-    perform public.vf_expense_settlement_verify_atomic(repeat('a',64),(a2->>'id')::uuid,' bankref036a ',repeat('c',64));
+    perform public.vf_expense_settlement_verify_atomic(repeat('a',64),(a2->>'id')::uuid,' bank ref 036 a ',repeat('c',64));
     raise exception 'Duplicate normalized payout reference unexpectedly succeeded';
   exception when unique_violation then null;
   end;
@@ -108,11 +116,35 @@ begin
   exception when insufficient_privilege then null; end;
   if (select count(*) from public.payout_settlement_events where settlement_id=(a1->>'id')::uuid)<3 then raise exception 'Settlement event history incomplete'; end if;
 
-  -- Dashboard figures come from authoritative tables and retain 80/20 split.
-  if (public.vf_founder_settlement_dashboard(repeat('a',64))->>'donations_received')::numeric<1250 then raise exception 'Dashboard donation gross total missing'; end if;
-  if (public.vf_founder_settlement_dashboard(repeat('a',64))->>'expenses_paid')::numeric<200 then raise exception 'Dashboard paid expense total missing'; end if;
+  -- Settled expense amounts, rows and terminal attempts cannot be rewritten or deleted.
+  begin update public.expenses set amount=amount+1 where id='40000000-0000-0000-0000-000000000036'; raise exception 'Paid expense amount was editable';
+  exception when insufficient_privilege then null; end;
+  begin delete from public.expenses where id='40000000-0000-0000-0000-000000000036'; raise exception 'Paid expense was deletable';
+  exception when insufficient_privilege then null; end;
+  begin update public.payout_settlement_attempts set evidence_sha256=repeat('f',64) where id=(a1->>'id')::uuid; raise exception 'Paid settlement attempt was editable';
+  exception when insufficient_privilege then null; end;
+  begin delete from public.payout_settlement_attempts where id=(a1->>'id')::uuid; raise exception 'Settlement attempt was deletable';
+  exception when insufficient_privilege then null; end;
+
+  -- Dashboard metrics are authoritative: pending submissions are not counted as receipts.
+  dash_before:=public.vf_founder_settlement_dashboard(repeat('a',64));
+  received_before:=(dash_before->>'donations_received')::numeric;
+  verified_count:=(select count(*) from public.donations where status='verified');
+  if (dash_before->>'donations_verified')::bigint<>verified_count then raise exception 'Verified donation count mismatch'; end if;
+  if (dash_before->>'funds_allocated')::numeric<>(select coalesce(sum(amount),0) from public.donations where status='verified') then raise exception '80/20 project allocation dashboard mismatch'; end if;
+  insert into public.donations(id,amount,gross_amount,operating_allocation,status,upi_reference)
+    values('30000000-0000-0000-0000-000000000037',800000,1000000,200000,'pending','SYNTHETIC-PENDING-036');
+  dash_after:=public.vf_founder_settlement_dashboard(repeat('a',64));
+  if (dash_after->>'donations_received')::numeric<>received_before then raise exception 'Pending submission was incorrectly counted as received'; end if;
+  if (dash_after->>'expenses_paid')::numeric<200 then raise exception 'Dashboard paid expense total missing'; end if;
 end
 $tests$;
+
+-- Simulate an overly broad existing permissive client policy. The restrictive bucket policy
+-- must still deny access to settlement evidence without affecting other storage buckets.
+drop policy if exists vf_test_broad_storage_allow on storage.objects;
+create policy vf_test_broad_storage_allow on storage.objects
+for all to anon,authenticated using (true) with check (true);
 
 -- Client roles cannot read or upload settlement evidence through Storage.
 set role anon;
@@ -135,5 +167,15 @@ begin
 end
 $team$;
 reset role;
+
+do $privileges$
+begin
+ if has_table_privilege('service_role','public.payout_settlement_attempts','UPDATE')
+    or has_table_privilege('service_role','public.payout_settlement_attempts','DELETE')
+    or has_table_privilege('service_role','public.payout_settlement_attempts','INSERT')
+ then raise exception 'Service role has direct settlement attempt write privileges'; end if;
+end
+$privileges$;
+drop policy if exists vf_test_broad_storage_allow on storage.objects;
 
 \echo Directive 036 payout settlement and private-storage assertions passed
