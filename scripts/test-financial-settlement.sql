@@ -68,6 +68,30 @@ begin
   if (select status from public.expenses where id='40000000-0000-0000-0000-000000000038')<>'paid' then raise exception 'Retry settlement failed'; end if;
   if (select count(*) from public.payout_settlement_attempts where expense_id='40000000-0000-0000-0000-000000000038')<>2 then raise exception 'Failed attempt history was not preserved'; end if;
 
+  -- A failed payment retry must re-check the available balance; committed approved,
+  -- processing and paid expenses cannot be funded twice.
+  insert into public.expenses(id,amount,status)
+    values('40000000-0000-0000-0000-000000000039',600,'pending'),
+          ('40000000-0000-0000-0000-000000000040',100,'pending'),
+          ('40000000-0000-0000-0000-000000000041',100,'failed');
+  perform public.vf_review_expense_atomic(repeat('a',64),'40000000-0000-0000-0000-000000000039','approved');
+  perform public.vf_review_expense_atomic(repeat('a',64),'40000000-0000-0000-0000-000000000040','approved');
+  begin
+    perform public.vf_expense_settlement_start_atomic(repeat('a',64),'40000000-0000-0000-0000-000000000041','50000000-0000-0000-0000-000000000041');
+    raise exception 'Failed payment retry exceeded available balance';
+  exception when check_violation then null;
+  end;
+  if exists(select 1 from public.payout_settlement_attempts where expense_id='40000000-0000-0000-0000-000000000041') then
+    raise exception 'Insufficient-balance retry created a payout attempt';
+  end if;
+
+  -- Donation reversal must include already-paid and in-flight settlement commitments.
+  begin
+    perform public.vf_review_donation_atomic(repeat('a',64),'30000000-0000-0000-0000-000000000036','reversed');
+    raise exception 'Donation reversal uncovered committed expenses';
+  exception when check_violation then null;
+  end;
+
   -- Immutable event history.
   select id into event_id from public.payout_settlement_events where settlement_id=(a1->>'id')::uuid limit 1;
   begin update public.payout_settlement_events set event_detail='{}' where id=event_id; raise exception 'Event update unexpectedly succeeded';
