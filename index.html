@@ -1092,16 +1092,36 @@ if(r.error)return toast(r.error.message);
 sb.auth.signOut().then(function(){vfRole=null;toast('Request sent. You can sign in once the Founder approves it.');e.target.reset()})},function(){busy=false;toast('Network problem. Please try again.')})};
 var oOut=window.tOut;window.tOut=function(){sb.auth.signOut().then(function(){vfRole=null;vfUser=null;teamIn=false;oOut();loadPublic()})};
 
-/* Donation actions: the database decides (RLS); the screen updates only after it succeeds */
+/* Legacy financial review buttons are routed through the authorized atomic Edge API.
+   Public donation submission and the separate donor-visibility preference remain unchanged. */
 var oV=window.verifyD,oR=window.rejectD,oH=window.hideName;
-function decide(id,patch,orig){if(busy)return;busy=true;
-sb.from('donations').update(patch).eq('id',id).in('status',['pending','verified']).select('id').then(function(r){busy=false;
-if(r.error||!r.data||!r.data.length){toast(r.error?'Not saved: '+r.error.message:'Not saved: no permission or the record changed.');return}
-orig();return window.vfReload().then(function(){go(true)})},function(){busy=false;toast('Network problem. Nothing was saved.')})}
-window.verifyD=function(){var p=PEND[vs];if(!p)return;var am=+$('#am').value;if(!(am>0)){toast('Enter a valid amount');return}
-decide(p.id,{status:'verified',amount:am,category:$('#ct').value,target_label:$('#al').value,show_name:$('#pd').value==='name'},oV)};
+function vfAtomicFinancialReview(kind,id,status){
+ var token='';try{token=sessionStorage.getItem('vf_founder_session_v1')||'';}catch(e){}
+ if(!token)return Promise.reject(new Error('Open the secure Founder financial console to make this decision.'));
+ return sb.functions.invoke('veganfarm-founder-admin',{body:{action:kind+'_review',token:token,id:id,status:status}}).then(function(r){
+  if(r.error)throw r.error;
+  if(!r.data||r.data.ok!==true)throw new Error(r.data&&r.data.error||'The atomic financial decision was not accepted.');
+  return window.vfReload();
+ });
+}
+function decide(id,patch,orig){
+ if(patch&&patch.status){
+  if(busy)return;busy=true;
+  vfAtomicFinancialReview('donation',id,patch.status).then(function(){busy=false;if(orig)orig();go(true);}).catch(function(err){busy=false;toast('Financial decision not saved: '+(err&&err.message||'Use the secure Founder console.'));});
+  return;
+ }
+ if(busy)return;busy=true;
+ sb.from('donations').update({show_name:patch.show_name}).eq('id',id).then(function(r){busy=false;
+  if(r.error){toast('Donor preference not saved: '+r.error.message);return;}
+  if(orig)orig();return window.vfReload().then(function(){go(true)});
+ },function(){busy=false;toast('Network problem. Nothing was saved.')});
+}
+window.verifyD=function(){var p=PEND[vs];if(!p)return;var am=+$('#am').value;
+ if(!(am>0)){toast('Enter a valid amount');return}
+ if(am!==Number(p.gross)||$('#ct').value!==p.cat||$('#al').value!==p.tg){toast('Donation amount, category and allocation cannot be edited in the legacy review screen. Verify the unchanged record in the secure Founder console.');return}
+ decide(p.id,{status:'verified'},oV)};
 window.rejectD=function(){var p=PEND[vs];if(!p)return;decide(p.id,{status:'rejected'},oR)};
-window.hideName=function(id){var d=DONS.find(function(x){return x.id==id});if(!d)return;decide(id,{show_name:d.pub!=='name'},function(){oH(id)})};
+window.hideName=function(id){var d=DONS.find(function(x){return x.id===id;});if(!d)return;var value=d.pub!=='name';sb.from('donations').update({show_name:value}).eq('id',id).then(function(r){if(r.error)throw r.error;NOTIF.forEach(function(n){if(n.did===id){var copy=Object.assign({},d,{pub:value?'name':'anon'});n.t=ntext(copy);}});return persistFounderState();}).then(function(){return window.vfReload();}).then(function(){toast('Donor display preference saved');go(true);}).catch(function(err){reportError('Donor display preference was not saved',err);});};
 
 /* All Founder sections are now backed by Supabase tables or vf_app_state. */
 
@@ -1203,6 +1223,8 @@ if(!(a>0)){toast('Enter an amount above zero');return}if(dts>todayStr()){toast('
 save(function(){return me().then(function(id){return up('expense-receipts',fileIn(form,'rec')).then(function(path){
 return sb.from('expenses').insert({amount:a,category:f.get('c'),project:f.get('p'),description:(f.get('d')||'').trim(),expense_date:dts,receipt_path:path,status:'pending',submitted_by:id})})})},'Expense added as Pending')};
 window.apprExp=function(id,ok){if(needF())return;var x=EXPS.find(function(q){return q.id==id});if(!x||x.st!=='Pending')return;
+if(ok&&x.a>BAL()){toast('This expense is larger than the available balance');return}
+vfAtomicFinancialReview('expense',id,ok?'approved':'rejected').then(function(){toast(ok?'Expense approved':'Expense rejected');go(true);}).catch(function(err){toast('Expense decision not saved: '+(err&&err.message||'Use the secure Founder console.'));});};
 if(ok&&x.a>BAL()){toast('This expense is larger than the available balance');return}
 save(function(){return sb.from('expenses').update({status:ok?'approved':'rejected'}).eq('id',id).eq('status','pending').select('id')},ok?'Expense approved':'Expense rejected')};
 
@@ -1440,9 +1462,12 @@ window.tSave=function(e){
 };
 
 /* Donation review and donor-name controls persist notification decisions as well as payments. */
-window.verifyD=function(){  if(window.vfRole!=='founder')return;var p=PEND[vs],amount=+document.getElementById('am').value,category=document.getElementById('ct').value,target=document.getElementById('al').value,show=document.getElementById('pd').value==='name';
+window.verifyD=function(){
+  if(window.vfRole!=='founder')return;
+  var p=PEND[vs],amount=+document.getElementById('am').value,category=document.getElementById('ct').value,target=document.getElementById('al').value;
   if(!p||!(amount>0)){toast('Enter a valid amount');return;}
-  sb.from('rescue_cases').select('id').eq('case_code',target).eq('publication','published').maybeSingle().then(function(caseRow){if(caseRow.error)throw caseRow.error;var patch={status:'verified',gross_amount:amount,category:category,target_label:target,show_name:show,case_id:caseRow.data?caseRow.data.id:null};return sb.from('donations').update(patch).eq('id',p.id).eq('status','pending').select('id');}).then(function(r){if(r.error)throw r.error;if(!r.data||!r.data.length)throw new Error('Donation was already updated or is unavailable');var d={id:p.id,n:p.n,a:amount,cat:category,tg:target,pub:show?'name':'anon'};var text=ntext(d);NOTIF.unshift({id:'N-'+(xid++),t:text,w:now(),hide:false,did:p.id});H('Founder',p.id,'Verified total payment '+inr(amount)+'; 80% project share '+inr(Math.round(amount*80)/100)+'; 20% VEGANFARM operating allocation '+inr(Math.round((amount-Math.round(amount*80)/100)*100)/100)+'; allocated to '+target);return persistFounderState();}).then(function(){return window.vfReload();}).then(function(){toast('Payment verified and saved');go(true);}).catch(function(err){reportError('Payment verification failed',err);});
+  if(amount!==Number(p.gross)||category!==p.cat||target!==p.tg){toast('The legacy review form cannot edit donation amounts or allocations. Verify the unchanged record in the secure Founder console.');return;}
+  vfAtomicFinancialReview('donation',p.id,'verified').then(function(){toast('Donation verified through the atomic Founder operation.');go(true);}).catch(function(err){reportError('Payment verification failed',err);});
 };
 window.hideName=function(id){var d=DONS.find(function(x){return x.id===id;});if(!d)return;var value=d.pub!=='name';sb.from('donations').update({show_name:value}).eq('id',id).then(function(r){if(r.error)throw r.error;NOTIF.forEach(function(n){if(n.did===id){var copy=Object.assign({},d,{pub:value?'name':'anon'});n.t=ntext(copy);}});return persistFounderState();}).then(function(){return window.vfReload();}).then(function(){toast('Donor display preference saved');go(true);}).catch(function(err){reportError('Donor display preference was not saved',err);});};
 
