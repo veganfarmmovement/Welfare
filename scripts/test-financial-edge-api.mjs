@@ -70,4 +70,10 @@ test('Founder Edge routes financial decisions only through the audited RPC adapt
  assert.doesNotMatch(source,/\.from\("expenses"\)\.update\(/);
  assert.doesNotMatch(source,/\.from\("public_donation_feed"\)\.(upsert|delete)\(/);
  assert.match(source,/X-Request-ID/);
+ const founderUi=readFileSync(new URL('../assets/veganfarm-founder-admin.js',import.meta.url),'utf8');
+ assert.doesNotMatch(founderUi,/donation-pending|Return to pending/);
+ assert.match(founderUi,/donation-reverse/);
+ assert.match(founderUi,/status==='verified'\?'<button class="danger" data-vf-action="donation-reverse"/);
+ assert.match(founderUi,/status:donationStatus/);
+
 });
