@@ -43,5 +43,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f scripts/test-sprint01-gates.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223190000_sprint01_gate_hardening.sql
           psql -X -v ON_ERROR_STOP=1 -f scripts/test-sprint01-gates.sql
+      - name: Project appeals security assertions
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-project-appeals.sql
       - name: Frontend logout unit test
         run: node scripts/test-sprint01-team-logout.mjs
