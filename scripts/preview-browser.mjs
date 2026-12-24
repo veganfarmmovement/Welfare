@@ -7,7 +7,7 @@ const browser=await chromium.launch();
 try{const context=await browser.newContext({serviceWorkers:'block'});
 await context.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:4173'?r.continue():r.abort());
 const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-for(const width of widths){await page.setViewportSize({width,height:900});for(const route of routes){await page.goto('http://127.0.0.1:4173/#'+route);await page.waitForTimeout(180);const item=await page.evaluate(()=>({loaded:!!document.querySelector('#app')?.innerText.trim(),overflow:document.documentElement.scrollWidth>innerWidth+1,broken:[...document.querySelectorAll('#app img')].filter(i=>i.complete&&!i.naturalWidth).length}));checks.push({width,route,...item});if([390,1440].includes(width)&&['home','cases','adoption','education','social-welfare-appeals','donate','transparency','team','admin'].includes(route))await page.screenshot({path:'preview-evidence/'+route+'-'+width+'.png',fullPage:true,animations:'disabled'});}}
+for(const width of widths){await page.setViewportSize({width,height:900});for(const route of routes){await page.goto('http://127.0.0.1:4173/#'+route);await page.waitForTimeout(180);const item=await page.evaluate(()=>({loaded:!!document.querySelector('#app')?.innerText.trim(),overflow:document.documentElement.scrollWidth>innerWidth+1,broken:[...document.querySelectorAll('#app img')].filter(i=>i.complete&&!i.naturalWidth).length}));checks.push({width,route,...item});if([390,1440].includes(width)&&['home','cases','adoption','education','appeals','animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals','admin-cases','donate','transparency','team','admin'].includes(route))await page.screenshot({path:'preview-evidence/'+route+'-'+width+'.png',fullPage:true,animations:'disabled'});}}
 
 const safety={};
 await page.setViewportSize({width:1440,height:900});
@@ -20,7 +20,7 @@ for(const route of ['donate','admin','admin-cases','admin-donations','team']){
      visible:!!root&&root.getBoundingClientRect().height>300,
      qrImages:document.querySelectorAll('img[src*="qr"],img[alt*="QR"],img[alt*="UPI"]').length,
      paymentLinks:document.querySelectorAll('a[href^="upi:"],a[href^="phonepe:"],a[href^="paytm:"]').length,
-     enabledDemoActions:[...document.querySelectorAll('#vf-preview-demo-root button')].filter(x=>!x.disabled).length,
+     enabledDemoActions:[...document.querySelectorAll('#vf-preview-demo-root button')].filter(x=>!x.disabled&&!x.hasAttribute('data-vf-sim')).length,
      founderNavVisible:location.hash.startsWith('#admin')?[...document.querySelectorAll('#vf-preview-demo-root .vf-demo-side nav a')].filter(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(x).visibility!=='hidden'}).length:null,
      paymentEnquiryVisible:location.hash==='#donate'&&!!document.getElementById('wa')&&getComputedStyle(document.getElementById('wa')).display!=='none',
      syntheticLabel:/demo|synthetic|demonstration/i.test(root?.innerText||'')};
@@ -34,6 +34,36 @@ await page.locator('#vf-preview-demo-root .vf-demo-side a[href="#admin-cases"]')
 await page.waitForTimeout(400);
 safety.founderDemoNavigation=await page.evaluate(()=>location.hash==='#admin-cases'&&document.querySelector('#vf-preview-demo-root')?.dataset.route==='admin-cases');
 if(!safety.founderDemoNavigation)errors.push({type:'founder-demo-navigation-failed'});
+await page.goto('http://127.0.0.1:4173/#team');
+await page.locator('[data-vf-sim="submit"]').click();
+async function projectCheck(route,visible,completed=false){
+ await page.evaluate(r=>location.hash=r,route);
+ await page.waitForTimeout(500);
+ const root=page.locator('#vf-project-list');
+ const actual=await root.innerText({timeout:5000});
+ if(actual.includes('Synthetic education appeal')!==visible||(completed&&!actual.includes('Completed')))throw Error('Synthetic publication mismatch '+route+' '+actual);
+}
+await projectCheck('aashram-education-appeals',false);
+await page.evaluate(()=>location.hash='admin-cases');
+await page.locator('[data-vf-sim="approve"]').click();
+await projectCheck('aashram-education-appeals',true);
+await projectCheck('social-welfare-appeals',false);
+await page.evaluate(()=>location.hash='admin-cases');
+await page.locator('#vf-sim-1').selectOption('social_welfare');
+await page.locator('[data-vf-sim="reassign"]').click();
+await projectCheck('aashram-education-appeals',false);
+await projectCheck('social-welfare-appeals',true);
+await page.screenshot({path:'preview-evidence/synthetic-published-desktop.png',fullPage:true});
+await page.setViewportSize({width:390,height:900});
+await page.screenshot({path:'preview-evidence/synthetic-published-mobile.png',fullPage:true});
+await page.setViewportSize({width:1440,height:900});
+await page.evaluate(()=>location.hash='admin-cases');
+await page.locator('[data-vf-sim="complete"]').click();
+await projectCheck('social-welfare-appeals',true,true);
+await page.evaluate(()=>location.hash='admin-cases');
+await page.locator('[data-vf-sim="unpublish"]').click();
+await projectCheck('social-welfare-appeals',false);
+safety.syntheticPublicationJourney=true;
 await page.goto('http://127.0.0.1:4173/#home');
 await page.waitForTimeout(300);
 for(const lang of ['en','hi','gu','ar','ur']){
