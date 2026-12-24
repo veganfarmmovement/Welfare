@@ -116,6 +116,22 @@ Deno.test({ name: "Deno Edge handler serves real HTTP and gates atomic financial
     const unsafeUpload = await fetch(base, { method: "POST", body: unsafeForm });
     assertEquals(unsafeUpload.status, 415);
 
+    const mimeForm = new FormData();
+    mimeForm.append("action", "settlement_upload");
+    mimeForm.append("token", verified.token);
+    mimeForm.append("settlement_id", "60000000-0000-0000-0000-000000000036");
+    mimeForm.append("evidence", new File(["%PDF-1.7"], "wrong-mime.png", { type: "image/png" }));
+    const wrongMime = await fetch(base, { method: "POST", body: mimeForm });
+    assertEquals(wrongMime.status, 415);
+
+    const largeForm = new FormData();
+    largeForm.append("action", "settlement_upload");
+    largeForm.append("token", verified.token);
+    largeForm.append("settlement_id", "60000000-0000-0000-0000-000000000036");
+    largeForm.append("evidence", new File([new Uint8Array(5242881)], "too-large.pdf", { type: "application/pdf" }));
+    const oversized = await fetch(base, { method: "POST", body: largeForm });
+    assertEquals(oversized.status, 413);
+
     const uploadForm = new FormData();
     uploadForm.append("action", "settlement_upload");
     uploadForm.append("token", verified.token);
