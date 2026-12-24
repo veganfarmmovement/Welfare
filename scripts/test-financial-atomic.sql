@@ -45,3 +45,12 @@ do $$ begin
  begin insert into public.donations(id,amount,status,upi_reference) values(gen_random_uuid(),100,'pending',' synthetic-1 '); raise exception 'Duplicate reference accepted'; exception when unique_violation then null; end;
 end $$;
 \echo Financial synthetic assertions completed
+
+-- Verify a missing donation fails without an audit event.
+set role service_role;
+do $$ begin
+ begin perform public.vf_review_donation_atomic(repeat('a',64),'10000000-0000-0000-0000-000000000099','verified'); raise exception 'Missing donation accepted'; exception when no_data_found then null; end;
+ begin perform public.vf_review_donation_atomic(repeat('a',64),'10000000-0000-0000-0000-000000000001','verified'); raise exception 'Reversed donation reopened'; exception when raise_exception then if sqlerrm <> 'Invalid donation transition' then raise; end if; end;
+end $$;
+reset role;
+do $$ begin if (select count(*) from public.audit_log where module='Donations')<>2 then raise exception 'Failed mutation generated audit'; end if; end $$;
