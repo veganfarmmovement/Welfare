@@ -37,6 +37,9 @@ begin
   insert into storage.objects(bucket_id,name,metadata)
     values('expense-settlement-evidence',p,jsonb_build_object('mimetype','application/pdf'));
   perform public.vf_expense_settlement_evidence_atomic(repeat('a',64),(a1->>'id')::uuid,p,repeat('b',64),'application/pdf',1024);
+  if (select uploaded_by_role from public.payout_settlement_attempts where id=(a1->>'id')::uuid)<>'founder'
+     or (select uploader_session_hash from public.payout_settlement_attempts where id=(a1->>'id')::uuid)<>repeat('a',64)
+  then raise exception 'Evidence uploader ownership identity missing'; end if;
   perform public.vf_expense_settlement_verify_atomic(repeat('a',64),(a1->>'id')::uuid,'BANK REF 036 A',repeat('b',64));
   if (select status from public.expenses where id='40000000-0000-0000-0000-000000000036')<>'paid' then raise exception 'Evidence-backed settlement did not mark paid'; end if;
   if (select verified_by_role from public.payout_settlement_attempts where id=(a1->>'id')::uuid)<>'founder'
