@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { reviewFounderFinancial } from "./financial-review.mjs";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -10,8 +11,8 @@ const headers = {
   "Vary": "Origin",
 };
 const db = URL && KEY ? createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-const reply = (data: Record<string, unknown>, status=200) => new Response(JSON.stringify(data), {
-  status, headers: { ...headers, "Content-Type":"application/json", "Cache-Control":"no-store" }
+const reply = (data: Record<string, unknown>, status=200, requestId?:string) => new Response(JSON.stringify(data), {
+  status, headers: { ...headers, "Content-Type":"application/json", "Cache-Control":"no-store", ...(requestId ? {"X-Request-ID":requestId} : {}) }
 });
 const sha = async (v:string) => {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
@@ -202,47 +203,32 @@ Deno.serve(async (req:Request)=>{
     return reply({ok:true,case:data});
   }
   if(action==="donation_review") {
-    const id=safe(body.id,80), status=safe(body.status,20);
-    if(!id||!["verified","rejected","reversed","pending"].includes(status)) return reply({error:"Invalid donation review."},400);
-    const {data:old,error:readError}=await db.from("donations").select("*").eq("id",id).maybeSingle();
-    if(readError||!old) return reply({error:"Donation not found."},404);
-    const donationPatch:Record<string,unknown>={status,verified_by:null,verified_at:status==="verified"?new Date().toISOString():null,fund_grant_application_id:null};
-    if(status==="verified" && !old.case_id) {
-      const target=safe(old.target_label,120);
-      if(target) {
-        const {data:caseMatch}=await db.from("rescue_cases").select("id").eq("case_code",target).eq("publication","published").maybeSingle();
-        if(caseMatch?.id) donationPatch.case_id=caseMatch.id;
-        else {
-          const {data:grantMatch}=await db.from("fund_grant_applications").select("id").eq("reference_code",target).in("status",["approved","assistance_provided"]).maybeSingle();
-          if(grantMatch?.id) donationPatch.fund_grant_application_id=grantMatch.id;
-        }
-      }
-    }
-    const {data,error}=await db.from("donations").update(donationPatch).eq("id",id).select("*").single();
-    if(error) return reply({error:error.message},400);
-    if(status==="verified") {
-      const {error:feedError}=await db.from("public_donation_feed").upsert({
-        donation_id:id, donor:old.show_name?old.donor_name:"Anonymous", amount:old.amount,
-        category:old.category||"Animal Welfare", case_id:old.case_id||null,
-        created_at:old.created_at, target_label:old.target_label||null
-      },{onConflict:"donation_id"});
-      if(feedError) return reply({error:"Donation status saved, but public feed update failed: "+feedError.message},500);
-    } else {
-      await db.from("public_donation_feed").delete().eq("donation_id",id);
-    }
-    await audit("Donations","Donation "+status,id,"Founder reviewed payment as "+status);
-    return reply({ok:true,donation:data});
+    const requestId=crypto.randomUUID();
+    const result=await reviewFounderFinancial({
+      rpc:(name:string,args:Record<string,unknown>)=>db!.rpc(name,args),
+      kind:"donation",
+      id:safe(body.id,80),
+      status:safe(body.status,20),
+      tokenHash:await sha(session),
+      requestId
+    });
+    return reply(result.body,result.status,requestId);
   }
   if(action==="expense_review") {
-    const id=safe(body.id,80),status=safe(body.status,20);
-    if(!id||!["pending","approved","rejected","paid"].includes(status)) return reply({error:"Invalid expense review."},400);
-    const patch:Record<string,unknown>={status,approved_by:null};
-    if(body.description!==undefined) patch.description=safe(body.description,1000);
-    if(body.amount!==undefined) { const n=Number(body.amount); if(!Number.isFinite(n)||n<=0)return reply({error:"Enter a valid expense amount."},400); patch.amount=n; }
-    const {data,error}=await db.from("expenses").update(patch).eq("id",id).select("*").maybeSingle();
-    if(error||!data)return reply({error:error?.message||"Expense not found."},400);
-    await audit("Expenses","Expense "+status,id,"Founder updated expense status to "+status);
-    return reply({ok:true,expense:data});
+    const requestId=crypto.randomUUID();
+    // Amount and receipt changes must be separate audited actions, not mixed
+    // with irreversible status decisions.
+    if(body.amount!==undefined||body.description!==undefined)
+      return reply({error:"Expense details cannot be edited during financial review.",request_id:requestId},409,requestId);
+    const result=await reviewFounderFinancial({
+      rpc:(name:string,args:Record<string,unknown>)=>db!.rpc(name,args),
+      kind:"expense",
+      id:safe(body.id,80),
+      status:safe(body.status,20),
+      tokenHash:await sha(session),
+      requestId
+    });
+    return reply(result.body,result.status,requestId);
   }
   if(action==="case_update") {
     const id=safe(body.case_id,80),note=safe(body.note,2000);
