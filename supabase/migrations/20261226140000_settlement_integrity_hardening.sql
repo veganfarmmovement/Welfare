@@ -100,7 +100,10 @@ begin
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
      or not coalesce(public.vf_founder_gate_session_valid(p_token_hash),false)
   then raise exception 'Founder session expired' using errcode='42501'; end if;
-  if p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}
+  if p_sha256 is null or length(p_sha256)<>64 or p_sha256 ~ '[^0-9a-f]'
+     or p_mime is null or p_mime not in ('application/pdf','image/jpeg','image/png')
+     or p_size is null or p_size not between 1 and 5242880
+  then raise exception 'Invalid settlement evidence metadata' using errcode='22023'; end if;
   select * into strict a from public.payout_settlement_attempts where id=p_settlement_id for update;
   if p_object_path is null
      or p_object_path <> a.expense_id::text||'/'||a.id::text||'/'||p_sha256
