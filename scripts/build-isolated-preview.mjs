@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const out='preview-build';
+fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out);
+for(const name of ['assets','appeals'])fs.cpSync(name,path.join(out,name),{recursive:true});
+fs.copyFileSync('impact-enhancements.js',out+'/impact-enhancements.js');
+let html=fs.readFileSync('index.html','utf8');
+html=html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2"><\/script>/,'<script src="preview-shim.js"></script>');
+html=html.replace(/https:\/\/isijlklxfdqhrlpjxadj\.supabase\.co/g,'http://127.0.0.1:4173/disabled-backend').replace(/sb_publishable_[A-Za-z0-9_-]+/g,'preview-only');
+html=html.replace(/<link[^>]+(?:fonts\.googleapis\.com|fonts\.gstatic\.com|preconnect)[^>]*>/g,'');
+html=html.replace('<head>','<head><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; connect-src \'none\'; img-src \'self\' data: blob:; form-action \'none\'; object-src \'none\'; base-uri \'none\'"><style>body{padding-top:42px!important}#preview-banner{position:fixed;inset:0 0 auto;z-index:2147483647;background:#153D30;color:white;text-align:center;padding:10px;font:700 13px Arial}body>nav{top:42px!important}</style>');
+html=html.replace(/<body([^>]*)>/i,'<body$1><div id="preview-banner">DEMONSTRATION ONLY · Payments and submissions disabled</div>');
+fs.writeFileSync(out+'/index.html',html);
+fs.copyFileSync('scripts/preview-shim.js',out+'/preview-shim.js');
+for(const file of fs.readdirSync(out+'/assets'))if(/qr|payment|phonepe/i.test(file)&&/\.(png|jpg|webp)$/i.test(file))fs.rmSync(out+'/assets/'+file);
+fs.rmSync(out+'/appeals',{recursive:true,force:true});
+fs.writeFileSync(out+'/README.txt','VEGANFARM isolated demonstration. Extract ZIP, open terminal in this folder, run python3 -m http.server 4173 --bind 127.0.0.1 and open http://127.0.0.1:4173/. No real payments or submissions. Do not enter personal information. Backend data unavailable; no real records included. Founder and Team access are not authenticated in this preview.\n');
