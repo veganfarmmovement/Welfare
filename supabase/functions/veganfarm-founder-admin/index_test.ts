@@ -4,11 +4,21 @@ Deno.test("Deno Edge handler serves real HTTP and gates atomic financial RPCs", 
   let failSessionCheck = false;
   let sessionValid = true;
   let postgrestClosed = false;
+  let settlementAttempt: Record<string, unknown> = { id: "60000000-0000-0000-0000-000000000036", expense_id: "40000000-0000-0000-0000-000000000036", status: "processing", attempt_no: 1, evidence_path: null, evidence_sha256: null };
+  let evidenceBytes = new Uint8Array();
   const calls: string[] = [];
   const postgrest = Deno.serve({ port: 0, onListen() {} }, async (req) => {
     const url = new URL(req.url);
     const rpc = url.pathname.split("/").pop() || "";
     calls.push(rpc);
+    if (url.pathname.includes("/storage/v1/object/expense-settlement-evidence/")) {
+      if (req.method === "POST") {
+        evidenceBytes = new Uint8Array(await req.arrayBuffer());
+        return Response.json({ Key: url.pathname.split("/expense-settlement-evidence/")[1] });
+      }
+      if (req.method === "GET" && evidenceBytes.length) return new Response(evidenceBytes, { headers: { "content-type": "application/pdf" } });
+    }
+    if (url.pathname === "/rest/v1/payout_settlement_attempts" && req.method === "GET") return Response.json(settlementAttempt);
     if (failSessionCheck && rpc === "vf_founder_gate_session_valid") {
       return Response.json({ message: "synthetic unavailable" }, { status: 503 });
     }
@@ -17,7 +27,21 @@ Deno.test("Deno Edge handler serves real HTTP and gates atomic financial RPCs", 
     if (rpc === "vf_review_donation_atomic") {
       return Response.json({ id: "10000000-0000-0000-0000-000000000035", status: "verified" });
     }
-    if (rpc === "vf_founder_gate_revoke") return Response.json(true);
+    if (rpc === "vf_expense_settlement_start_atomic") return Response.json(settlementAttempt);
+    if (rpc === "vf_expense_settlement_evidence_atomic") {
+      const body = await req.json();
+      settlementAttempt = { ...settlementAttempt, evidence_path: body.p_object_path, evidence_sha256: body.p_sha256, evidence_mime: body.p_mime, evidence_size: body.p_size };
+      return Response.json(settlementAttempt);
+    }
+    if (rpc === "vf_expense_settlement_verify_atomic") {
+      settlementAttempt = { ...settlementAttempt, status: "paid", payout_reference: "SYNTHETIC-SETTLEMENT-REF", verified_by_role: "founder", verified_at: new Date().toISOString() };
+      return Response.json(settlementAttempt);
+    }
+    if (rpc === "vf_expense_settlement_fail_atomic") {
+      settlementAttempt = { ...settlementAttempt, status: "failed" };
+      return Response.json(settlementAttempt);
+    }
+    if (rpc === "vf_founder_gate_revoke") { sessionValid = false; return Response.json(true); }
     return Response.json({ message: "unknown synthetic RPC" }, { status: 404 });
   });
 
@@ -61,6 +85,57 @@ Deno.test("Deno Edge handler serves real HTTP and gates atomic financial RPCs", 
     assertEquals(decisionBody.ok, true);
     assertEquals(decisionBody.donation.status, "verified");
     assertMatch(decision.headers.get("x-request-id") || "", /^[0-9a-f-]{36}$/);
+
+    const start = await fetch(base, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "settlement_start",
+        token: verified.token,
+        id: "40000000-0000-0000-0000-000000000036",
+        idempotency_key: "50000000-0000-0000-0000-000000000036",
+      }),
+    });
+    assertEquals(start.status, 200);
+    assertEquals((await start.json()).settlement.status, "processing");
+
+    const unsafeForm = new FormData();
+    unsafeForm.append("action", "settlement_upload");
+    unsafeForm.append("token", verified.token);
+    unsafeForm.append("settlement_id", "60000000-0000-0000-0000-000000000036");
+    unsafeForm.append("evidence", new File(["%PDF-1.7"], "proof.exe", { type: "application/pdf" }));
+    const unsafeUpload = await fetch(base, { method: "POST", body: unsafeForm });
+    assertEquals(unsafeUpload.status, 415);
+
+    const uploadForm = new FormData();
+    uploadForm.append("action", "settlement_upload");
+    uploadForm.append("token", verified.token);
+    uploadForm.append("settlement_id", "60000000-0000-0000-0000-000000000036");
+    uploadForm.append("evidence", new File(["%PDF-1.7 synthetic bank statement"], "proof.pdf", { type: "application/pdf" }));
+    const upload = await fetch(base, { method: "POST", body: uploadForm });
+    assertEquals(upload.status, 200);
+    assertMatch((await upload.json()).settlement.evidence_sha256, /^[0-9a-f]{64}$/);
+
+    const settle = await fetch(base, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "settlement_verify",
+        token: verified.token,
+        settlement_id: "60000000-0000-0000-0000-000000000036",
+        payout_reference: "SYNTHETIC-SETTLEMENT-REF",
+      }),
+    });
+    assertEquals(settle.status, 200);
+    assertEquals((await settle.json()).settlement.status, "paid");
+
+    const logout = await fetch(base, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "logout", token: verified.token }),
+    });
+    assertEquals(logout.status, 200);
+    assertEquals((await logout.json()).ok, true);
 
     sessionValid = false;
     const expired = await fetch(base, {
