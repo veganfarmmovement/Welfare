@@ -84,7 +84,18 @@ export async function handleRequest(req:Request){
   if(origin && origin!==ORIGIN) return reply({error:"Origin not allowed."},403);
   if(!db) return reply({error:"Founder service is not configured."},500);
   let body:Record<string,unknown>;
-  try { if((req.headers.get("content-type")||"").toLowerCase().includes("multipart/form-data")) {\n    const form=await req.formData(); body={};\n    for(const [key,value] of form.entries()) if(typeof value==="string") body[key]=value; else if(key==="evidence" && value instanceof File) body.evidence=value;\n  } else body=await req.json(); } catch { return reply({error:"Invalid request."},400); }
+  try {
+    if ((req.headers.get("content-type") || "").toLowerCase().includes("multipart/form-data")) {
+      const form = await req.formData();
+      body = {};
+      for (const [key, value] of form.entries()) {
+        if (typeof value === "string") body[key] = value;
+        else if (key === "evidence" && value instanceof File) body.evidence = value;
+      }
+    } else {
+      body = await req.json();
+    }
+  } catch { return reply({error:"Invalid request."},400); }
   const action=safe(body.action,50);
   if(action==="verify") {
     const pin=safe(body.pin,100);
