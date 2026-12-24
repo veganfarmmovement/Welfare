@@ -11,7 +11,7 @@ Scope: isolated backend branch only. No hosted schema reads succeeded, no hosted
 ## Branches and exact refs
 
 - Backend branch: `welfare-backend-hardening-01`
-- Directive #035 engineering HEAD before final report update: `79b44367267346083a60e15f7252a19aace3b1e2`
+- Final tested implementation/report commit: `45bcb883e4edc14959926876d2b068f25a7ab22e`
 - Production main: `77b5325f5b192d2a4a502c9d32c808dfeba3e5c1` (unchanged)
 - Separate frontend branch: `welfare-development-sprint-01` at `6aabc8b4fc98a294c6072279b7d978be830358f1` (unchanged)
 - Frontend branch's older Edge Function snapshot: `3844d0b00f546e0a6c68c076f58f2837a6457dbe` (contains direct service-role updates; not safe to integrate unchanged).
@@ -154,9 +154,9 @@ Previous Directive #034 disposable PostgreSQL certification remains prior eviden
 - Local Deno HTTP runtime test.
 - Existing migration replay, concurrent donation/expense, historical audit, payout-reference, atomic API contract, PostgreSQL HTTP harness, 80/20 and logout regressions for final integration.
 
-Final workflow ID: `51605125226`  
-Final tested commit: `79b44367267346083a60e15f7252a19aace3b1e2`  
-Run URL: https://github.com/veganfarmmovement/Welfare/actions/runs/51605125226  
+Final workflow ID: `51605310140`  
+Final tested commit: `45bcb883e4edc14959926876d2b068f25a7ab22e`  
+Run URL: https://github.com/veganfarmmovement/Welfare/actions/runs/51605310140  
 Conclusion: **success**. All 20 workflow steps, including cleanup, completed successfully. The run includes PostgreSQL 16 disposable migration replay; project-appeal security; financial migration/atomic assertions; concurrent donation and expense checks; historical audit compatibility; duplicate payout-reference integrity; the new direct-write guard; 10 Node financial API contract tests (10 passed, 0 failed); local Deno Edge HTTP runtime (1 Deno test passed, 0 failed); 23 HTTP + actual PostgreSQL RPC integration assertions; 2 original 80/20 allocation tests (2 passed, 0 failed); and the frontend logout regression. SQL suites report their named assertion groups as passed; they do not emit a consolidated per-assertion count.
 
 ## Outstanding blockers
