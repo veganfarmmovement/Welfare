@@ -8,5 +8,43 @@ try{const context=await browser.newContext({serviceWorkers:'block'});
 await context.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:4173'?r.continue():r.abort());
 const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
 for(const width of widths){await page.setViewportSize({width,height:900});for(const route of routes){await page.goto('http://127.0.0.1:4173/#'+route);await page.waitForTimeout(180);const item=await page.evaluate(()=>({loaded:!!document.querySelector('#app')?.innerText.trim(),overflow:document.documentElement.scrollWidth>innerWidth+1,broken:[...document.querySelectorAll('#app img')].filter(i=>i.complete&&!i.naturalWidth).length}));checks.push({width,route,...item});if([390,1440].includes(width)&&['home','cases','adoption','education','social-welfare-appeals','donate','transparency','team','admin'].includes(route))await page.screenshot({path:'preview-evidence/'+route+'-'+width+'.png',fullPage:true,animations:'disabled'});}}
+
+const safety={};
+await page.setViewportSize({width:1440,height:900});
+for(const route of ['donate','admin','admin-cases','admin-donations','team']){
+ await page.goto('http://127.0.0.1:4173/#'+route);
+ await page.waitForTimeout(340);
+ const state=await page.evaluate(()=>{
+   const root=document.getElementById('vf-preview-demo-root');
+   return {demo:!!root&&root.dataset.route===location.hash.slice(1),
+     visible:!!root&&root.getBoundingClientRect().height>300,
+     qrImages:document.querySelectorAll('img[src*="qr"],img[alt*="QR"],img[alt*="UPI"]').length,
+     paymentLinks:document.querySelectorAll('a[href^="upi:"],a[href^="phonepe:"],a[href^="paytm:"]').length,
+     enabledDemoActions:[...document.querySelectorAll('#vf-preview-demo-root button')].filter(x=>!x.disabled).length,
+     syntheticLabel:/DEMO|SYNTHETIC/.test(root?.innerText||'')};
+ });
+ safety[route]=state;
+ if(!state.demo||!state.visible||state.qrImages||state.paymentLinks||state.enabledDemoActions||!state.syntheticLabel)errors.push({type:'unsafe-or-incomplete-demo',route,...state});
+}
+await page.goto('http://127.0.0.1:4173/#admin');
+await page.waitForTimeout(400);
+await page.locator('#vf-preview-demo-root a[href="#admin-cases"]').click();
+await page.waitForTimeout(400);
+safety.founderDemoNavigation=await page.evaluate(()=>location.hash==='#admin-cases'&&document.querySelector('#vf-preview-demo-root')?.dataset.route==='admin-cases');
+if(!safety.founderDemoNavigation)errors.push({type:'founder-demo-navigation-failed'});
+await page.goto('http://127.0.0.1:4173/#home');
+await page.waitForTimeout(300);
+for(const lang of ['en','hi','gu','ar','ur']){
+ const selector=page.locator('#vf-language-selector');
+ if(!await selector.count()){errors.push({type:'language-selector-absent',lang});break;}
+ await selector.selectOption(lang);
+ await page.waitForTimeout(80);
+ const actual=await page.evaluate(()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,persisted:localStorage.getItem('vf-language'),overflow:document.documentElement.scrollWidth>innerWidth+1}));
+ safety['language-'+lang]=actual;
+ if(actual.lang!==lang||actual.dir!==(['ar','ur'].includes(lang)?'rtl':'ltr')||actual.persisted!==lang||actual.overflow)errors.push({type:'language-layout-failed',lang,...actual});
+ if(lang==='ar'||lang==='ur')await page.screenshot({path:'preview-evidence/language-'+lang+'-rtl.png',fullPage:false,animations:'disabled'});
+}
+await page.screenshot({path:'preview-evidence/language-selector.png',fullPage:false,animations:'disabled'});
+fs.writeFileSync('preview-evidence/safety.json',JSON.stringify(safety,null,2));
 }finally{await browser.close();fs.writeFileSync('preview-evidence/report.json',JSON.stringify({checks,errors},null,2))}
 if(errors.length||checks.some(c=>!c.loaded||c.overflow||c.broken))process.exitCode=1;
