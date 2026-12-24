@@ -43,6 +43,25 @@ create trigger donations_sync_public_feed
 after insert or update or delete on public.donations
 for each row execute function private.sync_public_donation_feed();
 
+-- Exact historical guard_money() and both financial triggers from supabase-phase3.sql.
+create or replace function public.guard_money() returns trigger language plpgsql security definer set search_path=public as $
+declare bal numeric;
+begin
+  if TG_OP='DELETE' then
+    if old.status in ('verified','approved','reversed') then raise exception 'Settled records cannot be deleted. Mark them reversed instead.'; end if;
+    return old;
+  end if;
+  if old.status in ('verified','approved','reversed') and new.amount is distinct from old.amount then
+    raise exception 'Settled amounts cannot be edited. Reverse the record and enter a new one.'; end if;
+  if old.status in ('reversed') and new.status is distinct from old.status then raise exception 'A reversed record is final.'; end if;
+  if TG_TABLE_NAME='expenses' and new.status='approved' and old.status is distinct from 'approved' then
+    select coalesce((select sum(amount) from donations where status='verified'),0)-coalesce((select sum(amount) from expenses where status='approved'),0) into bal;
+    if new.amount>bal then raise exception 'Expense exceeds the available balance'; end if;
+  end if;
+  return new;
+end $;
+drop trigger if exists guard_don on donations; create trigger guard_don before update or delete on donations for each row execute function guard_money();
+drop trigger if exists guard_exp on expenses;  create trigger guard_exp before update or delete on expenses  for each row execute function guard_money();
 create unique index synthetic_payment_reference on public.donations(lower(btrim(upi_reference)));
 revoke all on public.donations from anon,authenticated;
 \ir ../supabase/migrations/20261223200000_sprint01_atomic_donation_candidate.sql
