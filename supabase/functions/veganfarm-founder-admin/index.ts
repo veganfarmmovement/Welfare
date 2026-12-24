@@ -74,7 +74,7 @@ async function load() {
   // Private file URLs are created only on explicit Founder request, not during dashboard loading.
   return result;
 }
-Deno.serve(async (req:Request)=>{
+export async function handleRequest(req:Request){
   if(req.method==="OPTIONS") return new Response("ok",{headers});
   if(req.method!=="POST") return reply({error:"Method not allowed."},405);
   const origin=req.headers.get("origin");
@@ -299,4 +299,6 @@ Deno.serve(async (req:Request)=>{
     return reply({ok:true});
   }
   return reply({error:"Unknown action."},400);
-});
+}
+
+if (import.meta.main) Deno.serve(handleRequest);
