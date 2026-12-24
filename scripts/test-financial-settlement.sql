@@ -8,7 +8,7 @@ grant select,insert on storage.objects to anon,authenticated;
 grant usage on schema storage to anon,authenticated;
 
 insert into public.donations(id,amount,gross_amount,operating_allocation,status,upi_reference)
-values('30000000-0000-0000-0000-000000000036',1000,1250,250,'verified','SYNTHETIC-036-DONATION')
+values('30000000-0000-0000-0000-000000000036',100000,125000,25000,'verified','SYNTHETIC-036-DONATION')
 on conflict(id) do nothing;
 insert into public.expenses(id,amount,status)
 values
