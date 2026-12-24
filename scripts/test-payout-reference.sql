@@ -2,6 +2,7 @@
 -- Disposable-only duplicate payout test. Do not mutate historical references.
 \ir ../supabase/migrations/20261224180000_payout_reference_candidate.sql
 \ir ../supabase/migrations/20261224180000_payout_reference_candidate.sql
+create temporary table vf_payout_baseline as select approved_expenses from public.public_financial_totals where id=true;
 insert into public.donations(id,amount,status,upi_reference) values ('10000000-0000-0000-0000-000000000006',500,'pending','SYNTHETIC-PAYOUT-FUNDS');
 set role service_role;
 select public.vf_review_donation_atomic(repeat('a',64),'10000000-0000-0000-0000-000000000006','verified');
@@ -29,7 +30,7 @@ begin
     then raise exception 'Duplicate approved expense logical audit'; end if;
   if (select count(*) from public.audit_log where module='Expenses' and record_id='20000000-0000-0000-0000-000000000021') <> 0
     then raise exception 'Blocked payout created decision audit'; end if;
-  if (select approved_expenses from public.public_financial_totals where id=true) <> 100
+  if (select approved_expenses from public.public_financial_totals where id=true) <> (select approved_expenses + 100 from vf_payout_baseline)
     then raise exception 'Duplicate payout changed public financial totals'; end if;
   if (select count(*) from public.expenses where status='approved' and lower(btrim(payout_reference))='bank-demo-payout')<>1
     then raise exception 'Normalized payout index did not preserve uniqueness'; end if;
