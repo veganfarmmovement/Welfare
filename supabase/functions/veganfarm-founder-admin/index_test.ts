@@ -168,6 +168,13 @@ Deno.test({ name: "Deno Edge handler serves real HTTP and gates atomic financial
     assertEquals(logout.status, 200);
     assertEquals((await logout.json()).ok, true);
 
+    const revokedEvidence = await fetch(base, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "document_url", token: verified.token, kind: "settlement_evidence", id: "60000000-0000-0000-0000-000000000036" }),
+    });
+    assertEquals(revokedEvidence.status, 401);
+
     sessionValid = false;
     const expired = await fetch(base, {
       method: "POST",
