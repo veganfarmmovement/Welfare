@@ -85,6 +85,9 @@ The public homepage and project pages retain the existing credited editorial pho
 - `afe968ea9d8994dd90fbaed395b7e66b0ef16471` — add a second pending synthetic donation for rejection demonstration.
 - `8332107407146c934003aadb54efb8f7412fc916` — verify and reject synthetic donation browser assertions.
 - `d9685c852c953c54c20817d4e4208f06c5d2b053` — stabilize browser navigation between Founder financial routes.
+- `5ffb7135553deb747df5bbbc8fe75d5e37e0834d` — correct synthetic donation test targeting when two pending examples are present.
+- `80c886776094d61dc0c3279e9de65bf7111f4049` — capture before-and-after Founder dashboard screenshots.
+- `3fd011334480be48725382957ba5c300bd911923` — add baseline checkout and before/after screenshot certification to preview workflow.
 
 ## Certification evidence
 
@@ -99,6 +102,8 @@ These are local disposable PostgreSQL and Deno runtime certifications, not hoste
 ### Browser and preview
 
 - [Workflow #51615534047 — isolated website preview, settlement dashboard browser tests, synthetic demo tests, responsive route sweep and ZIP/evidence artifacts](https://github.com/veganfarmmovement/Welfare/actions/runs/51615534047) — **Passed**.
+- [Workflow #51616444227 — latest Founder finance responsive tests, synthetic donation approve/reject, settlement simulation, audit history, Team appeal publication and full responsive route sweep](https://github.com/veganfarmmovement/Welfare/actions/runs/51616444227) — **Passed**. Artifacts: `isolated-website-preview` (ID `17781081862`) and `isolated-preview-evidence` (ID `17779689478`).
+- [Workflow #51616763341 — before/after screenshot capture against the Directive #036 baseline, plus final responsive route sweep](https://github.com/veganfarmmovement/Welfare/actions/runs/51616763341) — **In progress at report update**. Before/after screenshot step has passed; final route sweep and artifact upload are pending.
 - [Workflow #51615800817 — intermediate responsive dashboard run](https://github.com/veganfarmmovement/Welfare/actions/runs/51615800817) — failed because the test tried to click a hidden navigation element; test navigation was corrected to use the route directly.
 - Newer responsive dashboard and full preview runs are being executed after that correction. Do not treat them as passed until their final GitHub conclusions are available.
 
@@ -125,7 +130,7 @@ On the isolated preview only:
 7. `#admin-cases` — Founder approval of that synthetic appeal.
 8. `#aashram-education-appeals` — see the approved synthetic appeal in its correct public project.
 
-The preview is offline and has no connection to production. Do not enter real credentials or personal information.
+The preview is offline and has no connection to production. Do not enter real credentials or personal information. The screenshot artifacts include the before/after Founder dashboard comparison at desktop and mobile sizes.
 
 ## Remaining acceptance work
 
