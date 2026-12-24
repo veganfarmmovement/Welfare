@@ -207,7 +207,7 @@ begin
     values(a.id,e.id,'settled','founder',p_token_hash,jsonb_build_object('reference_normalized',normalized,'evidence_sha256',a.evidence_sha256));
   insert into public.audit_log(actor,actor_role,module,action,record_id,record_ref,detail)
     values(null,'founder','Expenses','Expense paid / settled',e.id::text,e.id::text,
-      'Settlement verified with independent evidence; reference fingerprint='||left(encode(extensions.digest(normalized,'sha256'),'hex'),16));
+      'Settlement verified with independent evidence; payout reference retained in settlement ledger');
   return to_jsonb(a);
 end
 $verify$;
