@@ -53,3 +53,11 @@ body>nav{top:42px!important}
 .vf-demo-app a:focus-visible,.vf-demo-team a:focus-visible,.vf-demo-donate a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media(max-width:960px){.vf-demo-app{grid-template-columns:minmax(0,1fr)}.vf-demo-side{padding:15px}.vf-demo-side nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.vf-demo-side nav a{flex:none;background:#ffffff0c}.vf-demo-side-note{display:none}.vf-demo-home{margin-top:0}.vf-demo-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.vf-demo-team-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.vf-demo-header,.vf-demo-flex,.vf-demo-record{flex-direction:column}.vf-demo-header h1,.vf-demo-team h1,.vf-demo-donate h1{font-size:34px!important}.vf-demo-metrics{gap:8px}.vf-demo-metrics article{padding:15px}.vf-demo-metrics strong{font-size:32px}.vf-demo-shortcuts,.vf-demo-steps-block{grid-template-columns:1fr}.vf-demo-team,.vf-demo-donate{padding:35px 18px}.vf-demo-chip{white-space:normal}.vf-demo-row button{width:100%}}
+
+/* Visual certification corrections: reveal animations must not leave offline screenshots blank. */
+.vf-lx-reveal,.vf2-reveal,.reveal-on-scroll,.vf-lx-section .vf-lx-reveal{opacity:1!important;visibility:visible!important;transform:none!important;filter:none!important}
+#vf-preview-demo-root .vf-demo-side nav{display:grid!important;visibility:visible!important;opacity:1!important;position:static!important;transform:none!important;height:auto!important;min-height:0!important}
+#vf-preview-demo-root .vf-demo-side nav a{display:flex!important;align-items:center;visibility:visible!important;opacity:1!important;position:static!important;color:#e8f1ea!important}
+#wa{display:none!important}
+#vf-help-launch,#vf-help-panel{display:none!important}
+@media(max-width:960px){#vf-preview-demo-root .vf-demo-side nav{display:flex!important;overflow-x:auto!important;max-width:100vw!important;gap:6px!important}#vf-preview-demo-root .vf-demo-side nav a{flex:none!important;white-space:nowrap!important}}
