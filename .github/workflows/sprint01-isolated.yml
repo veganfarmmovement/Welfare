@@ -8,6 +8,8 @@ on:
       - 'scripts/test-sprint01-gates.sql'
       - 'scripts/test-project-appeals.sql'
       - 'scripts/test-financial-atomic.sql'
+      - 'scripts/test-financial-concurrency.sh'
+      - 'supabase-phase4.sql'
       - 'supabase/migrations/20261223200000_sprint01_atomic_donation_candidate.sql'
       - 'supabase/migrations/20261224120000_project_appeals.sql'
       - 'supabase/migrations/20261223190000_sprint01_gate_hardening.sql'
@@ -52,5 +54,8 @@ jobs:
       - name: Financial migration replay and atomic assertions
         if: github.ref_name == 'welfare-backend-hardening-01'
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-financial-atomic.sql
+      - name: Concurrent financial approval assertions
+        if: github.ref_name == 'welfare-backend-hardening-01'
+        run: bash scripts/test-financial-concurrency.sh
       - name: Frontend logout unit test
         run: node scripts/test-sprint01-team-logout.mjs
