@@ -2,7 +2,7 @@ name: Isolated downloadable website preview
 on:
   push:
     branches: [welfare-development-sprint-01, welfare-directive-036-integration, welfare-directive-037-visible-impact]
-    paths: ['.github/workflows/sprint01-preview.yml','scripts/build-isolated-preview.mjs','scripts/preview-shim.js','scripts/preview-browser.mjs','scripts/preview-demo.js','scripts/preview-demo.css','index.html','assets/veganfarm-founder-admin.js','assets/veganfarm-founder-admin.css','assets/veganfarm-luxury-cinematic.js','scripts/preview-browser.mjs','scripts/settlement-dashboard-browser.mjs','scripts/directive037-demo-browser.mjs']
+    paths: ['.github/workflows/sprint01-preview.yml','scripts/build-isolated-preview.mjs','scripts/preview-shim.js','scripts/preview-browser.mjs','scripts/preview-demo.js','scripts/preview-demo.css','index.html','assets/veganfarm-founder-admin.js','assets/veganfarm-founder-admin.css','assets/veganfarm-luxury-cinematic.js','scripts/preview-browser.mjs','scripts/settlement-dashboard-browser.mjs','scripts/directive037-demo-browser.mjs','scripts/directive037-before-after.mjs']
 permissions:
   contents: read
 jobs:
@@ -23,6 +23,18 @@ jobs:
           exit 1
       - run: node scripts/settlement-dashboard-browser.mjs
       - run: node scripts/directive037-demo-browser.mjs
+      - uses: actions/checkout@v5
+        with:
+          ref: welfare-directive-036-integration
+          path: baseline
+          persist-credentials: false
+      - run: node scripts/build-isolated-preview.mjs
+        working-directory: baseline
+      - run: |
+          python3 -m http.server 4174 --bind 127.0.0.1 --directory baseline/preview-build >/tmp/baseline-preview.log 2>&1 &
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:4174/ >/dev/null && exit 0; sleep 1; done
+          exit 1
+      - run: node scripts/directive037-before-after.mjs
       - run: node scripts/preview-browser.mjs
       - uses: actions/upload-artifact@v7
         if: always()
