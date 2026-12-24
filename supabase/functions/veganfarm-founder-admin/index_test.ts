@@ -1,7 +1,8 @@
 import { assertEquals, assertMatch } from "jsr:@std/assert@1";
 
-Deno.test("Deno Edge handler serves real HTTP and gates atomic financial RPCs", async () => {
+Deno.test({ name: "Deno Edge handler serves real HTTP and gates atomic financial RPCs", timeout: 15000 }, async () => {
   let failSessionCheck = false;
+  let delaySettlementStart = false;
   let sessionValid = true;
   let postgrestClosed = false;
   let settlementAttempt: Record<string, unknown> = { id: "60000000-0000-0000-0000-000000000036", expense_id: "40000000-0000-0000-0000-000000000036", status: "processing", attempt_no: 1, evidence_path: null, evidence_sha256: null };
@@ -22,6 +23,7 @@ Deno.test("Deno Edge handler serves real HTTP and gates atomic financial RPCs", 
     if (failSessionCheck && rpc === "vf_founder_gate_session_valid") {
       return Response.json({ message: "synthetic unavailable" }, { status: 503 });
     }
+    if (delaySettlementStart && rpc === "vf_expense_settlement_start_atomic") await new Promise((resolve) => setTimeout(resolve, 9000));
     if (rpc === "vf_founder_gate_verify") return Response.json(true);
     if (rpc === "vf_founder_gate_session_valid") return Response.json(sessionValid);
     if (rpc === "vf_review_donation_atomic") {
@@ -143,6 +145,20 @@ Deno.test("Deno Edge handler serves real HTTP and gates atomic financial RPCs", 
     });
     assertEquals(settle.status, 200);
     assertEquals((await settle.json()).settlement.status, "paid");
+
+    delaySettlementStart = true;
+    const timedOutStart = await fetch(base, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "settlement_start",
+        token: verified.token,
+        id: "40000000-0000-0000-0000-000000000036",
+        idempotency_key: "50000000-0000-0000-0000-000000000037",
+      }),
+    });
+    assertEquals(timedOutStart.status, 503);
+    delaySettlementStart = false;
 
     const logout = await fetch(base, {
       method: "POST",
