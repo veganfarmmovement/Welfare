@@ -31,3 +31,36 @@ select public.vf_founder_case_review(repeat('a',64),'00000000-0000-0000-0000-000
 do $$ begin if (select count(*) from public.vf_project_appeals where project_id='social_welfare' and status='Completed')<>1 then raise exception 'Reassignment failed'; end if; if (select count(*) from public.audit_log)<>2 then raise exception 'Audit missing'; end if; end $$;
 select public.vf_founder_case_review(repeat('a',64),'00000000-0000-0000-0000-000000000002','{"publication":"unpublished"}');
 do $$ begin if exists(select 1 from public.vf_project_appeals) then raise exception 'Unpublished exposed'; end if; end $$;
+
+-- Exercise the actual role grants and transaction rollback.
+set role anon;
+do $$ begin
+ if has_function_privilege(current_user,'public.vf_founder_case_review(text,uuid,jsonb)','EXECUTE') then raise exception 'Anon RPC grant'; end if;
+ if has_table_privilege(current_user,'public.rescue_cases','SELECT') then raise exception 'Anon base table grant'; end if;
+ if exists(select 1 from public.vf_project_appeals) then raise exception 'Hidden record visible'; end if;
+end $$;
+reset role;
+set role authenticated;
+do $$ begin
+ if has_function_privilege(current_user,'public.vf_founder_case_review(text,uuid,jsonb)','EXECUTE') then raise exception 'Authenticated RPC grant'; end if;
+ begin perform public.vf_founder_case_review(repeat('a',64),'00000000-0000-0000-0000-000000000002','{"publication":"published"}'); raise exception 'Unauthorized RPC accepted'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set role service_role;
+select set_config('app.vf_project_review_token',repeat('a',64),false);
+do $$ begin
+ begin update public.rescue_cases set project_id='education' where case_code='E'; raise exception 'Direct service reassignment accepted'; exception when insufficient_privilege then null; end;
+end $$;
+select public.vf_founder_case_review(repeat('a',64),'00000000-0000-0000-0000-000000000002','{"publication":"rejected"}');
+reset role;
+set role anon;
+do $$ begin if exists(select 1 from public.vf_project_appeals) then raise exception 'Rejected record exposed'; end if; end $$;
+reset role;
+begin;
+set local role service_role;
+select public.vf_founder_case_review(repeat('a',64),'00000000-0000-0000-0000-000000000002','{"publication":"published"}');
+rollback;
+do $$ begin
+ if (select publication from public.rescue_cases where case_code='E')<>'rejected' then raise exception 'Rollback failed'; end if;
+ if (select count(*) from public.audit_log)<>4 then raise exception 'Audit rollback failed'; end if;
+end $$;
