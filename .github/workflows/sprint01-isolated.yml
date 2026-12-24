@@ -1,7 +1,7 @@
 name: Sprint 01 isolated PostgreSQL
 on:
   push:
-    branches: [welfare-development-sprint-01]
+    branches: [welfare-development-sprint-01, welfare-backend-hardening-01]
     paths:
       - '.github/workflows/sprint01-isolated.yml'
       - 'scripts/sprint01-fixture.sql'
