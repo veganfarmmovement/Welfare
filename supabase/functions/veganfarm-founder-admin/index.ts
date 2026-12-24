@@ -24,10 +24,15 @@ const safe = (v:unknown,max=4000) => typeof v==="string" ? v.trim().slice(0,max)
 async function audit(module:string,action:string,id:string,detail:string) {
   await db!.from("audit_log").insert({actor:null,actor_role:"founder",module,action,record_id:id,record_ref:id,detail});
 }
-async function valid(tokenValue:string) {
-  if(!/^[0-9a-f]{64}$/.test(tokenValue)) return false;
-  const {data,error}=await db!.rpc("vf_founder_gate_session_valid",{p_token_hash:await sha(tokenValue)});
-  return !error && data===true;
+async function valid(tokenValue:string):Promise<"valid"|"invalid"|"unavailable"> {
+  if(!/^[0-9a-f]{64}$/.test(tokenValue)) return "invalid";
+  try {
+    const {data,error}=await db!.rpc("vf_founder_gate_session_valid",{p_token_hash:await sha(tokenValue)});
+    if(error) return "unavailable";
+    return data===true ? "valid" : "invalid";
+  } catch {
+    return "unavailable";
+  }
 }
 async function signed(bucket:string,path:string) {
   if(!path) return null;
@@ -89,7 +94,11 @@ Deno.serve(async (req:Request)=>{
   }
   if(action==="verify_auth") return reply({error:"Founder access code is required."},401);
   const session=safe(body.token,200);
-  if(!await valid(session)) return reply({error:"Founder session expired. Sign in again."},401);
+  const authorization=await valid(session);
+  if(authorization!=="valid")
+    return authorization==="unavailable"
+      ? reply({error:"Founder authorization service is temporarily unavailable."},503)
+      : reply({error:"Founder session expired. Sign in again."},401);
   if(action==="load") {
     try { return reply({ok:true,data:await load()}); }
     catch(e) { console.error("Founder dashboard load failed",e); return reply({error:e instanceof Error?e.message:"Dashboard data could not be loaded."},500); }
