@@ -26,8 +26,8 @@ create unique index vf_expenses_settled_payout_reference_unique
   on public.expenses(lower(regexp_replace(btrim(payout_reference),'\\s+','','g')))
   where payout_reference is not null and btrim(payout_reference)<>'' and status='paid';
 
--- Update the shared available-balance calculation: processing, paid and failed
--- payments remain allocated and cannot be spent or reversed a second time.
+-- Update the shared available-balance calculation: approved, processing and paid
+-- payments remain allocated; a failed payment releases its reservation.
 create or replace function public.vf_review_expense_atomic(p_token_hash text,p_id uuid,p_status text)
 returns jsonb language plpgsql security definer set search_path='' as $expense$
 declare e public.expenses; balance numeric; previous_marker text;
@@ -245,7 +245,8 @@ begin
      or not coalesce(public.vf_founder_gate_session_valid(p_token_hash),false)
   then raise exception 'Founder session expired' using errcode='42501'; end if;
   select jsonb_build_object(
-    'donations_received',coalesce((select sum(coalesce(gross_amount,amount)) from public.donations),0),
+    'snapshot_at',now(),
+    'donations_received',coalesce((select sum(coalesce(gross_amount,amount)) from public.donations where status in ('pending','verified')),0),
     'donations_verified',coalesce((select sum(coalesce(gross_amount,amount)) from public.donations where status='verified'),0),
     'funds_allocated',coalesce((select sum(amount) from public.donations where status='verified'),0),
     'expenses_approved',coalesce((select sum(amount) from public.expenses where status in ('approved','processing','paid')),0),
