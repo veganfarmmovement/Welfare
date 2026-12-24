@@ -68,3 +68,7 @@ html[dir=rtl] body,html[dir=rtl] #app,html[dir=rtl] .vf-lx-home{min-width:0;max-
 html[dir=rtl] .vf2-nav-inner,html[dir=rtl] #menu{direction:rtl;min-width:0}
 html[dir=rtl] .vf-lx-shell,html[dir=rtl] .vf2-page-hero,html[dir=rtl] .wrap{max-width:100%;box-sizing:border-box}
 html[dir=rtl] .vf-premium-journeys a{border-inline-start:1px solid var(--vf-gold,#C5A66A);border-inline-end:0}
+
+/* RTL overflow root cause: legacy skip link at left:-9999px. Keep it keyboard-accessible. */
+html[dir=rtl] a.skip{position:fixed!important;left:0!important;right:auto!important;top:0!important;transform:none!important;clip-path:inset(50%)!important;width:1px!important;height:1px!important;overflow:hidden!important}
+html[dir=rtl] a.skip:focus,html[dir=rtl] a.skip:focus-visible{clip-path:none!important;width:auto!important;height:auto!important;overflow:visible!important;padding:12px!important;background:#F8F4E8!important;color:#153D30!important;z-index:2147483646!important}
