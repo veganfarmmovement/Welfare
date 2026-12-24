@@ -13,6 +13,8 @@ html=html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/su
 html=html.replace(/https:\/\/isijlklxfdqhrlpjxadj\.supabase\.co/g,'http://127.0.0.1:4173/disabled-backend').replace(/sb_publishable_[A-Za-z0-9_-]+/g,'preview-only');
 html=html.replace(/<link[^>]+(?:fonts\.googleapis\.com|fonts\.gstatic\.com|preconnect)[^>]*>/g,'');
 html=html.replace(/const QR='[^']*';/g,"const QR='';");
+html=html.replace(/const QR_ROWS=\[[^\n]*\];/g,'const QR_ROWS=[];');
+html=html.replace(/const APP_QR_ROWS=\[[^\n]*\];/g,'const APP_QR_ROWS=[];');
 html=html.replace(/const APPQR=qrData\(APP_QR_ROWS\);/g,"const APPQR='';");
 html=html.replace(/\b[a-zA-Z0-9_.-]{1,60}@[a-zA-Z0-9.-]{2,60}\b/g,'REDACTED-IN-PREVIEW');
 html=html.replace(/(?:upi|phonepe|paytm|tez):\/\/[^\s"'<>]*/gi,'#donate');
