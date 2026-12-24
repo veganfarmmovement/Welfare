@@ -2144,7 +2144,7 @@ currentUser().then(function(u){
   }
   function feedingForm(){
     return '<form class="vf-case-form" onsubmit="tNew(event,\'Feeding\')"><header class="vf-case-form-intro"><span class="vf-case-kicker">SUPPORT REQUEST</span><h3>Feeding support details</h3><p>Share the feeding activity and its recurring requirements. The Founder reviews the information before any appeal is published.</p></header>'+
-      commonFields(true)+
+      '<label>Choose Project *<select name="project_id" required><option value="">Choose Project</option><option value="animal_welfare">Animal Welfare</option><option value="education">Education</option><option value="social_welfare">Social Welfare</option></select></label>'+commonFields(true)+
       caseSection('Feeding requirements','Give a clear picture of the number of animals and the regular cost.',
         caseField('Number of animals being fed *','<input name="fn" type="number" min="1" step="1" required placeholder="e.g. 12">')+
         caseField('Food being provided *','<input name="food_type" required placeholder="e.g. dry food, cooked food, fodder">')+
@@ -2159,7 +2159,7 @@ currentUser().then(function(u){
   }
   function treatmentForm(){
     return '<form class="vf-case-form" onsubmit="tNew(event,\'Treatment\')"><header class="vf-case-form-intro"><span class="vf-case-kicker">SUPPORT REQUEST</span><h3>Treatment support details</h3><p>Provide the veterinary details and estimated costs so the Founder can review the case before publication.</p></header>'+
-      commonFields(false)+
+      '<label>Choose Project *<select name="project_id" required><option value="">Choose Project</option><option value="animal_welfare">Animal Welfare</option><option value="education">Education</option><option value="social_welfare">Social Welfare</option></select></label>'+commonFields(false)+
       caseSection('Veterinary and treatment details','Add the clinic, medical condition and treatment plan.',
         caseField('Hospital / veterinary clinic name *','<input name="hosp" required placeholder="Name of hospital or veterinary clinic">')+
         caseField('Medical condition or injury *','<input name="cond" required placeholder="e.g. fracture, infection, accident injury">')+
