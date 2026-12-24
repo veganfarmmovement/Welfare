@@ -165,4 +165,29 @@ select public.vf_review_donation_atomic(repeat('a',64),'10000000-0000-0000-0000-
 reset role;
 do $$ begin
  if not exists(select 1 from public.public_financial_totals where verified_donations=0 and verified_gross_received=0 and operating_allocations=0) then raise exception 'Reversal aggregate mismatch'; end if;
-end $$;
+end $;
+-- Reversal safety: protect approved spending and audit/feed integrity.
+insert into public.donations(id,amount,status,upi_reference) values ('10000000-0000-0000-0000-000000000004',200,'pending','SYNTHETIC-4');
+set role service_role;
+select public.vf_review_donation_atomic(repeat('a',64),'10000000-0000-0000-0000-000000000004','verified');
+reset role;
+insert into public.expenses(id,amount,status) values ('20000000-0000-0000-0000-000000000010',150,'approved');
+set role service_role;
+do $
+begin
+  begin
+    perform public.vf_review_donation_atomic(repeat('a',64),'10000000-0000-0000-0000-000000000004','reversed');
+    raise exception 'Funded donation incorrectly reversed';
+  exception when check_violation then
+    if sqlerrm <> 'Donation reversal would exceed available funds' then raise; end if;
+  end;
+end $;
+reset role;
+do $
+begin
+  if (select status from public.donations where id='10000000-0000-0000-0000-000000000004') <> 'verified' then raise exception 'Rejected reversal mutated donation'; end if;
+  if (select count(*) from public.public_donation_feed where donation_id='10000000-0000-0000-0000-000000000004') <> 1 then raise exception 'Rejected reversal removed public feed'; end if;
+  if (select count(*) from public.audit_log where module='Donations' and record_id='10000000-0000-0000-0000-000000000004') <> 1 then raise exception 'Rejected reversal created duplicate audit'; end if;
+  if (select verified_donations - approved_expenses from public.public_financial_totals where id=true) <> 50 then raise exception 'Incorrect protected financial balance'; end if;
+end $;
+
