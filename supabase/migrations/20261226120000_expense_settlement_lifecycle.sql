@@ -40,6 +40,8 @@ create table if not exists public.payout_settlement_attempts (
   evidence_mime text,
   evidence_size bigint,
   uploaded_at timestamptz,
+  uploaded_by_role text,
+  uploader_session_hash text,
   verified_by_role text,
   verifier_session_hash text,
   verified_at timestamptz,
@@ -56,7 +58,8 @@ create table if not exists public.payout_settlement_attempts (
     payout_reference is not null and normalized_reference is not null
     and evidence_path is not null and evidence_sha256 is not null
     and evidence_mime is not null and evidence_size is not null
-    and uploaded_at is not null and verified_by_role='founder'
+    and uploaded_at is not null and uploaded_by_role='founder'
+    and uploader_session_hash ~ '^[0-9a-f]{64}$' and verified_by_role='founder'
     and verifier_session_hash ~ '^[0-9a-f]{64}$' and verified_at is not null
   ))
 );
@@ -166,7 +169,8 @@ begin
     raise exception 'Evidence cannot be replaced or attached to a non-processing attempt' using errcode='22023';
   end if;
   update public.payout_settlement_attempts set evidence_path=p_object_path,evidence_sha256=p_sha256,
-    evidence_mime=p_mime,evidence_size=p_size,uploaded_at=now(),updated_at=now()
+    evidence_mime=p_mime,evidence_size=p_size,uploaded_at=now(),uploaded_by_role='founder',
+    uploader_session_hash=p_token_hash,updated_at=now()
     where id=p_settlement_id returning * into a;
   insert into public.payout_settlement_events(settlement_id,expense_id,event_type,actor_role,actor_session_hash,event_detail)
     values(a.id,a.expense_id,'evidence_attached','founder',p_token_hash,
