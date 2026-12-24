@@ -14,7 +14,7 @@ begin
   if old.status is distinct from new.status then
     marker := coalesce(current_setting('vf.financial_rpc',true),'');
     if current_user <> 'postgres'
-       or marker <> case when tg_table_name='donations' then 'donation_atomic' else 'expense_atomic' end then
+       or marker <> (case when tg_table_name='donations' then 'donation_atomic' else 'expense_atomic' end) then
       raise exception 'Financial status changes require the authorized atomic Founder RPC'
         using errcode='42501';
     end if;
