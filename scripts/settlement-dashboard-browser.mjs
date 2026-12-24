@@ -86,6 +86,17 @@ try {
     if(!await page.getByText(label,{exact:false}).count())throw new Error('Missing authoritative dashboard figure: '+label);
   }
   if(!await page.getByText('Synthetic bank decline').count())throw new Error('Failed payment reason is not visible');
+  await page.locator('a[href="#admin-finance"]').click();
+  await page.getByText('Financial position').waitFor();
+  for(const value of ['₹1,000','₹720','₹370','₹350','₹100'])if(!await page.getByText(value,{exact:false}).count())throw new Error('Financial command centre missing backend snapshot value '+value);
+  await page.screenshot({path:'preview-evidence/financial-command-centre-desktop.png',fullPage:true,animations:'disabled'});
+  await page.setViewportSize({width:390,height:844});
+  const financeMobile=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
+  if(financeMobile.scrollWidth>financeMobile.width+1)throw new Error('Financial command centre mobile overflow '+JSON.stringify(financeMobile));
+  await page.screenshot({path:'preview-evidence/financial-command-centre-mobile.png',fullPage:true,animations:'disabled'});
+  await page.setViewportSize({width:1440,height:1000});
+  await page.locator('a[href="#admin-expenses"]').click();
+  await page.getByText('Approved but unpaid').waitFor();
   if(!await page.locator('form[data-vf-settlement-upload] input[type=file]').count())throw new Error('Evidence upload control missing');
   if(!await page.locator('[data-vf-action="settlement-fail"]').count())throw new Error('Failure action must be available before evidence upload');
 
