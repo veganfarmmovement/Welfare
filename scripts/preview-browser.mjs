@@ -40,10 +40,15 @@ for(const lang of ['en','hi','gu','ar','ur']){
  const selector=page.locator('#vf-language-selector');
  if(!await selector.count()){errors.push({type:'language-selector-absent',lang});break;}
  await selector.selectOption(lang);
- await page.waitForTimeout(80);
- const actual=await page.evaluate(()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,persisted:localStorage.getItem('vf-language'),overflow:document.documentElement.scrollWidth>innerWidth+1}));
+ await page.waitForTimeout(120);
+ await page.evaluate(()=>window.scrollTo(0,0));
+ const actual=await page.evaluate(()=>{
+ const hero=document.querySelector('#app .vf2-home-hero'),rect=hero?.getBoundingClientRect();
+ return {lang:document.documentElement.lang,dir:document.documentElement.dir,persisted:localStorage.getItem('vf-language'),overflow:document.documentElement.scrollWidth>innerWidth+1,scrollWidth:document.documentElement.scrollWidth,innerWidth:innerWidth,scrollX:scrollX,heroVisible:!!rect&&rect.left<innerWidth&&rect.right>0&&rect.top<innerHeight&&rect.bottom>0,
+ overflowElements:[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.left< -2||r.right>innerWidth+2)}).slice(0,5).map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'',left:Math.round(e.getBoundingClientRect().left),right:Math.round(e.getBoundingClientRect().right)}))};
+ });
  safety['language-'+lang]=actual;
- if(actual.lang!==lang||actual.dir!==(['ar','ur'].includes(lang)?'rtl':'ltr')||actual.persisted!==lang||actual.overflow)errors.push({type:'language-layout-failed',lang,...actual});
+ if(actual.lang!==lang||actual.dir!==(['ar','ur'].includes(lang)?'rtl':'ltr')||actual.persisted!==lang||actual.overflow||!actual.heroVisible)errors.push({type:'language-layout-failed',lang,...actual});
  if(lang==='ar'||lang==='ur')await page.screenshot({path:'preview-evidence/language-'+lang+'-rtl.png',fullPage:false,animations:'disabled'});
 }
 await page.screenshot({path:'preview-evidence/language-selector.png',fullPage:false,animations:'disabled'});
