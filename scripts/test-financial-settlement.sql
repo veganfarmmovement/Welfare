@@ -3,6 +3,7 @@
 alter table public.donations add column if not exists gross_amount numeric;
 alter table public.donations add column if not exists operating_allocation numeric;
 alter table public.expenses add column if not exists payout_reference text;
+alter table public.expenses add column if not exists created_at timestamptz not null default now();
 grant select,insert on storage.objects to anon,authenticated;
 grant usage on schema storage to anon,authenticated;
 
