@@ -59,6 +59,13 @@ Deno.test("Deno Edge handler serves real HTTP and gates atomic financial RPCs", 
     const malformed = await fetch(base, { method: "POST", body: "{" });
     assertEquals(malformed.status, 400);
 
+    const noFounderSession = await fetch(base, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "settlement_start", id: "40000000-0000-0000-0000-000000000036", idempotency_key: "50000000-0000-0000-0000-000000000036" }),
+    });
+    assertEquals(noFounderSession.status, 401);
+
     const verify = await fetch(base, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -115,6 +122,14 @@ Deno.test("Deno Edge handler serves real HTTP and gates atomic financial RPCs", 
     const upload = await fetch(base, { method: "POST", body: uploadForm });
     assertEquals(upload.status, 200);
     assertMatch((await upload.json()).settlement.evidence_sha256, /^[0-9a-f]{64}$/);
+
+    const duplicateForm = new FormData();
+    duplicateForm.append("action", "settlement_upload");
+    duplicateForm.append("token", verified.token);
+    duplicateForm.append("settlement_id", "60000000-0000-0000-0000-000000000036");
+    duplicateForm.append("evidence", new File(["%PDF-1.7 synthetic bank statement"], "replacement.pdf", { type: "application/pdf" }));
+    const replacement = await fetch(base, { method: "POST", body: duplicateForm });
+    assertEquals(replacement.status, 409);
 
     const settle = await fetch(base, {
       method: "POST",
