@@ -18,7 +18,7 @@ values
 on conflict(id) do nothing;
 
 do $tests$
-declare a1 jsonb; a2 jsonb; a3 jsonb; a4 jsonb; event_id bigint; p text;
+declare a1 jsonb; a2 jsonb; a3 jsonb; a4 jsonb; event_id bigint; p text; available numeric;
 begin
   -- Start is idempotent; duplicate start key does not create another payout attempt.
   a1:=public.vf_expense_settlement_start_atomic(repeat('a',64),'40000000-0000-0000-0000-000000000036','50000000-0000-0000-0000-000000000036');
@@ -76,6 +76,13 @@ begin
           ('40000000-0000-0000-0000-000000000041',100,'failed');
   perform public.vf_review_expense_atomic(repeat('a',64),'40000000-0000-0000-0000-000000000039','approved');
   perform public.vf_review_expense_atomic(repeat('a',64),'40000000-0000-0000-0000-000000000040','approved');
+  select coalesce((select sum(amount) from public.donations where status='verified'),0)
+    -coalesce((select sum(amount) from public.expenses where status in ('approved','processing','paid')),0)
+    into available;
+  if available>0 then
+    insert into public.expenses(id,amount,status) values('40000000-0000-0000-0000-000000000042',available,'pending');
+    perform public.vf_review_expense_atomic(repeat('a',64),'40000000-0000-0000-0000-000000000042','approved');
+  end if;
   begin
     perform public.vf_expense_settlement_start_atomic(repeat('a',64),'40000000-0000-0000-0000-000000000041','50000000-0000-0000-0000-000000000041');
     raise exception 'Failed payment retry exceeded available balance';
