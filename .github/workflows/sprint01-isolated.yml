@@ -18,6 +18,7 @@ on:
       - 'scripts/test-settlement-concurrency.sh'
       - 'supabase/migrations/20261226120000_expense_settlement_lifecycle.sql'
       - 'supabase/migrations/20261226130000_settlement_balance_integration.sql'
+      - 'supabase/migrations/20261226140000_settlement_integrity_hardening.sql'
       - 'assets/veganfarm-founder-admin.js'
       - 'assets/veganfarm-founder-admin.css'
       - 'docs/directive-035-financial-system-completion.md'
@@ -114,5 +115,6 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226120000_expense_settlement_lifecycle.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226130000_settlement_balance_integration.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226140000_settlement_integrity_hardening.sql
           psql -X -v ON_ERROR_STOP=1 -f scripts/test-financial-settlement.sql
           bash scripts/test-settlement-concurrency.sh
