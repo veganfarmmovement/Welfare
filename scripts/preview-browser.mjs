@@ -21,10 +21,12 @@ for(const route of ['donate','admin','admin-cases','admin-donations','team']){
      qrImages:document.querySelectorAll('img[src*="qr"],img[alt*="QR"],img[alt*="UPI"]').length,
      paymentLinks:document.querySelectorAll('a[href^="upi:"],a[href^="phonepe:"],a[href^="paytm:"]').length,
      enabledDemoActions:[...document.querySelectorAll('#vf-preview-demo-root button')].filter(x=>!x.disabled).length,
+     founderNavVisible:location.hash.startsWith('#admin')?[...document.querySelectorAll('#vf-preview-demo-root .vf-demo-side nav a')].filter(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(x).visibility!=='hidden'}).length:null,
+     paymentEnquiryVisible:location.hash==='#donate'&&!!document.getElementById('wa')&&getComputedStyle(document.getElementById('wa')).display!=='none',
      syntheticLabel:/demo|synthetic|demonstration/i.test(root?.innerText||'')};
  });
  safety[route]=state;
- if(!state.demo||!state.visible||state.qrImages||state.paymentLinks||state.enabledDemoActions||!state.syntheticLabel)errors.push({type:'unsafe-or-incomplete-demo',route,...state});
+ if(!state.demo||!state.visible||state.qrImages||state.paymentLinks||state.enabledDemoActions||state.paymentEnquiryVisible||(route.startsWith('admin')&&state.founderNavVisible<10)||!state.syntheticLabel)errors.push({type:'unsafe-or-incomplete-demo',route,...state});
 }
 await page.goto('http://127.0.0.1:4173/#admin');
 await page.waitForTimeout(400);
