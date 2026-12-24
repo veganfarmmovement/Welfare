@@ -97,14 +97,18 @@ try {
   await page.locator('form[data-vf-settlement-upload] button[type=submit]').click();
   await page.getByText('Verify settlement and mark paid').waitFor();
   await page.locator('input[id^="vf-payout-reference-"]').fill('SYNTHETIC-UI-REF');
+  page.once('dialog', dialog => dialog.accept());
   await page.locator('[data-vf-action="settlement-verify"]').click();
   await page.getByText('Verified by founder session').waitFor();
   if(!await page.getByText('SYNTHETIC-UI-REF').count())throw new Error('Verified payout reference missing from settlement history');
 
-  // Test failure and retry controls, then verify responsive layouts.
+  // Start a new attempt from an approved expense and record failure without evidence.
+  await page.getByText('Start settlement processing').first().click();
+  await page.locator('[data-vf-action="settlement-fail"]').first().waitFor();
   page.once('dialog', dialog => dialog.accept('Synthetic payment declined'));
-  const failedAttempt = page.locator('[data-vf-action="settlement-fail"]').first();
-  if(await failedAttempt.count())await failedAttempt.click();
+  await page.locator('[data-vf-action="settlement-fail"]').first().click();
+  await page.getByText('Synthetic payment declined').waitFor();
+
   await page.setViewportSize({width:390,height:844});
   const mobile=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
   if(mobile.scrollWidth>mobile.width+1)throw new Error('Founder settlement dashboard overflows at mobile width');
