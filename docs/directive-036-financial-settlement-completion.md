@@ -14,7 +14,7 @@ No production merge, deployment, hosted migration, hosted financial-record write
 | `welfare-backend-hardening-01` | `4d50519a64af35611cb41015f19fd03652aa9b0e` | `4d50519a64af35611cb41015f19fd03652aa9b0e` |
 | `welfare-development-sprint-01` | `6aabc8b4fc98a294c6072279b7d978be830358f1` | `6aabc8b4fc98a294c6072279b7d978be830358f1` |
 | `main` | `77b5325f5b192d2a4a502c9d32c808dfeba3e5c1` | `77b5325f5b192d2a4a502c9d32c808dfeba3e5c1` |
-| `welfare-directive-036-integration` | Created from backend HEAD above | `b183ed06a3915b75dd4e3563c1204000c1042f21` |
+| `welfare-directive-036-integration` | Created from backend HEAD above | `8b75a5a0b43184d5df6196decaaa7ec3fe2d9e69` (report commit; implementation tested at `b183ed06a3915b75dd4e3563c1204000c1042f21`) |
 
 The backend and frontend source branches and production main were not modified. The dedicated integration branch contains the isolated implementation.
 
@@ -148,6 +148,12 @@ Verified test groups:
 **Runtime distinction:** the Deno test executes the real repository Edge handler over HTTP, but its PostgREST and Storage endpoints are local test doubles. The 23-assertion Node HTTP integration harness invokes actual PostgreSQL RPCs; it is not a hosted Supabase gateway test and is not a full PostgREST service deployment.
 
 ### Founder dashboard browser acceptance
+
+Preview workflow: **`51612774609`** — success, tested HEAD `b183ed06a3915b75dd4e3563c1204000c1042f21`.
+
+- [Download isolated website preview](https://api.github.com/repos/veganfarmmovement/Welfare/actions/artifacts/17777914063/zip)
+- [Download screenshots and browser evidence](https://api.github.com/repos/veganfarmmovement/Welfare/actions/artifacts/17779316320/zip)
+
 
 Preview workflow: **`51612774609`**  
 Tested HEAD: `b183ed06a3915b75dd4e3563c1204000c1042f21`
