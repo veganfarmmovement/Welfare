@@ -8,6 +8,7 @@ on:
       - 'scripts/test-sprint01-gates.sql'
       - 'scripts/test-project-appeals.sql'
       - 'scripts/test-financial-atomic.sql'
+      - 'scripts/test-financial-audit.sql'
       - 'scripts/test-financial-concurrency.sh'
       - 'scripts/test-expense-concurrency.sh'
       - 'supabase/migrations/20261224150000_expense_atomic_candidate.sql'
@@ -62,5 +63,8 @@ jobs:
       - name: Concurrent expense integrity
         if: github.ref_name == 'welfare-backend-hardening-01'
         run: bash scripts/test-expense-concurrency.sh
+      - name: Historical financial row and Founder decision audits
+        if: github.ref_name == 'welfare-backend-hardening-01'
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-financial-audit.sql
       - name: Frontend logout unit test
         run: node scripts/test-sprint01-team-logout.mjs
