@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import fs from 'node:fs';
-const routes='home about cases adoption fund-grant case-archived appeals animal-welfare-appeals aashram-education-appeals social-welfare-appeals projects education impact transparency donate volunteer contact stories policy-privacy policy-donation policy-refund policy-terms policy-financial policy-volunteer team admin admin-cases admin-adoptions admin-grants admin-donations admin-expenses admin-volunteers admin-messages admin-stories admin-team admin-settings admin-security admin-audit'.split(' ');
+const routes='home about cases adoption fund-grant case-archived appeals animal-welfare-appeals aashram-education-appeals social-welfare-appeals projects education impact transparency donate volunteer contact stories policy-privacy policy-donation policy-refund policy-terms policy-financial policy-volunteer team admin admin-cases admin-adoptions admin-grants admin-donations admin-finance admin-expenses admin-volunteers admin-messages admin-stories admin-team admin-settings admin-security admin-audit'.split(' ');
 const widths=[360,390,430,768,1024,1440,1920], checks=[],errors=[];
 fs.mkdirSync('preview-evidence',{recursive:true});
 const browser=await chromium.launch();
