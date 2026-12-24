@@ -10,6 +10,15 @@ begin
  select * into strict d from public.donations where id=p_id for update;
  if d.status=p_status then return to_jsonb(d); end if;
  if not coalesce(((d.status='pending' and p_status in ('verified','rejected')) or (d.status='verified' and p_status='reversed')),false) then raise exception 'Invalid donation transition'; end if;
+ -- A verified donation cannot be reversed if that would leave approved
+ -- expenses uncovered. Expense approval uses the same financial advisory lock.
+ if p_status='reversed' then
+   if (select coalesce(sum(amount),0) from public.expenses where status='approved')
+      > (select coalesce(sum(amount),0) from public.donations where status='verified') - d.amount
+   then
+      raise exception 'Donation reversal would exceed available funds' using errcode='23514';
+   end if;
+ end if;
  if p_status='verified' then
    target_case:=d.case_id; target_grant:=d.fund_grant_application_id;
    if target_case is null and target_grant is null and nullif(d.target_label,'') is not null then
