@@ -100,9 +100,8 @@ for each row execute function private.vf_reject_settlement_event_mutation();
 alter table public.payout_settlement_attempts enable row level security;
 alter table public.payout_settlement_events enable row level security;
 revoke all on public.payout_settlement_attempts,public.payout_settlement_events from public,anon,authenticated;
-grant select,insert,update on public.payout_settlement_attempts to service_role;
-grant select,insert on public.payout_settlement_events to service_role;
-revoke update,delete on public.payout_settlement_events from service_role;
+grant select on public.payout_settlement_attempts to service_role;
+revoke all on public.payout_settlement_events from public,anon,authenticated,service_role;
 
 -- Private evidence bucket. Only the service-role Edge Function can read/write it;
 -- no anonymous or authenticated client policy is created.
