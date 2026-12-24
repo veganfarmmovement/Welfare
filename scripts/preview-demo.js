@@ -21,13 +21,26 @@ function donate(){
 return '<div id="vf-preview-demo-root" data-route="donate" class="vf-demo-donate"><span class="vf-demo-eyebrow">VEGANFARM · CONTRIBUTION JOURNEY</span><h1>Compassion begins with confidence.</h1><p class="vf-demo-lead">Explore how the donation process works. This demonstration intentionally contains no payment QR code, bank account, UPI address or working checkout.</p><div class="vf-demo-steps-block"><article><span>01</span><h2>Choose your purpose</h2><p>Explore animal welfare, education or a verified published case.</p><a href="#animal-welfare-appeals">View animal welfare appeals →</a></article><article><span>02</span><h2>Review beneficiary details</h2><p>Real beneficiary/payment information is hidden in demonstration mode.</p></article><article><span>03</span><h2>Founder verification</h2><p>Actual records are reviewed before verified contributions appear in public reporting.</p></article></div><div class="vf-demo-payment-off"><strong>PAYMENTS AND SUBMISSIONS DISABLED</strong><p>No QR code, payment details, payment links, live uploads or application processing exist in this preview.</p><button disabled>Continue to payment — disabled</button></div><a class="vf-demo-return" href="#home">← Return to homepage</a></div>';
 }
 function routeName(){return decodeURIComponent(location.hash.slice(1).split('?')[0]||'home')}
+window.vfSyntheticAppeals=[];
+function simulation(route){
+ if(route==='team')return '<section class="vf-demo-panel"><h2>Local synthetic appeal simulation</h2><label>Project <select id="vf-sim-project"><option value="education">Education</option><option value="animal_welfare">Animal Welfare</option><option value="social_welfare">Social Welfare</option></select></label><button type="button" data-vf-sim="submit">Simulate submission</button><p>No real data or uploads.</p></section>';
+ if(route!=='admin-cases')return '';
+ return '<section class="vf-demo-panel"><h2>Synthetic Founder review</h2>'+window.vfSyntheticAppeals.map(r=>'<article><h3>'+r.title+'</h3><p>'+r.publication+' · '+r.project_id+' · '+r.status+'</p><label>Project <select id="vf-sim-'+r.id+'">'+['education','animal_welfare','social_welfare'].map(p=>'<option '+(p===r.project_id?'selected':'')+'>'+p+'</option>').join('')+'</select></label>'+['approve','reassign','complete','unpublish'].map(a=>'<button type="button" data-vf-sim="'+a+'" data-id="'+r.id+'">'+a+'</button>').join('')+'</article>').join('')+'</section>';
+}
+app.addEventListener('click',e=>{
+ const b=e.target.closest('[data-vf-sim]');if(!b)return;
+ const a=b.dataset.vfSim;
+ if(a==='submit'){const p=document.getElementById('vf-sim-project').value;window.vfSyntheticAppeals.push({id:String(window.vfSyntheticAppeals.length+1),case_code:'DEMO-'+(window.vfSyntheticAppeals.length+1),title:'Synthetic '+p+' appeal',project_id:p,publication:'pending_review',status:'Pending review',target_amount:1000});}
+ else {const r=window.vfSyntheticAppeals.find(x=>x.id===b.dataset.id);if(!r)return;r.project_id=document.getElementById('vf-sim-'+r.id).value;if(a==='approve')r.publication='published';if(a==='complete')r.status='Completed';if(a==='unpublish')r.publication='unpublished';}
+ app.querySelector('#vf-preview-demo-root')?.remove();mount();
+});
 let changing=false;
 function mount(){
 const route=routeName(),demo=route==='team'||route==='donate'||route==='admin'||route.startsWith('admin-');
 if(!demo||changing)return;
 const existing=app.querySelector(':scope > #vf-preview-demo-root');
 if(existing&&existing.dataset.route===route)return;
-changing=true;app.innerHTML=route==='team'?team():route==='donate'?donate():founder(route);changing=false;
+changing=true;app.innerHTML=route==='team'?team():route==='donate'?donate():founder(route);app.querySelector('#vf-preview-demo-root')?.insertAdjacentHTML('beforeend',simulation(route));changing=false;
 }
 new MutationObserver(mount).observe(app,{childList:true});
 addEventListener('hashchange',()=>setTimeout(mount,100));
