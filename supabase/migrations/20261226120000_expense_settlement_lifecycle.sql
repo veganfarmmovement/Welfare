@@ -21,8 +21,9 @@ alter table public.expenses
   check (status in ('pending','approved','processing','paid','failed','rejected','reversed'));
 
 alter table public.expenses add column if not exists payout_reference text;
-create unique index if not exists vf_expenses_settled_payout_reference_unique
-  on public.expenses(lower(regexp_replace(btrim(payout_reference),'\s+','','g')))
+drop index if exists public.vf_expenses_settled_payout_reference_unique;
+create unique index vf_expenses_settled_payout_reference_unique
+  on public.expenses(lower(regexp_replace(btrim(payout_reference),'\\s+','','g')))
   where payout_reference is not null and btrim(payout_reference)<>'' and status='paid';
 
 -- Update the shared available-balance calculation: processing, paid and failed
