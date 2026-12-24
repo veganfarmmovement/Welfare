@@ -158,7 +158,7 @@ Deno.serve(async (req: Request) => {
   const project = text(form, "project_id", 30);
   if (!["animal_welfare","education","social_welfare"].includes(project)) return json({ error: "Choose a valid project." }, 400);
   const kind = text(form, "kind", 20);
-  if (project === "animal_welfare" ? !["Feeding","Treatment"].includes(kind) : kind !== "Project Appeal") return json({ error: "Choose Feeding or Treatment." }, 400);
+  if (project === "animal_welfare" ? !["Feeding","Treatment"].includes(kind) : kind !== "Project Appeal") return json({ error: "Choose the appropriate application type for the selected project." }, 400);
 
   const animalName = text(form, project === "animal_welfare" ? "n" : "appeal_title", 120);
   const animalType = project === "animal_welfare" ? text(form, "animal_type", 80) : "Not applicable";
@@ -167,7 +167,7 @@ Deno.serve(async (req: Request) => {
   const finderName = text(form, "vname", 120);
   const finderPhone = text(form, "vphone", 40);
   if (!animalName || !animalType || !location || !description || finderName.length < 2 || finderPhone.replace(/\D/g, "").length < 10) {
-    return json({ error: "Complete all required animal, location and contact details." }, 400);
+    return json({ error: "Complete all required appeal, location and contact details." }, 400);
   }
 
   const photo = validFile(form.get("photo"), 5 * 1024 * 1024, ["image/jpeg", "image/png"]);
@@ -212,6 +212,7 @@ Deno.serve(async (req: Request) => {
 
   // Optional supporting evidence is accepted for both Feeding and Treatment submissions.
   const attachmentEntries = form.getAll("attachments").filter((entry): entry is File => entry instanceof File && entry.size > 0);
+  if (project !== "animal_welfare" && attachmentEntries.length === 0) return json({error:"Supporting documentation is required."},400);
   if (attachmentEntries.length > 8) return json({ error: "Upload a maximum of 8 supporting files." }, 400);
   const attachments: File[] = [];
   for (const entry of attachmentEntries) {
