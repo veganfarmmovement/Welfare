@@ -10,7 +10,11 @@ const headers = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Vary": "Origin",
 };
-const db = URL && KEY ? createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+const timeoutFetch: typeof fetch = (input,init={}) => fetch(input,{...init,signal:init.signal ?? AbortSignal.timeout(8000)});
+const db = URL && KEY ? createClient(URL, KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+  global: { fetch: timeoutFetch },
+}) : null;
 const reply = (data: Record<string, unknown>, status=200, requestId?:string) => new Response(JSON.stringify(data), {
   status, headers: { ...headers, "Content-Type":"application/json", "Cache-Control":"no-store", ...(requestId ? {"X-Request-ID":requestId} : {}) }
 });
@@ -113,9 +117,10 @@ export async function handleRequest(req:Request){
     return authorization==="unavailable"
       ? reply({error:"Founder authorization service is temporarily unavailable."},503)
       : reply({error:"Founder session expired. Sign in again."},401);
+  try {
   if(action==="load") {
     try { return reply({ok:true,data:await load(await sha(session))}); }
-    catch(e) { console.error("Founder dashboard load failed",e); return reply({error:e instanceof Error?e.message:"Dashboard data could not be loaded."},500); }
+    catch(e) { console.error("Founder dashboard load failed",e); return reply({error:"Financial dashboard is temporarily unavailable."},503); }
   }
   if(action==="document_url") {
     const kind=safe(body.kind,40), id=safe(body.id,80);
@@ -382,6 +387,10 @@ export async function handleRequest(req:Request){
     return reply({ok:true});
   }
   return reply({error:"Unknown action."},400);
+  } catch (error) {
+    console.error("Founder backend request failed",error);
+    return reply({error:"Founder service temporarily unavailable. Retry safely."},503);
+  }
 }
 
 if (import.meta.main) Deno.serve(handleRequest);
