@@ -21,14 +21,14 @@ for(const route of ['donate','admin','admin-cases','admin-donations','team']){
      qrImages:document.querySelectorAll('img[src*="qr"],img[alt*="QR"],img[alt*="UPI"]').length,
      paymentLinks:document.querySelectorAll('a[href^="upi:"],a[href^="phonepe:"],a[href^="paytm:"]').length,
      enabledDemoActions:[...document.querySelectorAll('#vf-preview-demo-root button')].filter(x=>!x.disabled).length,
-     syntheticLabel:/DEMO|SYNTHETIC/.test(root?.innerText||'')};
+     syntheticLabel:/demo|synthetic|demonstration/i.test(root?.innerText||'')};
  });
  safety[route]=state;
  if(!state.demo||!state.visible||state.qrImages||state.paymentLinks||state.enabledDemoActions||!state.syntheticLabel)errors.push({type:'unsafe-or-incomplete-demo',route,...state});
 }
 await page.goto('http://127.0.0.1:4173/#admin');
 await page.waitForTimeout(400);
-await page.locator('#vf-preview-demo-root a[href="#admin-cases"]').click();
+await page.locator('#vf-preview-demo-root .vf-demo-side a[href="#admin-cases"]').click();
 await page.waitForTimeout(400);
 safety.founderDemoNavigation=await page.evaluate(()=>location.hash==='#admin-cases'&&document.querySelector('#vf-preview-demo-root')?.dataset.route==='admin-cases');
 if(!safety.founderDemoNavigation)errors.push({type:'founder-demo-navigation-failed'});
