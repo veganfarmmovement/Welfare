@@ -9,6 +9,8 @@ on:
       - 'scripts/test-project-appeals.sql'
       - 'scripts/test-financial-atomic.sql'
       - 'scripts/test-financial-audit.sql'
+      - 'scripts/test-payout-reference.sql'
+      - 'supabase/migrations/20261224180000_payout_reference_candidate.sql'
       - 'scripts/test-financial-concurrency.sh'
       - 'scripts/test-expense-concurrency.sh'
       - 'supabase/migrations/20261224150000_expense_atomic_candidate.sql'
@@ -66,5 +68,8 @@ jobs:
       - name: Historical financial row and Founder decision audits
         if: github.ref_name == 'welfare-backend-hardening-01'
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-financial-audit.sql
+      - name: Duplicate payout reference integrity
+        if: github.ref_name == 'welfare-backend-hardening-01'
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-payout-reference.sql
       - name: Frontend logout unit test
         run: node scripts/test-sprint01-team-logout.mjs
