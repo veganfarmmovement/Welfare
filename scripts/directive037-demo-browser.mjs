@@ -19,6 +19,8 @@ try{
  await page.locator('[data-vf-sim="donation-verify"]').click();
  await page.waitForTimeout(100);
  if(!(await page.locator('#vf-preview-demo-root').innerText()).includes('verified'))throw Error('Synthetic donation verification did not update UI');
+ await page.locator('[data-vf-sim="donation-reject"]').click();
+ if(!(await page.locator('#vf-preview-demo-root').innerText()).includes('rejected'))throw Error('Synthetic donation rejection did not update UI');
  await page.goto('http://127.0.0.1:4173/#admin-expenses');
  await page.waitForSelector('[data-vf-sim="expense-start"]');
  await page.locator('[data-vf-sim="expense-start"]').click();
@@ -30,7 +32,7 @@ try{
  if(!text.includes('DEMO-REF-DEMO-EXP-001-1'))throw Error('Synthetic payout reference missing after verification');
  await page.goto('http://127.0.0.1:4173/#admin-audit');
  text=await page.locator('#vf-preview-demo-root').innerText();
- if(!text.includes('Synthetic settlement verified')||!text.includes('Donation verified'))throw Error('Synthetic financial audit history incomplete');
+ if(!text.includes('Synthetic settlement verified')||!text.includes('Donation verified')||!text.includes('Donation rejected'))throw Error('Synthetic financial audit history incomplete');
  await page.screenshot({path:'preview-evidence/directive037-audit-desktop.png',fullPage:true,animations:'disabled'});
  await page.setViewportSize({width:390,height:844});
  await page.goto('http://127.0.0.1:4173/#admin-finance');
@@ -47,6 +49,6 @@ try{
  if(!(await page.locator('#vf-project-list').innerText()).includes('Synthetic education appeal'))throw Error('Approved synthetic appeal not visible on correct public project');
  await page.screenshot({path:'preview-evidence/directive037-published-project-desktop.png',fullPage:true,animations:'disabled'});
  if(failures.length)throw Error(failures.join('; '));
- fs.writeFileSync('preview-evidence/directive037-demo-report.json',JSON.stringify({passed:true,checks:['synthetic donation verify','synthetic settlement processing','synthetic evidence attach','synthetic settlement verify','audit event history','390px mobile layout','1440px desktop layout','team appeal submission and Founder publication'],layout},null,2));
+ fs.writeFileSync('preview-evidence/directive037-demo-report.json',JSON.stringify({passed:true,checks:['synthetic donation verify and reject','synthetic settlement processing','synthetic evidence attach','synthetic settlement verify','audit event history','390px mobile layout','1440px desktop layout','team appeal submission and Founder publication'],layout},null,2));
  console.log('Directive 037 synthetic financial and appeal browser checks passed',JSON.stringify(layout));
 }finally{await browser.close();}
