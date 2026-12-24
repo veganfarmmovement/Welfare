@@ -11,7 +11,7 @@ Scope: isolated backend branch only. No hosted schema reads succeeded, no hosted
 ## Branches and exact refs
 
 - Backend branch: `welfare-backend-hardening-01`
-- Directive #035 implementation HEAD at report creation: `bb42c4f80754f18365df7bd51b680a6b1aa51f49`
+- Directive #035 engineering HEAD before final report update: `79b44367267346083a60e15f7252a19aace3b1e2`
 - Production main: `77b5325f5b192d2a4a502c9d32c808dfeba3e5c1` (unchanged)
 - Separate frontend branch: `welfare-development-sprint-01` at `6aabc8b4fc98a294c6072279b7d978be830358f1` (unchanged)
 - Frontend branch's older Edge Function snapshot: `3844d0b00f546e0a6c68c076f58f2837a6457dbe` (contains direct service-role updates; not safe to integrate unchanged).
@@ -60,7 +60,7 @@ New test: `supabase/functions/veganfarm-founder-admin/index_test.ts`.
 - Uses only a synthetic local key and synthetic test data.
 - Does not access a hosted Supabase gateway or database.
 
-The GitHub workflow adds Deno setup and `deno test --allow-env --allow-net .../index_test.ts`. This is **local Deno Edge handler/runtime evidence**, not hosted Supabase gateway certification. It does not certify Supabase gateway JWT verification settings, hosted secrets, deployed function version, or production network behavior.
+The GitHub workflow adds Deno setup and `deno test --allow-env --allow-net .../index_test.ts`. The actual Deno HTTP test passed. It covers OPTIONS, malformed JSON, Founder code verification and hashed session issuance, a valid donation-review request, request-ID header, expired session (401), PostgREST authorization service error (503), and a disconnected PostgREST endpoint (503). This is **local Deno Edge handler/runtime evidence**, not hosted Supabase gateway certification. It does not certify Supabase gateway JWT verification settings, hosted secrets, deployed function version, or production network behavior. Invalid gateway JWT behavior and explicit timeout behavior remain unverified.
 
 ## Workstream C — payout settlement
 
@@ -87,6 +87,66 @@ The target Welfare ref `isijlklxfdqhrlpjxadj` is not available in the authorized
 5. Compare the live catalog against candidate migrations and document drift without applying changes.
 6. Confirm financial row counts and historical state distributions using aggregate-only SELECT queries; do not export donor personal data.
 
+
+
+### Ready-to-run read-only schema inspection SQL
+
+After the Welfare project is authorized, execute these statements individually through read-only SQL access (they contain SELECT only):
+
+```sql
+-- Columns and defaults
+select table_schema, table_name, ordinal_position, column_name, data_type,
+       is_nullable, column_default
+from information_schema.columns
+where table_schema in ('public','private','storage')
+order by table_schema, table_name, ordinal_position;
+
+-- Constraints and indexes
+select n.nspname as schema_name, c.relname as table_name,
+       con.conname, con.contype, pg_get_constraintdef(con.oid) as definition
+from pg_constraint con
+join pg_class c on c.oid=con.conrelid
+join pg_namespace n on n.oid=c.relnamespace
+where n.nspname in ('public','private')
+order by 1,2,3;
+
+select schemaname, tablename, indexname, indexdef
+from pg_indexes
+where schemaname in ('public','private')
+order by 1,2,3;
+
+-- Triggers and function definitions
+select event_object_schema, event_object_table, trigger_name,
+       action_timing, event_manipulation, action_statement
+from information_schema.triggers
+where event_object_schema in ('public','private','storage')
+order by 1,2,3;
+
+select n.nspname as schema_name, p.proname,
+       pg_get_function_identity_arguments(p.oid) as arguments,
+       pg_get_functiondef(p.oid) as definition
+from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+where n.nspname in ('public','private')
+order by 1,2,3;
+
+-- RLS policies and grants
+select schemaname, tablename, policyname, permissive, roles,
+       cmd, qual, with_check
+from pg_policies
+where schemaname in ('public','private')
+order by 1,2,3;
+
+select table_schema, table_name, grantee, privilege_type
+from information_schema.role_table_grants
+where table_schema in ('public','private','storage')
+order by 1,2,3,4;
+
+select routine_schema, routine_name, grantee, privilege_type
+from information_schema.routine_privileges
+where routine_schema in ('public','private')
+order by 1,2,3,4;
+```
+
 ## Workstream E — combined certification
 
 Previous Directive #034 disposable PostgreSQL certification remains prior evidence and is not repeated as a new result. Directive #035 workflow adds:
@@ -94,9 +154,10 @@ Previous Directive #034 disposable PostgreSQL certification remains prior eviden
 - Local Deno HTTP runtime test.
 - Existing migration replay, concurrent donation/expense, historical audit, payout-reference, atomic API contract, PostgreSQL HTTP harness, 80/20 and logout regressions for final integration.
 
-Workflow ID: `51604589146`  
-Run URL: https://github.com/veganfarmmovement/Welfare/actions/runs/51604589146  
-At the time this report was written, the run had been queued; no completion or test count is claimed here. Update this report only after retrieving the final workflow conclusion and job steps.
+Final workflow ID: `51605125226`  
+Final tested commit: `79b44367267346083a60e15f7252a19aace3b1e2`  
+Run URL: https://github.com/veganfarmmovement/Welfare/actions/runs/51605125226  
+Conclusion: **success**. All 20 workflow steps, including cleanup, completed successfully. The run includes PostgreSQL 16 disposable migration replay; project-appeal security; financial migration/atomic assertions; concurrent donation and expense checks; historical audit compatibility; duplicate payout-reference integrity; the new direct-write guard; 10 Node financial API contract tests (10 passed, 0 failed); local Deno Edge HTTP runtime (1 Deno test passed, 0 failed); 23 HTTP + actual PostgreSQL RPC integration assertions; 2 original 80/20 allocation tests (2 passed, 0 failed); and the frontend logout regression. SQL suites report their named assertion groups as passed; they do not emit a consolidated per-assertion count.
 
 ## Outstanding blockers
 
@@ -108,4 +169,4 @@ At the time this report was written, the run had been queued; no completion or t
 
 ## Production decision
 
-**NO-GO.** Do not merge, deploy, apply hosted migrations, change recipients, initiate payments, or mark Directive #035 complete. Engineering hardening and local tests are separate from production certification. Main remains unchanged.
+**NO-GO.** Do not merge, deploy, apply hosted migrations, change recipients, initiate payments, or mark Directive #035 complete. Engineering hardening and local tests are separate from production certification. Main remains unchanged. The passing final workflow proves only the disposable PostgreSQL 16 + local Deno HTTP environment; it does not close the hosted schema, deployed gateway, settlement evidence, or separate-branch integration blockers.
