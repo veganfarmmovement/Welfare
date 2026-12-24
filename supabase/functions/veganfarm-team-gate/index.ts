@@ -158,10 +158,10 @@ Deno.serve(async (req: Request) => {
   const project = text(form, "project_id", 30);
   if (!["animal_welfare","education","social_welfare"].includes(project)) return json({ error: "Choose a valid project." }, 400);
   const kind = text(form, "kind", 20);
-  if (kind !== "Feeding" && kind !== "Treatment") return json({ error: "Choose Feeding or Treatment." }, 400);
+  if (project === "animal_welfare" ? !["Feeding","Treatment"].includes(kind) : kind !== "Project Appeal") return json({ error: "Choose Feeding or Treatment." }, 400);
 
-  const animalName = text(form, "n", 120);
-  const animalType = text(form, "animal_type", 80);
+  const animalName = text(form, project === "animal_welfare" ? "n" : "appeal_title", 120);
+  const animalType = project === "animal_welfare" ? text(form, "animal_type", 80) : "Not applicable";
   const location = text(form, "loc", 240);
   const description = text(form, "desc", 4000);
   const finderName = text(form, "vname", 120);
@@ -171,7 +171,9 @@ Deno.serve(async (req: Request) => {
   }
 
   const photo = validFile(form.get("photo"), 5 * 1024 * 1024, ["image/jpeg", "image/png"]);
-  if (!photo) return json({ error: "Upload a JPG or PNG animal photograph up to 5 MB." }, 400);
+  if (!photo) return json({ error: "Upload a JPG or PNG project photograph up to 5 MB." }, 400);
+  const projectEstimate = Number(text(form,"project_estimate",30));
+  if(project !== "animal_welfare" && (!Number.isFinite(projectEstimate)||projectEstimate<=0)) return json({error:"Enter required project funding."},400);
 
   const fdaily = Number(text(form, "fdaily", 30));
   const animalCount = Number(text(form, "fn", 20));
@@ -237,7 +239,7 @@ Deno.serve(async (req: Request) => {
 
     const extra = {
       case_type: kind,
-      est: kind === "Feeding" ? fdaily * 30 : treatmentEstimate,
+      est: kind === "Project Appeal" ? projectEstimate : kind === "Feeding" ? fdaily * 30 : treatmentEstimate,
       fdaily: kind === "Feeding" ? fdaily : 0,
       fn: kind === "Feeding" ? animalCount : 0,
       food_type: kind === "Feeding" ? foodType : "",
@@ -259,8 +261,8 @@ Deno.serve(async (req: Request) => {
       treatment: kind === "Treatment" ? treatment : null,
       description,
       kind,
-      status: kind === "Feeding" ? "Feeding ongoing" : "Awaiting treatment",
-      treatment_status: kind === "Feeding" ? "Feeding ongoing" : "Awaiting treatment",
+      status: kind === "Project Appeal" ? "Pending review" : kind === "Feeding" ? "Feeding ongoing" : "Awaiting treatment",
+      treatment_status: kind === "Project Appeal" ? "Pending review" : kind === "Feeding" ? "Feeding ongoing" : "Awaiting treatment",
       publication: "pending_review",
       publication_status: "Pending",
       target_amount: null,
