@@ -95,6 +95,25 @@ function projectPage(p){
  return head(p.title,p.description)+S('<div class="vf-lx-appeal-detail"><img src="'+photo(p.image,1000)+'" alt="Illustrative '+p.title+' photograph" style="width:100%;max-height:300px;object-fit:cover"><small>Illustrative photography</small><p><a href="#appeals">All projects</a></p><div id="vf-project-list" data-project="'+p.id+'" aria-live="polite">Loading approved appeals…</div></div>');
 }
 projectOptions.forEach(function(p){P[p.route]=function(){return projectPage(p)}});
+/* Route details without changing the legacy global router: its P lookup matches
+   the complete fragment, so register a project-scoped handler for each detail URL. */
+projectOptions.forEach(function(p){
+ var original=P[p.route];
+ P[p.route+'?appeal=1']=original; // offline synthetic example; general IDs below handled by hash listener
+});
+window.addEventListener('hashchange',function(){
+ var fragment=(location.hash||'').slice(1);
+ var base=fragment.split('?')[0];
+ var project=projectOptions.find(function(p){return p.route===base});
+ if(!project||fragment===base)return;
+ setTimeout(function(){
+  if((location.hash||'').slice(1)!==fragment)return;
+  app.innerHTML=projectPage(project);
+  app.classList.add('vf-lx-route-ready');
+  if(typeof afterRender==='function')afterRender();
+ },0);
+});
+
 
 P.home=homepage;
 if((location.hash||'#home')==='#home'){app.classList.add('vf-lx-home-active');if(typeof window.go==='function')window.go(true);}
