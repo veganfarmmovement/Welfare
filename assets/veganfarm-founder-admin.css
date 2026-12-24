@@ -149,3 +149,15 @@ body.vf-admin-active #app textarea{
 
 /* Keep long volunteer and contact messages readable on desktop and mobile. */
 .vf-admin-table td.vf-admin-message-cell{white-space:normal;min-width:220px;max-width:380px;overflow-wrap:anywhere;line-height:1.5}
+
+/* Directive 037 · Founder financial command centre */
+.vf-admin-finance-command{border-color:#d9c89f;background:linear-gradient(135deg,#fffdf6 0%,#f4f6ef 100%)}
+.vf-admin-finance-command .vf-admin-panel-head{align-items:flex-start}
+.vf-admin-primary-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:9px;background:#173f31;color:#fff;text-decoration:none;font-weight:800;font-size:12px;white-space:normal}
+.vf-admin-finance-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.vf-admin-finance-links a{display:inline-flex;align-items:center;min-height:40px;padding:9px 13px;border:1px solid #d9c89f;border-radius:9px;color:#244b3b;background:#fffdf7;text-decoration:none;font-size:12px;font-weight:800}
+.vf-admin-finance-recent{margin-top:22px;border-top:1px solid #e7dfca;padding-top:14px}
+.vf-admin-finance-recent h3{font:600 17px Georgia,serif;color:#244b3b}
+.vf-admin-finance-recent>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #e9e9df}
+.vf-admin-finance-recent small{color:#6b756d;font-size:11px}
+@media(max-width:700px){.vf-admin-finance-command .vf-admin-panel-head{display:grid}.vf-admin-primary-link{width:100%;box-sizing:border-box}.vf-admin-finance-recent>div{grid-template-columns:1fr;gap:5px}.vf-admin-finance-links a{flex:1 1 100%}}
