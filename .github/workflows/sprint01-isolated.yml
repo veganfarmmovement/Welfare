@@ -12,6 +12,8 @@ on:
       - 'scripts/test-payout-reference.sql'
       - 'scripts/test-financial-edge-api.mjs'
       - 'scripts/test-financial-http-postgres.mjs'
+      - 'scripts/test-financial-submission.mjs'
+      - 'index.html'
       - 'supabase/functions/veganfarm-founder-admin/index.ts'
       - 'supabase/functions/veganfarm-founder-admin/financial-review.mjs'
       - 'supabase/migrations/20261224180000_payout_reference_candidate.sql'
@@ -81,5 +83,8 @@ jobs:
       - name: HTTP integration via actual PostgreSQL financial RPCs
         if: github.ref_name == 'welfare-backend-hardening-01'
         run: node scripts/test-financial-http-postgres.mjs
+      - name: Original donation submission 80/20 calculation
+        if: github.ref_name == 'welfare-backend-hardening-01'
+        run: node --test scripts/test-financial-submission.mjs
       - name: Frontend logout unit test
         run: node scripts/test-sprint01-team-logout.mjs
