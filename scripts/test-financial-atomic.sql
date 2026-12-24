@@ -44,7 +44,7 @@ after insert or update or delete on public.donations
 for each row execute function private.sync_public_donation_feed();
 
 -- Exact historical guard_money() and both financial triggers from supabase-phase3.sql.
-create or replace function public.guard_money() returns trigger language plpgsql security definer set search_path=public as $
+create or replace function public.guard_money() returns trigger language plpgsql security definer set search_path=public as $financial_guard$
 declare bal numeric;
 begin
   if TG_OP='DELETE' then
@@ -59,7 +59,7 @@ begin
     if new.amount>bal then raise exception 'Expense exceeds the available balance'; end if;
   end if;
   return new;
-end $;
+end $financial_guard$;
 drop trigger if exists guard_don on donations; create trigger guard_don before update or delete on donations for each row execute function guard_money();
 drop trigger if exists guard_exp on expenses;  create trigger guard_exp before update or delete on expenses  for each row execute function guard_money();
 create unique index synthetic_payment_reference on public.donations(lower(btrim(upi_reference)));
