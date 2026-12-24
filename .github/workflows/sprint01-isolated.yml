@@ -7,6 +7,8 @@ on:
       - 'scripts/sprint01-fixture.sql'
       - 'scripts/test-sprint01-gates.sql'
       - 'scripts/test-project-appeals.sql'
+      - 'scripts/test-financial-atomic.sql'
+      - 'supabase/migrations/20261223200000_sprint01_atomic_donation_candidate.sql'
       - 'supabase/migrations/20261224120000_project_appeals.sql'
       - 'supabase/migrations/20261223190000_sprint01_gate_hardening.sql'
 permissions:
@@ -47,5 +49,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f scripts/test-sprint01-gates.sql
       - name: Project appeals security assertions
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-project-appeals.sql
+      - name: Financial migration replay and atomic assertions
+        if: github.ref_name == 'welfare-backend-hardening-01'
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-financial-atomic.sql
       - name: Frontend logout unit test
         run: node scripts/test-sprint01-team-logout.mjs
