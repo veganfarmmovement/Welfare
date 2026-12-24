@@ -1,8 +1,8 @@
 name: Isolated downloadable website preview
 on:
   push:
-    branches: [welfare-development-sprint-01, welfare-directive-036-integration]
-    paths: ['.github/workflows/sprint01-preview.yml','scripts/build-isolated-preview.mjs','scripts/preview-shim.js','scripts/preview-browser.mjs','scripts/preview-demo.js','scripts/preview-demo.css','index.html','assets/veganfarm-founder-admin.js','assets/veganfarm-founder-admin.css','assets/veganfarm-luxury-cinematic.js','scripts/preview-browser.mjs','scripts/settlement-dashboard-browser.mjs']
+    branches: [welfare-development-sprint-01, welfare-directive-036-integration, welfare-directive-037-visible-impact]
+    paths: ['.github/workflows/sprint01-preview.yml','scripts/build-isolated-preview.mjs','scripts/preview-shim.js','scripts/preview-browser.mjs','scripts/preview-demo.js','scripts/preview-demo.css','index.html','assets/veganfarm-founder-admin.js','assets/veganfarm-founder-admin.css','assets/veganfarm-luxury-cinematic.js','scripts/preview-browser.mjs','scripts/settlement-dashboard-browser.mjs','scripts/directive037-demo-browser.mjs']
 permissions:
   contents: read
 jobs:
@@ -22,6 +22,7 @@ jobs:
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:4173/ >/dev/null && exit 0; sleep 1; done
           exit 1
       - run: node scripts/settlement-dashboard-browser.mjs
+      - run: node scripts/directive037-demo-browser.mjs
       - run: node scripts/preview-browser.mjs
       - uses: actions/upload-artifact@v7
         if: always()
