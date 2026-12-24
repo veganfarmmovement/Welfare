@@ -1,7 +1,7 @@
 name: Sprint 01 isolated PostgreSQL
 on:
   push:
-    branches: [welfare-development-sprint-01, welfare-backend-hardening-01, welfare-directive-036-integration]
+    branches: [welfare-development-sprint-01, welfare-backend-hardening-01, welfare-directive-036-integration, welfare-directive-037-visible-impact]
     paths:
       - '.github/workflows/sprint01-isolated.yml'
       - 'scripts/sprint01-fixture.sql'
@@ -74,7 +74,7 @@ jobs:
       - name: Project appeals security assertions
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-project-appeals.sql
       - name: Financial migration replay and atomic assertions
-        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration' || github.ref_name == 'welfare-directive-036-integration'
+        if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration' || github.ref_name == 'welfare-directive-037-visible-impact' || github.ref_name == 'welfare-directive-037-visible-impact'
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/test-financial-atomic.sql
       - name: Concurrent financial approval assertions
         if: github.ref_name == 'welfare-backend-hardening-01' || github.ref_name == 'welfare-directive-036-integration'
