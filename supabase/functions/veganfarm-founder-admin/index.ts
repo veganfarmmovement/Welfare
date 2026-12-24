@@ -46,7 +46,7 @@ async function signedCasePhoto(p:string) {
   else if(p) c.photo_url=await signed("case-photos",p)||await signed("rescue-case-photos",p);
   return typeof c.photo_url==="string"?c.photo_url:null;
 }
-async function load() {
+async function load(tokenHash:string) {
   const names = [
     ["cases",db!.from("rescue_cases").select("*").order("created_at",{ascending:false})],
     ["case_private",db!.from("case_private").select("*")],
@@ -67,6 +67,9 @@ async function load() {
     return [name,data||[]] as const;
   }));
   for(const [name,rows] of loaded) result[name]=rows;
+  const {data:settlementDashboard,error:settlementError}=await db!.rpc("vf_founder_settlement_dashboard",{p_token_hash:tokenHash});
+  if(settlementError) throw new Error("Settlement dashboard could not be loaded.");
+  result.settlement_dashboard=settlementDashboard||{};
   const docs=result.documents as Record<string,unknown>[];
   const donations=result.donations as Record<string,unknown>[];
   const expenses=result.expenses as Record<string,unknown>[];
@@ -81,7 +84,7 @@ export async function handleRequest(req:Request){
   if(origin && origin!==ORIGIN) return reply({error:"Origin not allowed."},403);
   if(!db) return reply({error:"Founder service is not configured."},500);
   let body:Record<string,unknown>;
-  try { body=await req.json(); } catch { return reply({error:"Invalid request."},400); }
+  try { if((req.headers.get("content-type")||"").toLowerCase().includes("multipart/form-data")) {\n    const form=await req.formData(); body={};\n    for(const [key,value] of form.entries()) if(typeof value==="string") body[key]=value; else if(key==="evidence" && value instanceof File) body.evidence=value;\n  } else body=await req.json(); } catch { return reply({error:"Invalid request."},400); }
   const action=safe(body.action,50);
   if(action==="verify") {
     const pin=safe(body.pin,100);
@@ -100,7 +103,7 @@ export async function handleRequest(req:Request){
       ? reply({error:"Founder authorization service is temporarily unavailable."},503)
       : reply({error:"Founder session expired. Sign in again."},401);
   if(action==="load") {
-    try { return reply({ok:true,data:await load()}); }
+    try { return reply({ok:true,data:await load(await sha(session))}); }
     catch(e) { console.error("Founder dashboard load failed",e); return reply({error:e instanceof Error?e.message:"Dashboard data could not be loaded."},500); }
   }
   if(action==="document_url") {
@@ -119,6 +122,10 @@ export async function handleRequest(req:Request){
       const {data,error}=await db.from("expenses").select("receipt_path").eq("id",id).maybeSingle();
       if(error||!data) return reply({error:"Expense record not found."},404);
       bucket="expense-receipts"; path=safe(data.receipt_path,1000);
+    } else if(kind==="settlement_evidence") {
+      const {data,error}=await db.from("payout_settlement_attempts").select("evidence_path").eq("id",id).maybeSingle();
+      if(error||!data||!data.evidence_path) return reply({error:"Settlement evidence not found."},404);
+      bucket="expense-settlement-evidence"; path=safe(data.evidence_path,500);
     } else if(kind==="case_photo") {
       const {data,error}=await db.from("rescue_cases").select("photo_path").eq("id",id).maybeSingle();
       if(error||!data) return reply({error:"Case photograph not found."},404);
@@ -238,6 +245,67 @@ export async function handleRequest(req:Request){
       requestId
     });
     return reply(result.body,result.status,requestId);
+  }
+  if(action==="settlement_start") {
+    const requestId=crypto.randomUUID(),id=safe(body.id,80),key=safe(body.idempotency_key,80);
+    if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9a-f-]{36}$/i.test(key)) return reply({error:"A valid expense and idempotency key are required.",request_id:requestId},400,requestId);
+    try {
+      const {data,error}=await db.rpc("vf_expense_settlement_start_atomic",{p_token_hash:await sha(session),p_expense_id:id,p_idempotency_key:key});
+      if(error) return reply({error:error.code==="23505"?"A payout attempt with this request key already exists.":error.code==="22023"?"Only approved or failed expenses can enter processing.":"Settlement could not be started.",request_id:requestId},error.code==="23505"?409:error.code==="22023"?409:503,requestId);
+      return reply({ok:true,settlement:data,request_id:requestId},200,requestId);
+    } catch { return reply({error:"Settlement service is temporarily unavailable.",request_id:requestId},503,requestId); }
+  }
+  if(action==="settlement_upload") {
+    const requestId=crypto.randomUUID(),attemptId=safe(body.settlement_id,80),file=body.evidence;
+    if(!/^[0-9a-f-]{36}$/i.test(attemptId)||!(file instanceof File)) return reply({error:"Choose a settlement evidence file.",request_id:requestId},400,requestId);
+    if(file.size<1||file.size>5242880) return reply({error:"Evidence must be between 1 byte and 5 MB.",request_id:requestId},413,requestId);
+    const bytes=new Uint8Array(await file.arrayBuffer()),mime=file.type.toLowerCase();
+    const isJpeg=bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
+    const isPng=bytes.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
+    const isPdf=bytes.length>=5&&new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
+    if(!((mime==="image/jpeg"&&isJpeg)||(mime==="image/png"&&isPng)||(mime==="application/pdf"&&isPdf)))
+      return reply({error:"File content does not match an allowed PDF, JPEG or PNG type.",request_id:requestId},415,requestId);
+    const digest=await crypto.subtle.digest("SHA-256",bytes);
+    const checksum=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+    const {data:attempt,error:attemptError}=await db.from("payout_settlement_attempts").select("id,expense_id,status,evidence_path").eq("id",attemptId).maybeSingle();
+    if(attemptError||!attempt||attempt.status!=="processing"||attempt.evidence_path)
+      return reply({error:"This processing attempt cannot accept new or replacement evidence.",request_id:requestId},409,requestId);
+    const objectPath=attempt.expense_id+"/"+attempt.id+"/"+checksum;
+    const {error:uploadError}=await db.storage.from("expense-settlement-evidence").upload(objectPath,bytes,{contentType:mime,upsert:false,cacheControl:"0"});
+    if(uploadError) return reply({error:"Evidence upload failed. No settlement was recorded.",request_id:requestId},409,requestId);
+    const {data,error}=await db.rpc("vf_expense_settlement_evidence_atomic",{
+      p_token_hash:await sha(session),p_settlement_id:attemptId,p_object_path:objectPath,
+      p_sha256:checksum,p_mime:mime,p_size:file.size
+    });
+    if(error) {
+      await db.storage.from("expense-settlement-evidence").remove([objectPath]);
+      return reply({error:"Evidence could not be registered. The uploaded temporary object was removed.",request_id:requestId},409,requestId);
+    }
+    return reply({ok:true,settlement:data,request_id:requestId},200,requestId);
+  }
+  if(action==="settlement_verify") {
+    const requestId=crypto.randomUUID(),attemptId=safe(body.settlement_id,80),reference=safe(body.payout_reference,160);
+    if(!/^[0-9a-f-]{36}$/i.test(attemptId)||!reference) return reply({error:"A settlement attempt and transaction reference are required.",request_id:requestId},400,requestId);
+    const {data:attempt,error:attemptError}=await db.from("payout_settlement_attempts").select("id,status,evidence_path,evidence_sha256").eq("id",attemptId).maybeSingle();
+    if(attemptError||!attempt||attempt.status!=="processing"||!attempt.evidence_path||!attempt.evidence_sha256)
+      return reply({error:"Verified settlement evidence is required before marking paid.",request_id:requestId},409,requestId);
+    const {data:file,error:downloadError}=await db.storage.from("expense-settlement-evidence").download(attempt.evidence_path);
+    if(downloadError||!file) return reply({error:"Private settlement evidence could not be verified.",request_id:requestId},503,requestId);
+    const bytes=new Uint8Array(await file.arrayBuffer()),digest=await crypto.subtle.digest("SHA-256",bytes);
+    const actual=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+    if(actual!==attempt.evidence_sha256) return reply({error:"Settlement evidence integrity check failed.",request_id:requestId},409,requestId);
+    const {data,error}=await db.rpc("vf_expense_settlement_verify_atomic",{
+      p_token_hash:await sha(session),p_settlement_id:attemptId,p_payout_reference:reference,p_expected_sha256:actual
+    });
+    if(error) return reply({error:error.code==="23505"?"This payout reference has already been used.":"Settlement verification was rejected; the expense remains unpaid.",request_id:requestId},error.code==="23505"?409:409,requestId);
+    return reply({ok:true,settlement:data,request_id:requestId},200,requestId);
+  }
+  if(action==="settlement_fail") {
+    const requestId=crypto.randomUUID(),attemptId=safe(body.settlement_id,80),reason=safe(body.reason,500);
+    if(!/^[0-9a-f-]{36}$/i.test(attemptId)||reason.length<3) return reply({error:"A settlement attempt and failure reason are required.",request_id:requestId},400,requestId);
+    const {data,error}=await db.rpc("vf_expense_settlement_fail_atomic",{p_token_hash:await sha(session),p_settlement_id:attemptId,p_reason:reason});
+    if(error) return reply({error:"Only a current processing attempt can be marked failed.",request_id:requestId},409,requestId);
+    return reply({ok:true,settlement:data,request_id:requestId},200,requestId);
   }
   if(action==="case_update") {
     const id=safe(body.case_id,80),note=safe(body.note,2000);
