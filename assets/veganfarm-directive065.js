@@ -38,9 +38,9 @@ async function loadImpact(){
  if(loadingImpact||location.hash!=='#impact')return;loadingImpact=true;
  var status=document.getElementById('vf065-impact-status');
  try{
-  var data=await dashboard();impactRows=(data.appeals||[]).filter(function(x){return x.completed===true||x.support_completed===true;});impactTotals=data.impact_totals||{};
+  var data=await dashboard();impactRows=(data.appeals||[]).filter(function(x){return (x.completed===true||x.support_completed===true)&&x.appeal_kind!=='Fund Grant';});impactTotals=data.impact_totals||{};
   var stats=document.getElementById('vf065-impact-stats');
-  if(stats)stats.innerHTML='<article class="vf065-stat"><b>'+Number(impactTotals.completed_cases||impactRows.length)+'</b><span>Completed cases</span></article><article class="vf065-stat"><b>'+money(impactTotals.aggregate_completed_case_expenditure||0)+'</b><span>Aggregate approved expenditure recorded</span></article><article class="vf065-stat"><b>'+(Number(impactTotals.completed_cases_with_approved_expenses)>0?money(impactTotals.maximum_single_completed_case_expenditure):'Not recorded')+'</b><span>Highest single completed-case expenditure</span></article>';
+  if(stats)stats.innerHTML='<article class="vf065-stat"><b>'+Number(impactTotals.completed_cases||impactRows.length)+'</b><span>Completed cases</span></article><article class="vf065-stat"><b>'+(Number(impactTotals.completed_cases_with_approved_expenses)>0?money(impactTotals.aggregate_completed_case_expenditure):'Not recorded')+'</b><span>Aggregate approved expenditure recorded</span></article><article class="vf065-stat"><b>'+(Number(impactTotals.completed_cases_with_approved_expenses)>0?money(impactTotals.maximum_single_completed_case_expenditure):'Not recorded')+'</b><span>Highest single completed-case expenditure</span></article>';
   if(status)status.textContent='Verified published records · '+impactRows.length+' completed cases · updated '+new Date(data.generated_at||Date.now()).toLocaleTimeString('en-IN');
   renderImpact();
  }catch(e){if(status)status.textContent='The live Impact archive could not be refreshed. Previously loaded records are not changed.';console.error('VEGANFARM Directive 065 Impact:',e);}

@@ -191,10 +191,10 @@ async function handle(req: Request) {
         approvedCaseExpenses.forEach(e=>{const key=safe(e.category,80)||"Other approved expense";const v=expenseCategories.get(key)||{amount:0,count:0};v.amount+=Number(e.amount)||0;v.count++;expenseCategories.set(key,v);});
         const impactSource=safe(row.extra&&row.extra.impact_source_url,1200);
         const instagramUrl=/^https:\/\/(?:www\.)?instagram\.com\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/?(?:\?.*)?$/.test(impactSource)?impactSource:"";
-        const storageHost=URL.replace(/^https?:\\/\\//,"").split("/")[0];
+        const storageHost=URL.split("://").pop()!.split("/")[0];
         const publicMedia=(Array.isArray(row.extra&&row.extra.impact_media_urls)?row.extra.impact_media_urls:[]).map((v:unknown)=>safe(v,1500)).filter((v:string)=>{
           try{const u=new globalThis.URL(v);const sameStorage=u.hostname===storageHost&&u.pathname.startsWith("/storage/v1/object/public/")&&!u.search;const pages=u.hostname==="veganfarmmovement.github.io"&&u.pathname.startsWith("/Welfare/assets/")&&!u.search;return u.protocol==="https:"&&(sameStorage||pages);}catch(_){return false;}
-        }).slice(0,8).map((url:string)=>({url,type:/\\.(mp4|webm|mov)(?:$|\\?)/i.test(url)?"video":"image"}));
+        }).slice(0,8).map((url:string)=>({url,type:[".mp4",".webm",".mov"].some(ext=>url.toLowerCase().split("?")[0].endsWith(ext))?"video":"image"}));
         caseCards.push({
           id:row.id,reference:row.case_code||"",case_code:row.case_code||"",title:row.animal_name||"Animal welfare appeal",
           type:row.kind||"Treatment",animal_type:row.animal_type||"Animal",location:row.location||"",hospital:row.hospital||"",
