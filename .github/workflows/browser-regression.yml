@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'Index'
+      - 'VEGANFARM_index_fixed.html'
+      - 'appeals/**'
+      - 'scripts/directive048-*.mjs'
       - 'assets/**'
       - 'scripts/browser-audit.mjs'
       - 'scripts/directive046-mobile.mjs'
@@ -53,6 +57,8 @@ jobs:
           node --check scripts/navigation-project-audit.mjs
           node --check scripts/directive045-frontend-check.mjs
           node --check scripts/browser-audit.mjs
+          node --check scripts/directive048-privacy-audit.mjs
+          node --check scripts/directive048-anon-visual.mjs
           node --check scripts/directive046-mobile.mjs
           node --check scripts/directive047-home-photo.mjs
           node --check scripts/adoption-deeplink-audit.mjs
@@ -66,6 +72,10 @@ jobs:
           done
           cat /tmp/veganfarm-preview.log
           exit 1
+      - name: Scan current public source for Founder identity and portrait exposure
+        run: node scripts/directive048-privacy-audit.mjs
+      - name: Verify approved anonymous Founder illustration at ten Chromium viewport widths
+        run: node scripts/directive048-anon-visual.mjs
       - name: Verify simplified navigation and project classification
         run: node scripts/navigation-project-audit.mjs
       - name: Test routes, seven viewport widths, language direction and access gate
@@ -118,6 +128,10 @@ jobs:
           done
           cat /tmp/veganfarm-preview-webkit.log
           exit 1
+      - name: Verify anonymous Founder illustration at ten Safari-engine viewport widths
+        env:
+          VF_BROWSER: webkit
+        run: node scripts/directive048-anon-visual.mjs
       - name: Verify Safari engine homepage photograph at phone and tablet widths
         env:
           VF_BROWSER: webkit
