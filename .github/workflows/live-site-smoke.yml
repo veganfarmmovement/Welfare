@@ -38,10 +38,17 @@ jobs:
         env:
           BASE_URL: https://veganfarmmovement.github.io/Welfare/
         run: |
+          # Match the versions declared by the exact checked-out release, not a retired hard-coded asset.
+          EXPECTED_DECORATOR="$(grep -oE 'directive041-handover\\.js\\?v=[^"]+' index.html | tail -n 1)"
+          EXPECTED_CINEMATIC="$(grep -oE 'veganfarm-luxury-cinematic\\.js\\?v=[^"]+' index.html | tail -n 1)"
+          EXPECTED_ADOPTION="$(grep -oE 'veganfarm-public-applications\\.js\\?v=[^"]+' index.html | tail -n 1)"
+          test -n "$EXPECTED_DECORATOR" && test -n "$EXPECTED_CINEMATIC" && test -n "$EXPECTED_ADOPTION"
           READY=0
           for attempt in $(seq 1 36); do
             if curl --fail --silent --show-error "${BASE_URL}?audit=${GITHUB_SHA}" -o /tmp/veganfarm-live.html 2>/dev/null \
-              && grep -q 'directive041-handover.js?v=047' /tmp/veganfarm-live.html \
+              && grep -Fq "$EXPECTED_DECORATOR" /tmp/veganfarm-live.html \
+              && grep -Fq "$EXPECTED_CINEMATIC" /tmp/veganfarm-live.html \
+              && grep -Fq "$EXPECTED_ADOPTION" /tmp/veganfarm-live.html \
               && grep -q 'anonymous-founder-release-2026-12-25' /tmp/veganfarm-live.html; then
               READY=1
               break
@@ -49,7 +56,7 @@ jobs:
             sleep 10
           done
           if [ "$READY" -ne 1 ]; then
-            echo "The expected live asset version was not published within 6 minutes."
+            echo "Live GitHub Pages did not match all three expected release asset versions."
             exit 1
           fi
           for page in appeals/animal-welfare/ appeals/aashram-education/ appeals/social-welfare/; do
@@ -88,7 +95,7 @@ jobs:
         env:
           VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
         run: node scripts/directive043-visual-check.mjs
-      - name: Verify Directive 047 original homepage photograph on live website
+      - name: Verify current approved compact homepage photograph on live website
         env:
           VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
         run: node scripts/directive047-home-photo.mjs
