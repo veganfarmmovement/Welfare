@@ -27,7 +27,9 @@ try {
         const i = document.querySelector('#app .vf-lx-home .vf41-hero-figure img');
         return !!(i?.complete && i.naturalWidth > 0 && i.naturalHeight > 0);
       }, null, { timeout: 20000 });
-      await page.waitForTimeout(350);
+      await page.locator('#app .vf-lx-home .vf41-hero-figure img').evaluate(async (img) => { if (img.decode) await img.decode(); });
+      await page.evaluate(async () => { if (document.fonts?.ready) await document.fonts.ready; });
+      await page.waitForTimeout(1250);
       const check = await page.evaluate(() => {
         const hero = document.querySelector('#app .vf-lx-home .vf-lx-quote-only');
         const outer = hero?.querySelector('.vf-lx-hero-visual');
@@ -36,6 +38,8 @@ try {
         const quote = hero?.querySelector('.vf-lx-founder-quote-title');
         const r = image?.getBoundingClientRect(), fr = figure?.getBoundingClientRect(), o = outer?.getBoundingClientRect();
         const style = image ? getComputedStyle(image) : null;
+        const qr = quote?.getBoundingClientRect(), hr = hero?.getBoundingClientRect();
+        const visibleAncestors = [hero, quote, figure, image].map(el => el ? ({className: el.className || el.tagName, opacity: getComputedStyle(el).opacity, visibility: getComputedStyle(el).visibility, display: getComputedStyle(el).display}) : null);
         return {
           src: image?.getAttribute('src') || null,
           quote: quote?.textContent?.trim() || null,
@@ -49,6 +53,11 @@ try {
           overflow: document.documentElement.scrollWidth - innerWidth,
           pictureCount: hero?.querySelectorAll('.vf41-hero-figure img').length || 0,
           heroType: outer?.className || null,
+          heroTop: hr?.top ?? null,
+          heroBottom: hr?.bottom ?? null,
+          quoteTop: qr?.top ?? null,
+          imageTop: r?.top ?? null,
+          visibleAncestors,
         };
       });
       const issues = [];
@@ -62,7 +71,10 @@ try {
       if (check.objectFit !== 'contain') issues.push('image-not-contain');
       if (check.outerHeight > check.figureHeight + 8) issues.push('unnecessary-vertical-reserved-space');
       if (check.overflow > 2) issues.push('horizontal-overflow');
+      if (check.heroTop === null || check.heroTop > 900 || check.heroBottom < 80) issues.push('home-hero-not-in-initial-viewport');
+      if (check.visibleAncestors.some(a => a && (a.opacity === '0' || a.visibility === 'hidden' || a.display === 'none'))) issues.push('photo-or-quote-not-visible');
       await page.screenshot({ path: path.join(out, 'homepage-' + width + '.png'), fullPage: false, animations: 'disabled', timeout: 25000 });
+      await page.locator('#app .vf-lx-home .vf-lx-quote-only').screenshot({ path: path.join(out, 'hero-full-' + width + '.png'), animations: 'disabled', timeout: 25000 });
       report.checks.push({ width, ...check, issues });
       if (issues.length) report.issues.push({ width, issues });
       console.log((issues.length ? 'FAIL ' : 'PASS ') + browserName + ' homepage photograph ' + width + 'px', issues);
