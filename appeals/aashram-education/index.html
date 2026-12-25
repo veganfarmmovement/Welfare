@@ -36,7 +36,7 @@
 </div>
 <p class="note" id="copy-status" aria-live="polite"></p>
 </section>
-<a class="primary" href="../../#education">Open live education funding dashboard ↗</a>
+<a class="primary" href="../../#aashram-education-appeals">Open live education funding dashboard ↗</a>
 <p class="note">The live dashboard displays verified contributions only and preserves previous months’ financial history.</p>
 <script>
 (function(){
@@ -48,7 +48,7 @@
  var copy=document.getElementById('copy-appeal'),status=document.getElementById('copy-status');
  if(copy)copy.addEventListener('click',async function(){try{await navigator.clipboard.writeText(url);status.textContent='Appeal link copied.';}catch(e){status.textContent='Copy is unavailable. Please copy the page address.';}});
  // The share URL is a stable landing page; open the live SPA appeal after the preview is available.
- window.setTimeout(function(){window.location.replace('../../#education');},1600);
+ window.setTimeout(function(){window.location.replace('../../#aashram-education-appeals');},1600);
 })();
 </script>
 </main>

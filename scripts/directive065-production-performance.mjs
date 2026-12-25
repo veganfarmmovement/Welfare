@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const production='https://veganfarmmovement.github.io/Welfare/';
 const browser=await chromium.launch({headless:true});
 const viewports=[{name:'mobile',width:390,height:844},{name:'desktop',width:1440,height:960}];
-const routes=[{name:'homepage',hash:'#home'},{name:'impact',hash:'#impact'},{name:'funding',hash:'#funding'},{name:'education',hash:'#education'}];
+const routes=[{name:'homepage',hash:'#home'},{name:'impact',hash:'#impact'},{name:'funding',hash:'#funding'},{name:'education',hash:'#aashram-education-appeals'}];
 const results=[];
 try{
  for(const viewport of viewports){
