@@ -33,5 +33,7 @@ jobs:
             echo "Photographs already committed"
           else
             git commit -m "assets: add four optimized illustrative welfare photographs"
+            git fetch origin welfare-founder-quote-correction
+            git rebase origin/welfare-founder-quote-correction
             git push origin HEAD:welfare-founder-quote-correction
           fi
