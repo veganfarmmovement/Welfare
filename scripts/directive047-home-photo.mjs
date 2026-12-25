@@ -16,7 +16,8 @@ try {
     const page = await browser.newPage({
       viewport: { width, height: width <= 430 ? 844 : 900 },
       deviceScaleFactor: 1,
-      isMobile: width <= 430 && browserName === 'webkit',
+      // Mobile viewport emulation for Android Chromium and iPhone Safari WebKit.
+      isMobile: width <= 430,
       hasTouch: width <= 430,
     });
     const url = base + (base.includes('?') ? '&' : '?') + 'directive047=' + width + '#home';
