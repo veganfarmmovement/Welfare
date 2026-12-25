@@ -2,7 +2,7 @@ name: VEGANFARM monthly education appeal rollover
 
 on:
   schedule:
-    - cron: '35 18 28-31 * *'
+    - cron: '35 18 1,28-31 * *'
   workflow_dispatch:
 
 permissions:
