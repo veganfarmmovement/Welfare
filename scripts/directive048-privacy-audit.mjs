@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const root=process.cwd();
 const excluded=new Set(['.git','node_modules','artifacts']);
-const extensions=new Set(['.html','.htm','.css','.js','.mjs','.cjs','.json','.svg','.xml','.txt','.md','.yml','.yaml','.ts','.tsx','.jsx','.webmanifest','.map']);
+const extensions=new Set(['.html','.htm','.css','.js','.mjs','.cjs','.json','.svg','.xml','.txt','.md','.yml','.yaml','.ts','.tsx','.jsx','.webmanifest','.map','.png','.jpg','.jpeg','.webp','.gif','.ico','.pdf']);
 const bannedPersonalEmailFingerprint=1625950591;
 const bannedFounderFingerprints=new Set([2409608062,136198444,725284387]);
 const formerPortrait=['veganfarm','founder','portrait.webp'].join('-');
@@ -22,9 +22,10 @@ function walk(p){
   }
   return;
  }
- if(stat.size>1000000)return;
+ if(stat.size>12000000)return;
  if(!extensions.has(path.extname(p))&&path.basename(p)!=='Index')return;
- const source=fs.readFileSync(p,'utf8'),file=path.relative(root,p).split(path.sep).join('/');
+ const raw=fs.readFileSync(p),file=path.relative(root,p).split(path.sep).join('/');
+ const source=raw.toString('latin1');
  visited.push(file);
  const words=source.match(/[A-Za-z]+/g)||[];
  if(words.some(word=>bannedFounderFingerprints.has(fingerprint(word)))||
@@ -54,6 +55,24 @@ expect(/<meta\s+property="og:image"[^>]*anonymous-founder\.png/i.test(page),'ano
 const embeddedPhotos=page.match(/data:image\/jpeg;base64,[^"']{1000,}/gi)||[];
 expect(embeddedPhotos.length===0,'embedded-founder-jpeg-photo-present-main-html');
 expect(page.includes('alt="VEGANFARM logo"'),'existing-organization-logo-missing');
+expect(/<meta\\s+name="twitter:image"[^>]*anonymous-founder\\.png/i.test(page),'anonymous-twitter-image-missing');
+expect(!/Founder\\s*&amp;\\s*Movement Lead|Founder\\s*&\\s*Movement Lead/i.test(page),'unapproved-founder-role-suffix-in-main-html');
+for(const entry of ['Index','VEGANFARM_index_fixed.html','appeals/animal-welfare/index.html','appeals/social-welfare/index.html','appeals/aashram-education/index.html']){
+ if(!fs.existsSync(entry))continue;
+ const content=fs.readFileSync(entry,'utf8');
+ const fileFindings=[];
+ if(/Founder\\s*&amp;\\s*Movement Lead|Founder\\s*&\\s*Movement Lead/i.test(content))fileFindings.push('unapproved-founder-role-suffix');
+ if(/Harshit|Dedhia/i.test(content))fileFindings.push('former-founder-name-literal');
+ if(content.toLowerCase().includes(formerPortrait))fileFindings.push('former-founder-portrait-reference');
+ for(const category of fileFindings)findings.push({file:entry,category});
+}
+for(const match of page.matchAll(/<script[^>]+type="application\\/ld\\+json"[^>]*>([\\s\\S]*?)<\\/script>/gi)){
+ try{
+  const data=JSON.parse(match[1]);
+  const nodes=Array.isArray(data)?data:(data['@graph']||[data]);
+  for(const node of nodes)if(node&&node['@type']==='Person')findings.push({file:'index.html',category:'personal-person-jsonld'});
+ }catch{findings.push({file:'index.html',category:'invalid-jsonld-metadata'});}
+}
 for(const file of ['assets/anonymous-founder.png','assets/directive041/photos/dog-care.jpg']){
  expect(fs.existsSync(file)&&fs.statSync(file).size>1000,'approved-image-missing-or-empty',file);
 }
