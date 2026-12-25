@@ -123,7 +123,7 @@ try{
   }
  }
  activeRoute='english-only';activeWidth=390;await page.setViewportSize({width:390,height:844});await page.goto(base+'#home',{waitUntil:'domcontentloaded'});
- report.luxuryHomepageCheck=await page.evaluate(()=>({hero:!!document.querySelector('#app .vf-lx-hero'),map:!!document.querySelector('#app .vf-lx-map-panel'),impact:!!document.querySelector('#app .vf-lx-stat-grid'),donationJourney:!!document.querySelector('#app .vf-lx-donate-panel')}));
+ report.luxuryHomepageCheck=await page.evaluate(()=>({hero:!!document.querySelector('#app .vf-lx-hero'),map:!!document.querySelector('#app .vf45-footprint-map'),impact:!!document.querySelector('#app .vf-lx-stat-grid'),donationJourney:!!document.querySelector('#app .vf-lx-donate-panel')}));
  if(!report.luxuryHomepageCheck.hero||!report.luxuryHomepageCheck.map||!report.luxuryHomepageCheck.impact||!report.luxuryHomepageCheck.donationJourney)report.errors.push({type:'luxury-homepage-feature-missing',actual:report.luxuryHomepageCheck});
  const revealLocator=page.locator('#app .vf-lx-reveal');
  if(await revealLocator.count())await revealLocator.evaluateAll(async els=>{for(const el of els){el.scrollIntoView({behavior:'instant',block:'center'});await new Promise(resolve=>setTimeout(resolve,45));}});
