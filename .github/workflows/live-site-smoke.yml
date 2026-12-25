@@ -36,7 +36,7 @@ jobs:
           READY=0
           for attempt in $(seq 1 36); do
             if curl --fail --silent --show-error "${BASE_URL}?audit=${GITHUB_SHA}" -o /tmp/veganfarm-live.html 2>/dev/null \
-              && grep -q '2026-12-23-final-more-nav-2' /tmp/veganfarm-live.html; then
+              && grep -q 'directive041-handover.js?v=042' /tmp/veganfarm-live.html; then
               READY=1
               break
             fi
@@ -64,6 +64,10 @@ jobs:
         env:
           VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
         run: node scripts/adoption-deeplink-audit.mjs
+      - name: Verify live photographic release
+        env:
+          VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
+        run: node scripts/directive042-visual.mjs
       - name: Upload live browser audit report and screenshots
         if: always()
         uses: actions/upload-artifact@v7

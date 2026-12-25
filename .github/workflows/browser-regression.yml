@@ -14,7 +14,7 @@ on:
       - '.github/workflows/browser-regression.yml'
       - '.github/workflows/live-site-smoke.yml'
   push:
-    branches: [main, development/platform-transformation, frontend/rebuild-v2]
+    branches: [main, development/platform-transformation, frontend/rebuild-v2, welfare-directive-042-visual-release]
   workflow_dispatch:
 
 permissions:
@@ -61,6 +61,8 @@ jobs:
         run: node scripts/public-form-smoke.mjs
       - name: Test adoption share links open only the selected animal
         run: node scripts/adoption-deeplink-audit.mjs
+      - name: Verify photographic release
+        run: node scripts/directive042-visual.mjs
       - name: Upload screenshots and browser audit report
         if: always()
         uses: actions/upload-artifact@v7
