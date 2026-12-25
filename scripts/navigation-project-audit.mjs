@@ -30,6 +30,9 @@ try{
     return {expanded:el.getAttribute('aria-expanded'),open:!!menu?.classList.contains('open')};
    });
    if(state.expanded!=='true'||!state.open)throw Error('Mobile Menu button did not open navigation '+width+': '+JSON.stringify(state));
+   await p.evaluate(()=>{for(let i=0;i<6;i++)window.go(true);});
+   await p.waitForFunction(()=>{const m=document.querySelector('#menu'),b=document.querySelector('#mb');return !!m?.classList.contains('open')&&b?.getAttribute('aria-expanded')==='true';},null,{timeout:4000});
+   if(!(await p.locator('#menu').evaluate(e=>e.classList.contains('open'))))throw Error('Background refresh closed mobile navigation '+width);
   }
   const moreSummary=p.locator('#menu details.more summary');
   const moreState=await moreSummary.evaluate(el=>{
