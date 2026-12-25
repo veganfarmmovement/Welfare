@@ -9,6 +9,11 @@ on:
       - 'scripts/**'
       - 'supabase/functions/**'
       - '.github/workflows/live-site-smoke.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/directive048-live-privacy.mjs'
+      - '.github/workflows/live-site-smoke.yml'
   workflow_dispatch:
 
 permissions:
