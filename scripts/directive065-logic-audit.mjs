@@ -25,7 +25,8 @@ assert.deepEqual(Array.from(api.caseCategories({type:'Feeding',status:'Recovered
 assert.ok(publicFunction.includes('timeZone:"Asia/Kolkata"'));
 assert.ok(publicFunction.includes('ignoreDuplicates:true'));
 assert.ok(publicFunction.includes('.eq("status","verified")'));
-assert.ok(publicFunction.includes('.eq("status","approved")'));
+assert.ok(publicFunction.includes('.limit(1000)'));
+assert.ok(publicFunction.includes('.in("status",["approved","paid"])'));
 assert.ok(migration.includes('month text primary key'));
 assert.ok(migration.includes('on conflict (month) do nothing'));
 const monthlyReviewAt=founderFunction.indexOf('if(action==="education_monthly_review")');
