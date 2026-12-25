@@ -55,18 +55,18 @@ expect(/<meta\s+property="og:image"[^>]*anonymous-founder\.png/i.test(page),'ano
 const embeddedPhotos=page.match(/data:image\/jpeg;base64,[^"']{1000,}/gi)||[];
 expect(embeddedPhotos.length===0,'embedded-founder-jpeg-photo-present-main-html');
 expect(page.includes('alt="VEGANFARM logo"'),'existing-organization-logo-missing');
-expect(/<meta\\s+name="twitter:image"[^>]*anonymous-founder\\.png/i.test(page),'anonymous-twitter-image-missing');
-expect(!/Founder\\s*&amp;\\s*Movement Lead|Founder\\s*&\\s*Movement Lead/i.test(page),'unapproved-founder-role-suffix-in-main-html');
+expect(/<meta\s+name="twitter:image"[^>]*anonymous-founder\.png/i.test(page),'anonymous-twitter-image-missing');
+expect(!/Founder\s*&amp;\s*Movement Lead|Founder\s*&\s*Movement Lead/i.test(page),'unapproved-founder-role-suffix-in-main-html');
 for(const entry of ['Index','VEGANFARM_index_fixed.html','appeals/animal-welfare/index.html','appeals/social-welfare/index.html','appeals/aashram-education/index.html']){
  if(!fs.existsSync(entry))continue;
  const content=fs.readFileSync(entry,'utf8');
  const fileFindings=[];
- if(/Founder\\s*&amp;\\s*Movement Lead|Founder\\s*&\\s*Movement Lead/i.test(content))fileFindings.push('unapproved-founder-role-suffix');
+ if(/Founder\s*&amp;\s*Movement Lead|Founder\s*&\s*Movement Lead/i.test(content))fileFindings.push('unapproved-founder-role-suffix');
  if(/Harshit|Dedhia/i.test(content))fileFindings.push('former-founder-name-literal');
  if(content.toLowerCase().includes(formerPortrait))fileFindings.push('former-founder-portrait-reference');
  for(const category of fileFindings)findings.push({file:entry,category});
 }
-for(const match of page.matchAll(/<script[^>]+type="application\\/ld\\+json"[^>]*>([\\s\\S]*?)<\\/script>/gi)){
+for(const match of page.matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)){
  try{
   const data=JSON.parse(match[1]);
   const nodes=Array.isArray(data)?data:(data['@graph']||[data]);
