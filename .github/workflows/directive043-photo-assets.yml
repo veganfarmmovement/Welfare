@@ -1,0 +1,49 @@
+name: VEGANFARM 043 licensed visual image assets
+on:
+  push:
+    branches: [welfare-founder-quote-correction]
+    paths:
+      - '.github/workflows/directive043-photo-assets.yml'
+      - 'scripts/directive043-download-photos.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  licensed-images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    if: github.ref == 'refs/heads/welfare-founder-quote-correction'
+    steps:
+      - name: Check out visual correction branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Install photo optimizer
+        run: python3 -m pip install --user Pillow==11.3.0
+      - name: Download and optimize four Pexels stock photos
+        run: python3 scripts/directive043-download-photos.py
+      - name: Commit locally hosted photos only to the correction branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/directive043/photos/
+          if git diff --cached --quiet; then
+            echo "Photographs already committed"
+          else
+            git commit -m "assets: add four optimized illustrative welfare photographs"
+            # Never overwrite concurrently pushed website changes. Rebase/retry.
+            for attempt in $(seq 1 8); do
+              git fetch origin +refs/heads/welfare-founder-quote-correction:refs/remotes/origin/welfare-founder-quote-correction
+              git rebase origin/welfare-founder-quote-correction
+              if git push origin HEAD:welfare-founder-quote-correction; then
+                echo "Licensed photographs committed successfully"
+                exit 0
+              fi
+              echo "Branch moved during photo push; retrying safely"
+              sleep 3
+            done
+            echo "Could not push photographs after retries"
+            exit 1
+          fi

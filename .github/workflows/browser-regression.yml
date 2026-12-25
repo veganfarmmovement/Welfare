@@ -14,7 +14,7 @@ on:
       - '.github/workflows/browser-regression.yml'
       - '.github/workflows/live-site-smoke.yml'
   push:
-    branches: [main, development/platform-transformation, frontend/rebuild-v2, welfare-directive-042-visual-release]
+    branches: [main, development/platform-transformation, frontend/rebuild-v2, welfare-directive-042-visual-release, welfare-founder-quote-correction]
   workflow_dispatch:
 
 permissions:
@@ -40,6 +40,8 @@ jobs:
       - name: Validate frontend and browser audit syntax
         run: |
           node --check assets/veganfarm-frontend-v2.js
+          node --check assets/directive041-handover.js
+          node --check scripts/directive043-visual-check.mjs
           node --check assets/veganfarm-luxury-cinematic.js
           node --check assets/veganfarm-founder-admin.js
           node --check assets/veganfarm-public-applications.js
@@ -63,6 +65,8 @@ jobs:
         run: node scripts/adoption-deeplink-audit.mjs
       - name: Verify photographic release
         run: node scripts/directive042-visual.mjs
+      - name: Verify new welfare photographic corrections
+        run: node scripts/directive043-visual-check.mjs
       - name: Upload screenshots and browser audit report
         if: always()
         uses: actions/upload-artifact@v7
