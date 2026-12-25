@@ -34,7 +34,7 @@ try{
    await page.waitForTimeout(700); // Allow the final route decorator and responsive CSS to settle.
    await page.waitForFunction(()=>{
     const launch=document.querySelector('#vf-help-launch');
-    return !!launch&&getComputedStyle(launch).visibility==='hidden'&&getComputedStyle(launch).pointerEvents==='none';
+    const top=document.querySelector('#vf-back-top');return !!launch&&getComputedStyle(launch).visibility==='hidden'&&getComputedStyle(launch).pointerEvents==='none'&&(!top||(getComputedStyle(top).visibility==='hidden'&&getComputedStyle(top).pointerEvents==='none'));
    },null,{timeout:10000});
    await page.waitForFunction(()=>{const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');return !!i&&i.complete&&i.naturalWidth>0&&getComputedStyle(i).objectFit==='contain';},null,{timeout:15000});
    const details=await page.evaluate(()=>{
@@ -62,7 +62,7 @@ try{
    await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
    await page.waitForFunction(()=>{
     const launch=document.querySelector('#vf-help-launch');
-    return !!launch&&getComputedStyle(launch).visibility!=='hidden';
+    const top=document.querySelector('#vf-back-top');return !!launch&&getComputedStyle(launch).visibility!=='hidden'&&(!top||getComputedStyle(top).visibility!=='hidden');
    },null,{timeout:10000});
    report.checks.push({width,...details,failures});
    if(failures.length)report.failures.push({width,failures});
