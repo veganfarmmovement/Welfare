@@ -24,7 +24,11 @@ try{
   if(await p.locator('.vf2-nav-cta:visible').count())throw Error('Duplicate header CTA remains');
   if(width<1100){
    await p.locator('#mb').click();
-   await p.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('open'),null,{timeout:8000});
+   const state=await p.locator('#mb').evaluate(el=>{
+    const menu=document.querySelector('#menu');
+    return {expanded:el.getAttribute('aria-expanded'),open:!!menu?.classList.contains('open')};
+   });
+   if(state.expanded!=='true'||!state.open)throw Error('Mobile Menu button did not open navigation '+width+': '+JSON.stringify(state));
   }
   await p.waitForFunction(()=>{
    const menu=document.querySelector('#menu'),summary=menu?.querySelector('details.more summary');
