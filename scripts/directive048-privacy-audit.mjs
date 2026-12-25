@@ -18,7 +18,7 @@ function walk(p){
  if(!extensions.has(path.extname(p)) && path.basename(p)!=='Index')return;
  const text=fs.readFileSync(p,'utf8'), name=path.relative(root,p).replaceAll(path.sep,'/');
  visited.push(name);
- const emails=text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi)||[];
+ const emails=text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[];
  if(emails.some(email=>privateEmailFingerprints.has(fingerprint(email))))findings.push({path:name,category:'private-email-in-public-source'});
  const words=text.match(/[A-Za-z]+/g)||[];
  for(let i=0;i<words.length-1;i++){
@@ -26,7 +26,7 @@ function walk(p){
  }
  if(text.toLowerCase().includes(oldPortrait.toLowerCase()))findings.push({path:name,category:'former-founder-portrait-reference'});
  // Never publish address-based Founder account checks in a client-side bundle.
- if(/isFounderEmail\\s*=\\s*[^;\\n]*@/.test(text)||/if\\s*\\(\\s*email\\s*===\\s*['\"][^'\"]+@/.test(text))findings.push({path:name,category:'hardcoded-founder-account-check'});
+ if(/isFounderEmail\s*=\s*[^;\n]*@/.test(text)||/if\s*\(\s*email\s*===\s*['\"][^'\"]+@/.test(text))findings.push({path:name,category:'hardcoded-founder-account-check'});
 }
 for(const p of publicRoots)walk(path.join(root,p));
 const page=fs.readFileSync('index.html','utf8');
