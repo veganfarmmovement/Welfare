@@ -32,6 +32,10 @@ try{
     return !!i&&i.complete&&i.naturalWidth>0&&getComputedStyle(i).objectFit==='contain';
    },null,{timeout:14000});
    await page.waitForTimeout(700); // Allow the final route decorator and responsive CSS to settle.
+   await page.waitForFunction(()=>{
+    const launch=document.querySelector('#vf-help-launch');
+    return !!launch&&getComputedStyle(launch).visibility==='hidden'&&getComputedStyle(launch).pointerEvents==='none';
+   },null,{timeout:10000});
    await page.waitForFunction(()=>{const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');return !!i&&i.complete&&i.naturalWidth>0&&getComputedStyle(i).objectFit==='contain';},null,{timeout:15000});
    const details=await page.evaluate(()=>{
     const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
@@ -55,6 +59,11 @@ try{
    if(!(naturalRatio>0&&frameRatio>0))failures.push('illustration-frame-invalid');
    await page.screenshot({path:path.join(out,'about-founder-illustration-'+width+'.png'),animations:'disabled'});
    await page.screenshot({path:path.join(out,'about-viewport-'+width+'.png'),animations:'disabled'});
+   await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+   await page.waitForFunction(()=>{
+    const launch=document.querySelector('#vf-help-launch');
+    return !!launch&&getComputedStyle(launch).visibility!=='hidden';
+   },null,{timeout:10000});
    report.checks.push({width,...details,failures});
    if(failures.length)report.failures.push({width,failures});
    console.log((failures.length?'FAIL':'PASS')+' anonymous illustration '+name+' '+width+'px',failures);
