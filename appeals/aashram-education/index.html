@@ -19,7 +19,7 @@
 <meta name="twitter:image" content="https://veganfarmmovement.github.io/Welfare/assets/directive041/photos/dog-care.jpg">
 <meta name="robots" content="index,follow">
 <style>
-:root{color-scheme:light}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#102f22;color:#fffdf2;font:16px/1.7 system-ui,sans-serif}.panel{width:min(620px,calc(100% - 40px));padding:36px;border:1px solid rgba(245,217,40,.35);background:#173d2b}small{color:#f5d928;letter-spacing:.16em;font-weight:800}h1{font:500 clamp(2rem,6vw,3.5rem)/1.1 Georgia,serif}a{color:#f5d928}.primary{display:inline-block;margin:14px 0;padding:13px 18px;background:#f5d928;color:#173526;text-decoration:none;font-weight:800;letter-spacing:.04em}
+:root{color-scheme:light}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#102f22;color:#fffdf2;font:16px/1.7 system-ui,sans-serif}.panel{width:min(680px,calc(100% - 40px));padding:clamp(22px,5vw,38px);border:1px solid rgba(245,217,40,.35);background:#173d2b;border-radius:22px;box-sizing:border-box}small{color:#f5d928;letter-spacing:.16em;font-weight:800}h1{font:500 clamp(2rem,6vw,3.5rem)/1.1 Georgia,serif}a{color:#f5d928}.primary{display:inline-block;margin:14px 0;padding:13px 18px;background:#f5d928;color:#173526;text-decoration:none;font-weight:800;letter-spacing:.04em;border-radius:8px}.monthly{margin:24px 0;padding:22px;border:1px solid rgba(245,217,40,.4);border-radius:16px;background:#102f22}.monthly .amount{font:500 clamp(2rem,7vw,3rem)/1 Georgia,serif;color:#f5d928;margin:8px 0}.monthly p{margin:8px 0;color:#e8eee6}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.actions a,.actions button{display:inline-flex;align-items:center;justify-content:center;padding:11px 15px;border-radius:9px;background:#f5d928;color:#173526;text-decoration:none;border:1px solid #f5d928;font:700 14px system-ui;cursor:pointer}.actions .secondary{background:transparent;color:#fffdf2;border-color:rgba(255,253,242,.4)}.note{font-size:13px;color:#cbd8ca}
 </style>
 </head>
 <body>
@@ -28,7 +28,36 @@
 <h1>Aashram Education Appeals</h1>
 <p>Free in-person English-speaking classes at Maratha Aashram, Virar. Learn about the programme and confirmed educational requirements.</p>
 <p>VEGANFARM supports free English-speaking classes conducted in person at Maratha Aashram, Virar. Sessions focus on conversation, vocabulary, introductions and confidence in spoken English. Programme updates and requirements are shared when confirmed.</p>
+<section class="monthly" aria-labelledby="monthly-title">
+<h2 id="monthly-title">Monthly English-Speaking Project Appeal</h2>
+<div class="amount">₹7,000</div>
+<p><strong>Monthly programme support goal</strong></p>
+<p>Help sustain free in-person English-speaking sessions at Maratha Aashram, Virar. This is the monthly appeal goal, not a statement of money already received or spent.</p>
+<p class="note">Appeal period: <strong id="appeal-month">Current month</strong> · The month label updates automatically. Each month's funding request remains subject to VEGANFARM's existing Founder approval and verified accounting.</p>
+<div class="actions">
+<a id="share-whatsapp" href="https://wa.me/?text=Please%20support%20VEGANFARM%20Movement%27s%20free%20English-speaking%20classes%20at%20Maratha%20Aashram%2C%20Virar.%20Monthly%20goal%3A%20%E2%82%B97%2C000.%20https%3A%2F%2Fveganfarmmovement.github.io%2FWelfare%2Fappeals%2Faashram-education%2F" target="_blank" rel="noopener noreferrer">Share this appeal</a>
+<button class="secondary" id="copy-appeal" type="button">Copy appeal link</button>
+</div>
+<p class="note" id="copy-status" aria-live="polite"></p>
+</section>
 <a class="primary" href="https://veganfarmmovement.github.io/Welfare/#aashram-education-appeals">Open the full project page ↗</a>
+<script>
+(function(){
+ var now=new Date();
+ var month=new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric'}).format(now);
+ var monthNode=document.getElementById('appeal-month');
+ if(monthNode)monthNode.textContent=month;
+ var url='https://veganfarmmovement.github.io/Welfare/appeals/aashram-education/';
+ var message='Please support VEGANFARM Movement’s free English-speaking classes at Maratha Aashram, Virar. Monthly programme goal: ₹7,000. Appeal period: '+month+'. '+url;
+ var share=document.getElementById('share-whatsapp');
+ if(share)share.href='https://wa.me/?text='+encodeURIComponent(message);
+ var copy=document.getElementById('copy-appeal'),status=document.getElementById('copy-status');
+ if(copy)copy.addEventListener('click',async function(){
+  try{await navigator.clipboard.writeText(url);status.textContent='Appeal link copied.';}
+  catch(e){status.textContent='Copy is unavailable in this browser. Please copy the page address.';}
+ });
+})();
+</script>
 <p><a href="https://veganfarmmovement.github.io/Welfare/">Return to VEGANFARM homepage</a></p>
 </main>
 </body>
