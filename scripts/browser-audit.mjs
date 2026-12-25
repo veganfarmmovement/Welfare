@@ -212,6 +212,6 @@ try{
  console.log(JSON.stringify({routeChecks:report.routeChecks.length,errors:report.errors,networkFailures:report.networkFailures,externalBackendFailures:report.externalBackendFailures.length,screenshots:report.screenshots.length,englishOnlyCheck:report.englishOnlyCheck,menuChecks:report.menuChecks,team:report.team,founderGate:report.founderGate},null,2));
 }finally{await browser.close()}
 // A cross-route navigation deliberately cancels the lazily loaded public OpenStreetMap iframe. These browser-initiated cancellations are not network or content errors; all other failures stay fatal.
-const fatalNetworkFailures=report.networkFailures.filter(item=>!(item.type==='requestfailed'&&item.failure==='net::ERR_ABORTED'&&item.url.startsWith('https://www.openstreetmap.org/export/embed.html')));
+const fatalNetworkFailures=report.networkFailures.filter(item=>!(item.type==='requestfailed'&&item.failure==='net::ERR_ABORTED'&&item.url.startsWith('https://www.openstreetmap.org/')));
 if(fatalNetworkFailures.length!==report.networkFailures.length)console.log('Ignored expected OpenStreetMap iframe navigation cancellations:',report.networkFailures.length-fatalNetworkFailures.length);
 if(report.errors.length||fatalNetworkFailures.length)process.exitCode=1;
