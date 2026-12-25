@@ -71,3 +71,7 @@
 /* The photographed section hero replaces the older, duplicated text-only heading. */
 #app > .vf41-page-hero + .sec.head{display:none!important}
 #app > .vf41-page-hero + .sec.head + .sec{padding-top:clamp(24px,4vw,56px)!important}
+
+/* Founder application reserves global nav styles; use a dedicated link container. */
+#app .vf41-admin-ribbon .vf41-quicklinks{display:flex!important;flex-wrap:wrap!important;gap:8px!important;visibility:visible!important;opacity:1!important;height:auto!important;max-height:none!important}
+#app .vf41-admin-ribbon .vf41-quicklinks a{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative!important;align-items:center!important;width:auto!important;height:auto!important;min-height:36px!important;white-space:nowrap!important}
