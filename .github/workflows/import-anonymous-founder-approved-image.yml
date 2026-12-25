@@ -1,0 +1,31 @@
+name: Transfer approved Founder illustration into Welfare repository
+on:
+  push:
+    branches:
+      - welfare-directive-047-home-photo
+    paths:
+      - '.github/workflows/import-anonymous-founder-approved-image.yml'
+permissions:
+  contents: write
+jobs:
+  store-original:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact approved original bytes
+        env:
+          ASSET_URL: "https://63e4c836-eeb1-411c-9ae0-a7ba83b1b031.sandbox.floot.app/_cdn/static/2a4c5e6f-c996-4dbe-9f4e-cef42496837f-veganfarm-anonymous-founder-approved.png"
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 --max-time 120 "$ASSET_URL" --output assets/anonymous-founder.png
+          test "$(wc -c < assets/anonymous-founder.png)" -eq 2567646
+          file assets/anonymous-founder.png | grep -q "PNG image data, 1536 x 1024"
+          sha256sum assets/anonymous-founder.png
+      - name: Commit unchanged approved image to development branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/anonymous-founder.png
+          git commit -m "Store original approved anonymous Founder illustration with exact PNG bytes"
+          git push origin "HEAD:welfare-directive-047-home-photo"
