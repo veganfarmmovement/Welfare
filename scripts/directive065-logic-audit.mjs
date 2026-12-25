@@ -28,7 +28,7 @@ assert.ok(publicFunction.includes('.eq("status","approved")'));
 assert.ok(migration.includes('month text primary key'));
 assert.ok(migration.includes('on conflict (month) do nothing'));
 assert.ok(rollover.includes('Asia/Kolkata'));
-assert.ok(rollover.includes('target_amount!==7000'));
+assert.ok(rollover.includes('Number(appeal.target_amount)!==7000'));
 assert.ok(rolloverWorkflow.includes("cron: '35 18 28-31 * *'"));
 assert.ok(performanceAudit.includes('largest-contentful-paint'));
 assert.ok(performanceAudit.includes('first-contentful-paint'));
