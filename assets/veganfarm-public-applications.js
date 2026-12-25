@@ -116,12 +116,13 @@ return '<article class="vf-app-card" id="vf-adoption-case-'+esc(String(c.case_co
 }).join(''):'<p class="vf-app-status">There are no approved adoption cases available at the moment.</p>';
 adoptionLoadedTarget=target;
 }
+var adoptionLastLoaded=0;
 async function loadAdoptions(force){
  var target=document.getElementById('vf-adoption-list');if(!target||adoptionLoading)return;
- if(adoptionCacheLoaded&&!force){renderAdoptions(target);applyAdoptionDeepLinkResult();return;}
+ if(adoptionCacheLoaded){renderAdoptions(target);applyAdoptionDeepLinkResult();if(!force&&Date.now()-adoptionLastLoaded<30000)return;}
  var loadSucceeded=false;adoptionLoading=true;
- try{var r=await invoke('list_adoptions');adoptionCache=r.cases||[];adoptionCacheLoaded=true;renderAdoptions(target);loadSucceeded=true;}
- catch(e){target.innerHTML='<p class="vf-app-status error">Approved adoption cases could not be loaded. Please refresh the page.</p>';}
+ try{var r=await invoke('list_adoptions');adoptionCache=r.cases||[];adoptionCacheLoaded=true;adoptionLastLoaded=Date.now();target=document.getElementById('vf-adoption-list');if(target&&location.hash==='#adoption')renderAdoptions(target);loadSucceeded=true;}
+ catch(e){if(target&&target.isConnected){var notice=document.createElement('p');notice.className='vf-app-status error';notice.textContent='Could not refresh adoption cases. Please use Refresh to retry.';if(!adoptionCacheLoaded)target.replaceChildren(notice);else target.prepend(notice);}}
  finally{adoptionLoading=false;}
  if(loadSucceeded)applyAdoptionDeepLinkResult();
 }
@@ -244,7 +245,7 @@ var oldGo=window.go;if(typeof oldGo==='function'){window.go=function(keep){var r
 window.addEventListener('hashchange',function(){setTimeout(function(){injectNav();if(location.hash==='#adoption'){scheduleAdoptionLoad();}if(location.hash==='#fund-grant')bindGrant();},120);});
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='vf-adoption-refresh')loadAdoptions(true);var shareButton=e.target&&e.target.closest?e.target.closest('[data-share-adoption]'):null;if(shareButton){var code=shareButton.getAttribute('data-share-adoption'),item=adoptionCache.find(function(c){return String(c.case_code)===String(code);});if(item)shareAdoptionCase(item,shareButton);}});
 async function shareAdoptionCase(c,button){var caseCode=String(c.case_code||''),animal=String(c.animal_name||'Animal'),locationText=String(c.animal_location||c.applicant_city||'Location not specified'),shareUrl=window.location.origin+window.location.pathname+'?a='+encodeURIComponent(caseCode)+'#adoption',copyText='🐾 '+animal+' is looking for a loving home.\n📍 Location: '+locationText+'\nVEGANFARM Adoption Case: '+caseCode+'\nView photos and details: '+shareUrl;var payload={title:'Adopt '+animal+' | VEGANFARM Movement',text:copyText};try{if(window.navigator&&typeof window.navigator.share==='function'){await window.navigator.share(payload);}else if(window.navigator&&window.navigator.clipboard&&window.isSecureContext){await window.navigator.clipboard.writeText(copyText);var old=button.textContent;button.textContent='Copied adoption message';setTimeout(function(){button.textContent=old;},2200);}else{window.prompt('Copy this adoption message:',copyText);}}catch(error){if(error&&error.name!=='AbortError'){try{window.prompt('Copy this adoption message:',copyText);}catch(ignore){}}}}
-setInterval(function(){if(location.hash==='#adoption'&&document.visibilityState==='visible')loadAdoptions(true);},20000);
+window.addEventListener('vf-public-idle-refresh',function(){if(location.hash==='#adoption'&&document.visibilityState==='visible')loadAdoptions(true);});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&location.hash==='#adoption')loadAdoptions(true);if(document.visibilityState==='visible'&&location.hash==='#fund-grant'){bindGrant();restoreGrantPending();}});
 injectNav();loadWa();if(!location.hash||location.hash==='#home'||location.hash==='#adoption'||location.hash==='#fund-grant'){if(typeof window.go==='function')window.go(true);}if(location.hash==='#adoption'){scheduleAdoptionLoad();}if(location.hash==='#fund-grant')bindGrant();
 })();

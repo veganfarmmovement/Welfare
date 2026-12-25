@@ -62,6 +62,11 @@ try{
   await p.locator('#vf-grant-email-form input[name=email]').fill('otp-test@example.com');
   await p.locator('#vf-grant-email-form button[type=submit]').click();
   await p.locator('#vf-grant-verify-form input[name=otp]').waitFor({state:'visible'});
+  await p.locator('#vf-grant-verify-form input[name=otp]').fill('123');
+  await p.evaluate(()=>{for(let i=0;i<5;i++)window.go(true);});
+  if(await p.locator('#vf-grant-verify-form input[name=otp]').inputValue()!=='123')throw Error('Background route refresh erased typed OTP');
+  await p.locator('#vf-grant-verify-form input[name=otp]').pressSequentially('456');
+  if(await p.locator('#vf-grant-verify-form input[name=otp]').inputValue()!=='123456')throw Error('OTP typing interrupted');
   await p.reload({waitUntil:'domcontentloaded'});
   await p.locator('#vf-grant-verify-form input[name=otp]').waitFor({state:'visible'});
   if(await p.locator('#vf-grant-otp-destination').textContent()!=='otp-test@example.com')throw Error('Pending OTP destination lost on reload');

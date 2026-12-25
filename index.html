@@ -874,7 +874,7 @@ Object.assign(A,{
 'admin-audit':()=>`<h2>Audit history</h2><p class="mut">Every important action: who did it, what changed, when and on which record. Access requests can be verified or rejected here.</p>${tbl(['When','User','Record','Action and change','Decision'],HIST.map(x=>{const r=/^R-\d+$/.test(x[2])&&/requested/i.test(x[3])?TREQ.find(q=>q.id==x[2]):null;return[esc(x[0]),esc(x[1]),esc(x[2]),esc(x[3])+(r&&r.email?'<br><span class="mut">'+esc(r.name)+' · '+esc(r.email)+'</span>':''),r?treqBtns(r):'']}))}`});
 
 const teamWho=(k,fb)=>{const r=TREQ.find(x=>x.eh==k);return r&&r.name?esc(r.name)+'<br><span class="mut">'+esc(r.email)+'</span>':esc(fb)||'Team member'};
-function go(keep){const h=(location.hash||'#home').slice(1);if(h==='admin-80g'){location.hash='#admin';return}const adm=h.startsWith('admin'),tm=h.startsWith('team');if(!adm)founderIn=false;
+function go(keep){const h=(location.hash||'#home').slice(1);if(h==='fund-grant'&&document.querySelector('#app #vf-grant-email-form'))return;if(keep&&document.querySelector('#menu details.more[open]')){const menu=$('#menu');const open=menu.classList.contains('open');queueMicrotask(()=>{if((location.hash||'#home').slice(1)!==h)return;const m=$('#menu'),d=m.querySelector('details.more');if(d)d.open=true;if(open){m.classList.add('open');$('#mb')?.setAttribute('aria-expanded','true')}});}if(h==='admin-80g'){location.hash='#admin';return}const adm=h.startsWith('admin'),tm=h.startsWith('team');if(!adm)founderIn=false;
 $('#menu').innerHTML=[['home','Home'],['about','About'],['cases','Rescue cases'],['impact','Impact'],['projects','Projects'],['education','Education'],['stories','Our Past Work'],['volunteer','Volunteer'],['transparency','Transparency'],['contact','Contact'],['team','VEGANFARM TEAM']].map(x=>`<a class="l ${h==x[0]?'on':''}" href="#${x[0]}">${x[1]}</a>`).join('');
 if(adm&&!founderIn){$('#app').innerHTML=PINSCR()}else if(adm){$('#app').innerHTML=`<div class="adm"><div class="side"><div class="sg" style="padding-top:4px">Founder dashboard</div><div style="padding:0 12px 6px"><button class="btn out sm" onclick="lockF()">Lock dashboard</button></div>${SIDE(h)}</div><div class="main">${(A[h]||A.admin)()}</div></div>`}
 else if(tm)$('#app').innerHTML=typeof window.TEAM2==='function'?window.TEAM2(h):'<section class="sec"><div class="wrap"><p class="note">Loading the secure Team portal…</p></div></section>';else $('#app').innerHTML=(P[h]||(h.startsWith('case-')?CASEP3:P.home))(h);if(!keep)scrollTo(0,0);tick();navReset()}
@@ -1137,7 +1137,14 @@ function refreshPublicAppeals(){return window.vfRefreshPublicData?window.vfRefre
 /* Public case data is loaded after auth/role resolution below. */
 /* Keep the public dashboard fresh while the page remains open. */
 if(window.vfPublicRefreshTimer)clearInterval(window.vfPublicRefreshTimer);
-window.vfPublicRefreshTimer=setInterval(function(){if(document.visibilityState!=='hidden')refreshPublicAppeals()},120000);
+/* One refresh per visible idle period, excluding application and private routes. */
+(function(){
+ var timer, idle=300000;
+ function eligible(){return document.visibilityState==='visible'&&/^(#(?:home|appeals|cases|animal-welfare-appeals|aashram-education-appeals|social-welfare-appeals|adoption|impact))?$/.test(location.hash)&&!document.querySelector('#app form:not([hidden])');}
+ function reset(){clearTimeout(timer);if(document.visibilityState==='visible')timer=setTimeout(function(){if(eligible()){window.dispatchEvent(new Event('vf-public-idle-refresh'));Promise.resolve().then(refreshPublicAppeals).catch(function(e){console.warn('Public refresh failed',e)});}},idle);}
+ ['pointermove','pointerdown','keydown','scroll','touchstart'].forEach(function(event){window.addEventListener(event,reset,{passive:true});});
+ document.addEventListener('visibilitychange',reset);window.addEventListener('hashchange',reset);reset();
+})();
 window.vfAfterLogin=function(){if(window.vfRole!=='team')return Promise.resolve();
 return me().then(function(id){return sb.from('rescue_cases').select(TEAMCASECOLS).eq('submitted_by',id).order('created_at',{ascending:false})}).then(function(r){
 if(r.error)return console.error(r.error);APP.length=0;r.data.forEach(function(c){var a=mapCase(c);a.src='team';APP.push(a)});go(true)})};
@@ -2713,7 +2720,7 @@ currentUser().then(function(u){
 <script src="assets/veganfarm-funding-dashboard.js?v=20261202-donors-whatsapp-monthly"></script>
 <script src="assets/veganfarm-frontend-v2.js?v=20261222-premium-footer-copy-1"></script>
 <script src="assets/veganfarm-luxury-cinematic.js?v=047-original-home-dog"></script>
-<script src="assets/veganfarm-public-applications.js?v=grant-otp-resume-20261225"></script>
+<script src="assets/veganfarm-public-applications.js?v=grant-idle-refresh-20261225"></script>
 <script src="assets/veganfarm-founder-admin.js?v=20261214-live-audit-1" defer></script>
 <script src="assets/veganfarm-help-assistant.js?v=20261130-performance-1" defer></script>\n<script src="assets/directive041-handover.js?v=047" defer></script>
 <script src="assets/veganfarm-project-routing.js?v=044" defer></script></body></html>
