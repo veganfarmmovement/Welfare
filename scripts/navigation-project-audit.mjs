@@ -17,7 +17,7 @@ try{
  for(const width of [390,768,1440]){
   await p.setViewportSize({width,height:900});
   await p.goto(base+'#home',{waitUntil:'domcontentloaded'});
-  await p.waitForSelector('#menu details.more');
+  await p.waitForSelector('#menu details.more',{state:'attached'});
   const nav=await p.locator('#menu').evaluate(el=>({top:[...el.children].filter(x=>x.tagName==='A').map(x=>x.textContent.trim()),more:[...el.querySelectorAll('details.more .mp a')].map(x=>x.textContent.trim())}));
   if(JSON.stringify(nav.top)!==JSON.stringify(expected)||JSON.stringify(nav.more)!==JSON.stringify(more))throw Error('Wrong navigation '+JSON.stringify(nav));
   if(await p.locator('.vf41-home-quicknav:visible').count())throw Error('Duplicate homepage quick navigation');
