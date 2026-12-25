@@ -31,6 +31,46 @@ function rescueMap(){
  var list=rows.map(function(c){var city=cityFor(c.loc);return '<article class="vf-lx-map-case" data-vf-case-city="'+esc(city?city.key:'other')+'"><div><h3>'+esc(c.name)+'</h3><p>'+esc(c.loc||'Location not publicly specified')+' · '+esc(c.status||'Published')+'</p></div><a href="#case-'+encodeURIComponent(c.id)+'">View case ↗</a></article>'}).join('');
  return '<section class="vf-lx-section vf-lx-dark" id="rescue-explorer"><div class="vf-lx-shell"><div class="vf-lx-heading vf-lx-reveal"><div><span class="vf-lx-kicker">PUBLIC RESCUE ACTIVITY</span><h2>Where care is <em>needed now.</em></h2></div><p>Explore current, Founder-approved public rescue appeals. Map markers show approximate city-level locations only.</p></div><div class="vf-lx-map-layout"><div class="vf-lx-map-panel vf-lx-reveal"><svg class="vf-lx-map-art" viewBox="0 0 500 560" role="img" aria-label="Stylised outline of India, with approximate city-level case markers"><path class="vf-lx-map-grid" d="M0 140H500M0 280H500M0 420H500M125 0V560M250 0V560M375 0V560"/><path class="vf-lx-map-land" d="M160 38 L205 22 242 34 264 56 292 55 315 79 348 91 360 117 388 127 397 158 424 175 414 207 393 220 383 249 360 260 351 292 327 309 319 339 298 359 290 389 271 411 266 445 247 474 231 518 213 494 202 464 183 439 176 410 155 387 144 355 121 335 107 305 83 281 79 251 96 226 91 196 112 173 111 142 128 122 128 93 148 77Z"/><path class="vf-lx-map-land" d="M355 360 L379 372 390 394 380 412 359 407 349 387Z"/></svg>'+markers+'<span class="vf-lx-map-label">Illustrative geographic outline · city-level locations only</span></div><div class="vf-lx-map-results vf-lx-reveal"><div class="vf-lx-kicker">LIVE PUBLIC APPEALS · '+rows.length+'</div>'+(list||'<div class="vf-lx-empty">There are no active public rescue appeals at the moment. New appeals appear here after Founder review and publication.</div>')+'<p class="vf-lx-map-note">The map is an approximate visual guide, not a navigation tool. Exact addresses, private coordinates and unpublished case details are never shown.</p></div></div></div></section>';
 }
+/* Public completed activities only. No unpublished submissions or exact locations are exposed. */
+function impactFootprint(){
+ var closed=[];try{closed=typeof APP!=='undefined'&&Array.isArray(APP)?APP.filter(function(a){if(!a||a.pub!=='Published')return false;var status=a.live&&a.live.st||a.st||'';return !!a.completed||/^(Completed|Recovered|Closed|Resolved)$/i.test(String(status))}):[]}catch(e){}
+ var places=[
+  {city:'Virar',state:'Maharashtra',aliases:['virar'],lat:19.456,lon:72.805},
+  {city:'Mumbai',state:'Maharashtra',aliases:['mumbai'],lat:19.076,lon:72.878},
+  {city:'Palghar',state:'Maharashtra',aliases:['palghar'],lat:19.694,lon:72.765},
+  {city:'Thane',state:'Maharashtra',aliases:['thane'],lat:19.218,lon:72.978},
+  {city:'Pune',state:'Maharashtra',aliases:['pune'],lat:18.52,lon:73.857},
+  {city:'Nagpur',state:'Maharashtra',aliases:['nagpur'],lat:21.146,lon:79.088},
+  {city:'Delhi',state:'Delhi',aliases:['new delhi','delhi'],lat:28.614,lon:77.209},
+  {city:'Ahmedabad',state:'Gujarat',aliases:['ahmedabad'],lat:23.022,lon:72.572},
+  {city:'Surat',state:'Gujarat',aliases:['surat'],lat:21.17,lon:72.831},
+  {city:'Jaipur',state:'Rajasthan',aliases:['jaipur'],lat:26.913,lon:75.788},
+  {city:'Hyderabad',state:'Telangana',aliases:['hyderabad'],lat:17.385,lon:78.487},
+  {city:'Bengaluru',state:'Karnataka',aliases:['bengaluru','bangalore'],lat:12.972,lon:77.595},
+  {city:'Chennai',state:'Tamil Nadu',aliases:['chennai'],lat:13.083,lon:80.27},
+  {city:'Kolkata',state:'West Bengal',aliases:['kolkata'],lat:22.572,lon:88.364},
+  {city:'Lucknow',state:'Uttar Pradesh',aliases:['lucknow'],lat:26.847,lon:80.946},
+  {city:'Bhopal',state:'Madhya Pradesh',aliases:['bhopal'],lat:23.259,lon:77.413}
+ ];
+ var locations={};
+ closed.forEach(function(a){
+  var value=String(a.loc||a.city||a.location||'').toLowerCase();
+  if(!value)return;
+  var found=places.find(function(place){return place.aliases.some(function(alias){return new RegExp('\\b'+alias+'\\b','i').test(value)})});
+  if(!found)return;
+  var key=found.city;
+  if(!locations[key])locations[key]={place:found,records:[]};
+  locations[key].records.push(a);
+ });
+ var matches=Object.keys(locations).map(function(key){return locations[key]});
+ var src='https://www.openstreetmap.org/export/embed.html?bbox=68%2C7%2C97%2C37&layer=mapnik';
+ var listing=matches.map(function(group){
+  var p=group.place;
+  var items=group.records.map(function(a){return '<li>'+esc(a.name||a.title||'Completed activity')+'</li>'}).join('');
+  return '<article class="vf45-location"><button type="button" data-vf-impact-lat="'+p.lat+'" data-vf-impact-lon="'+p.lon+'" aria-label="Show '+esc(p.city)+' on the map"><strong>'+esc(p.city)+', '+esc(p.state)+'</strong><small>'+group.records.length+' published completed '+(group.records.length===1?'record':'records')+' · View on map</small></button><ul>'+items+'</ul></article>';
+ }).join('');
+ return '<section class="vf-lx-section vf-lx-dark vf45-footprint" id="verified-impact-footprint"><div class="vf-lx-shell"><div class="vf-lx-heading"><div><span class="vf-lx-kicker">OUR FOOTPRINT OF COMPASSION</span><h2>Care with a <em>verified place.</em></h2></div><p>Locations appear only for completed activities with an existing published record and recognizable city. No beneficiary addresses or private coordinates are shown.</p></div><div class="vf45-footprint-layout"><div class="vf45-footprint-map"><iframe title="Geographically accurate India map from OpenStreetMap" src="'+src+'" loading="lazy" referrerpolicy="no-referrer" data-vf-impact-map></iframe><small>Map data © OpenStreetMap contributors · city-level markers only</small></div><div class="vf45-footprint-list"><strong class="vf45-impact-count">VERIFIED PUBLIC LOCATION RECORDS · '+matches.reduce(function(n,g){return n+g.records.length},0)+'</strong>'+(listing||'<p class="vf45-impact-empty">No completed activities with verified public city information are currently available. This map does not invent locations or impact counts.</p>')+'</div></div></div></section>';
+}
 function dashboard(){
  var records=[];try{records=typeof APP!=='undefined'&&Array.isArray(APP)?APP.filter(function(a){return a&&a.pub==='Published'}):[]}catch(e){}
  var closed=records.filter(function(a){var st=a.live&&a.live.st||a.st;return !!a.completed||/^(Completed|Recovered|Closed)$/i.test(String(st||''))});
@@ -63,8 +103,7 @@ function homepage(){
  '<section class="vf-lx-section"><div class="vf-lx-shell vf-lx-intro"><div class="vf-lx-reveal"><span class="vf-lx-kicker">A MOVEMENT BUILT AROUND ACTION</span><h2>Compassion should be more than <em>a feeling.</em></h2></div><div class="vf-lx-intro-copy vf-lx-reveal"><p>VEGANFARM is an independent, currently unregistered welfare movement working across animal welfare, social welfare and education.</p><p>We support independent animal rescuers, contribute to in-person English learning at Maratha Aashram and share practical community-welfare initiatives.</p><a class="vf-lx-link" href="#about">Read our story ↗</a></div></div></section>'+
  '<section class="vf-lx-section vf-lx-focus"><div class="vf-lx-shell"><div class="vf-lx-heading vf-lx-reveal"><div><span class="vf-lx-kicker">WHERE WE FOCUS</span><h2>Three ways to put care <em>into practice.</em></h2></div><p>Each initiative is grounded in practical support, clear responsibilities and a commitment to report progress honestly.</p></div><div class="vf-lx-focus-grid">'+focus+'</div></div></section>'+
  '<section class="vf-lx-section"><div class="vf-lx-shell vf-lx-donate"><div class="vf-lx-reveal"><span class="vf-lx-kicker">A CLEARER WAY TO HELP</span><h2>Support that starts with <em>clarity.</em></h2><p style="color:var(--vf-lx-muted);max-width:500px">Choose an initiative, review the named payment beneficiary and submit your transaction reference for Founder verification. No account is required to contribute.</p><a class="vf-lx-link" href="#donate">Explore secure donation steps ↗</a></div><div class="vf-lx-donate-panel vf-lx-reveal"><span class="vf-lx-kicker">THE CONTRIBUTION JOURNEY</span><h3>Every step is explained.</h3><ol class="vf-lx-donate-steps"><li>Choose Animal Welfare or Education Support.</li><li>Review the named beneficiary and payment details.</li><li>Complete your payment using the displayed QR code or UPI.</li><li>Submit the transaction reference for verification.</li><li>Verified contributions are reflected in the appropriate records.</li></ol><a class="vf-lx-btn vf-lx-btn-primary" style="margin-top:28px" href="#donate">Continue to donations ↗</a></div></div></section>'+
- rescueMap()+dashboard()+storyUpdates+
- '<section class="vf-lx-education vf-lx-education-editorial"><div class="vf-lx-education-image" aria-hidden="true"><div class="vf-lx-education-monogram">A<span>·</span></div><div class="vf-lx-education-image-caption">MARATHA AASHRAM<br>VIRAR · MAHARASHTRA</div></div><div class="vf-lx-education-copy"><span class="vf-lx-kicker">IN-PERSON LEARNING · VIRAR</span><h2>Learning creates <em>possibility.</em></h2><p>VEGANFARM supports free English-speaking classes conducted in person at Maratha Aashram, Virar. Programme updates are shared when confirmed.</p><a class="vf-lx-link" href="#aashram-education-appeals">Explore the education appeal ↗</a></div></section>'+
+ impactFootprint()+dashboard()+storyUpdates+
  '<section class="vf-lx-final-cta"><div class="vf-lx-shell vf-lx-reveal"><span class="vf-lx-kicker">BE PART OF THE WORK</span><h2>Make compassion <em>practical.</em></h2><p>Support an active appeal, volunteer your time or contact the movement with a question.</p><div class="vf-lx-actions"><a class="vf-lx-btn vf-lx-btn-primary" href="#donate">Support the work ↗</a><a class="vf-lx-btn vf-lx-btn-ghost" href="#volunteer">Volunteer with us ↗</a></div></div></section>'+
  '<p class="vf-lx-photo-note vf-lx-shell">Project information is published when confirmed. Editorial panels are graphic design elements, not documentary photographs.</p></div>';
 }
@@ -106,6 +145,8 @@ window.addEventListener('scroll',function(){
 },{passive:true});
 
 document.addEventListener('click',function(e){
+ var impact=e.target.closest&&e.target.closest('[data-vf-impact-lat][data-vf-impact-lon]');
+ if(impact){var lat=Number(impact.getAttribute('data-vf-impact-lat')),lon=Number(impact.getAttribute('data-vf-impact-lon'));var frame=app.querySelector('[data-vf-impact-map]');if(frame&&Number.isFinite(lat)&&Number.isFinite(lon)){var bbox=[lon-1,lat-1,lon+1,lat+1].join(',');frame.src='https://www.openstreetmap.org/export/embed.html?bbox='+encodeURIComponent(bbox)+'&layer=mapnik&marker='+encodeURIComponent(lat+','+lon);}}
  var marker=e.target.closest&&e.target.closest('[data-vf-city]');
  if(marker){var city=marker.getAttribute('data-vf-city');app.querySelectorAll('[data-vf-city]').forEach(function(b){b.setAttribute('aria-pressed',String(b===marker))});app.querySelectorAll('[data-vf-case-city]').forEach(function(row){row.hidden=!(row.getAttribute('data-vf-case-city')===city||row.getAttribute('data-vf-case-city')==='other')})}
 });
