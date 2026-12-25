@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'impact-enhancements.js'
       - 'Index'
       - 'VEGANFARM_index_fixed.html'
       - 'appeals/**'

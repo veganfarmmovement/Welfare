@@ -48,6 +48,20 @@
   function isCompleted(item) {
     return item.completed === true || /^(Completed|Recovered|Closed)$/i.test(String(item.st || item.status || ''));
   }
+  // Resolve legacy same-repository raw GitHub photo links to the local Pages asset.
+  // This avoids cross-origin ORB failures without changing the stored case record.
+  function localPhotoUrl(value) {
+    var raw=String(value||'').trim();
+    try {
+      var parsed=new URL(raw,location.href);
+      var prefix='/veganfarmmovement/Welfare/main/';
+      if(parsed.hostname==='raw.githubusercontent.com'&&parsed.pathname.indexOf(prefix)===0) {
+        var relative=parsed.pathname.slice(prefix.length);
+        return new URL(relative,new URL('/Welfare/',location.origin)).toString();
+      }
+    } catch (_) {}
+    return raw;
+  }
   function livePublishedCases() {
     if (typeof window.vfCompletedCases === 'function') {
       return window.vfCompletedCases().map(function (item) {
@@ -55,7 +69,7 @@
           id: item.id,
           name: item.n || item.animal_name || 'Animal rescue case',
           location: item.loc || item.location || 'Location not provided',
-          photo: item.photo || item.photoUrl || '',
+          photo: localPhotoUrl(item.photo || item.photoUrl || ''),
           amount: Number(item.completedAmount || item.amount || 0),
           illustrative: item.illustrative === true
         };
@@ -69,7 +83,7 @@
         id: item.id,
         name: item.n || item.animal_name || 'Animal rescue case',
         location: item.loc || item.location || 'Location not provided',
-        photo: item.photo || item.photoUrl || '',
+        photo: localPhotoUrl(item.photo || item.photoUrl || ''),
         amount: Number(item.completedAmount || 0),
         illustrative: item.illustrative === true
       };
