@@ -1,0 +1,41 @@
+/* Directive 046: mobile presentation only; approved assets and application logic unchanged. */
+@media(max-width:1100px){
+body>nav.vf2-nav .vf2-menu.open{max-height:calc(100dvh - 82px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;width:100%;gap:0!important}
+body>nav.vf2-nav .vf2-menu.open>a,body>nav.vf2-nav .vf2-menu.open summary{color:#fff!important;opacity:1!important;min-height:44px;display:flex;align-items:center;width:100%;padding:10px 0!important}
+body>nav.vf2-nav .vf2-menu.open details.more{width:100%}
+body>nav.vf2-nav .vf2-menu.open details.more .mp{position:static!important;width:100%!important;max-width:100%;box-shadow:none!important;background:#f8f4e8!important}
+body>nav.vf2-nav .vf2-menu.open details.more .mp a{color:#153d30!important;opacity:1!important;min-height:44px;display:flex;align-items:center}
+}
+@media(max-width:780px){
+#app .vf41-page-hero{display:flex!important;flex-direction:column;align-items:stretch!important;min-height:0!important;padding:0!important;background:#153d30!important}
+#app .vf41-page-hero:after{display:none!important}
+#app .vf41-page-hero .vf41-page-photo{position:relative!important;inset:auto!important;z-index:auto!important;width:100%!important;height:auto!important;aspect-ratio:auto!important;object-fit:contain!important;display:block!important}
+#app .vf41-page-hero .vf41-page-copy{padding:24px 20px 12px;max-width:100%;box-sizing:border-box}
+#app .vf41-page-hero h1{font-size:clamp(30px,8vw,44px)!important;line-height:1.15!important;overflow-wrap:anywhere}
+#app .vf41-page-hero p,#app .vf41-page-hero .vf41-page-kicker,#app .vf41-page-caption{color:#fff!important;opacity:1!important}
+#app .vf41-page-hero p{font-size:15px!important;line-height:1.65!important;margin-bottom:12px}
+#app .vf41-page-caption{position:static!important;align-self:flex-start;margin:0 20px 16px;background:transparent!important;padding:0!important;font-size:11px!important;line-height:1.5}
+#app .vf43-fund-mark{position:static!important;align-self:flex-start;margin:0 20px 18px}
+#app .vf41-gallery-grid a{min-height:0!important}
+#app .vf41-gallery-grid img{height:auto!important;aspect-ratio:auto!important;object-fit:contain!important}
+#app .vf41-gallery-grid a>span{position:static!important;display:block;background:#153d30!important;padding:16px!important;color:#fff!important}
+#app .vf41-gallery-grid a>span small,#app .vf41-gallery-heading p,#app .vf41-gallery .vf41-page-kicker{color:#fff!important;opacity:1!important}
+#app .vf43-social-photo-strip img{height:auto!important;object-fit:contain!important}
+#app .vf-lx-appeal-index .vf-lx-appeal-row figure{aspect-ratio:auto!important}
+#app .vf-lx-appeal-index .vf-lx-appeal-row figure img{height:auto!important;object-fit:contain!important}
+#app .vf-lx-home .vf-lx-hero.vf-lx-quote-only{min-height:0!important}
+#app .vf-lx-quote-layout{padding:32px 0!important;gap:24px!important;grid-template-columns:minmax(0,1fr)!important}
+#app .vf-lx-founder-quote-title{font-size:clamp(26px,7vw,42px)!important;line-height:1.25!important}
+#app .vf-lx-founder-quote footer{color:#fff!important;opacity:1!important}
+#app .vf-lx-hero-visual-editorial,#app .vf41-hero-figure{min-height:0!important;height:auto!important}
+#app .vf41-hero-figure img{min-height:0!important;height:auto!important;object-fit:contain!important}
+#app .vf-lx-appeal-detail{margin:16px auto 32px!important;padding:20px 16px!important;max-width:calc(100% - 24px)!important;box-sizing:border-box}
+#app .vf-lx-appeal-detail>p,#app .vf-lx-appeal-facts small,#app .vf-lx-appeal-case-list small,#app .vf-lx-appeal-case-list span,#app .vf-approved-note,#app .vf-approved-project-card p{color:#153d30!important;opacity:1!important}
+#app .vf-about-vision-card p,#app .vf-about-vision-card h2,#app .vf-about-vision-card .vf2-eyebrow,#app .vf45-footprint .vf-lx-heading p,#app .vf-contact-strip p,#app .vf45-application-next-step .vf-app-eyebrow{color:#fff!important;opacity:1!important}
+#app .vf-app-wrap,#app .vf-case-form,#app .vf-admin-login,#app .vf-team-access-card{max-width:100%;box-sizing:border-box;min-width:0}
+#app input:not([type=checkbox]):not([type=radio]):not([type=hidden]),#app select,#app textarea{max-width:100%;min-width:0;box-sizing:border-box;font-size:16px!important}
+#app .vf-app-btn,#app .vf-case-form button,#app .vf-team-access-card button,#app .vf-admin-login button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#app .vf45-footprint-map iframe{max-width:100%;height:clamp(260px,85vw,360px)}
+#app .vf45-location button{min-height:44px}
+#app .vf-approved-project-grid{grid-template-columns:minmax(0,1fr)}
+}
