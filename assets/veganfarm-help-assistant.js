@@ -17,7 +17,7 @@ var topics=[
 var css=[
 '#vf-help-launch{position:fixed;right:22px;bottom:22px;z-index:99990;border:0;border-radius:999px;padding:14px 19px;background:#286b36;color:#fff;font:700 14px Arial,sans-serif;box-shadow:0 12px 35px #173c2740;cursor:pointer;display:flex;align-items:center;gap:9px}',
 '#vf-help-launch span:first-child{font-size:19px}',
-'html.vf-visual-focus #vf-help-launch{opacity:0!important;visibility:hidden!important;pointer-events:none!important}',
+'html.vf-visual-focus #vf-help-launch,html.vf-visual-focus #vf-back-top{opacity:0!important;visibility:hidden!important;pointer-events:none!important}',
 '#vf-help-panel{position:fixed;right:22px;bottom:86px;width:min(390px,calc(100vw - 28px));height:min(590px,calc(100dvh - 120px));z-index:99991;background:#fff;color:#203327;border:1px solid #dce7dd;border-radius:20px;box-shadow:0 22px 70px #132b1d38;display:none;overflow:hidden;font-family:inherit}',
 '#vf-help-panel.vf-open{display:flex;flex-direction:column}',
 '#vf-help-head{background:linear-gradient(130deg,#286b36,#174b2b);color:white;padding:17px 18px;display:flex;align-items:center;gap:12px}',
