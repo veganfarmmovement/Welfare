@@ -39,9 +39,9 @@ jobs:
           BASE_URL: https://veganfarmmovement.github.io/Welfare/
         run: |
           # Match the versions declared by the exact checked-out release, not a retired hard-coded asset.
-          EXPECTED_DECORATOR="$(grep -oE 'directive041-handover\\.js\\?v=[^"]+' index.html | tail -n 1)"
-          EXPECTED_CINEMATIC="$(grep -oE 'veganfarm-luxury-cinematic\\.js\\?v=[^"]+' index.html | tail -n 1)"
-          EXPECTED_ADOPTION="$(grep -oE 'veganfarm-public-applications\\.js\\?v=[^"]+' index.html | tail -n 1)"
+          EXPECTED_DECORATOR="$(grep -oE 'directive041-handover\.js\?v=[^"]+' index.html | tail -n 1)"
+          EXPECTED_CINEMATIC="$(grep -oE 'veganfarm-luxury-cinematic\.js\?v=[^"]+' index.html | tail -n 1)"
+          EXPECTED_ADOPTION="$(grep -oE 'veganfarm-public-applications\.js\?v=[^"]+' index.html | tail -n 1)"
           test -n "$EXPECTED_DECORATOR" && test -n "$EXPECTED_CINEMATIC" && test -n "$EXPECTED_ADOPTION"
           READY=0
           for attempt in $(seq 1 36); do
