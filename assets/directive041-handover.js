@@ -47,7 +47,7 @@ function home(){
  const focus=home.querySelector('.vf-lx-focus');
  if(focus)focus.insertAdjacentHTML('afterend','<section class="vf41-feature" aria-label="Animal welfare and kindness"><div class="vf41-feature-grid"><figure>'+photo('cow-care.jpg','Illustrative photograph of a cow, representing compassionate animal care',false)+'<figcaption>Illustrative editorial image · not a VEGANFARM project photograph</figcaption></figure><div class="vf41-feature-copy"><span>JEEVDAYA · COMPASSION IN ACTION</span><h2>Every life has <em>immeasurable value.</em></h2><p>From helping an injured street animal receive veterinary attention to supporting dignity and learning, our work begins with the belief that care should be practical, verifiable and humane.</p><p>Explore published appeals and understand what assistance is needed before offering support.</p><a class="vf41-btn" href="#animal-welfare-appeals">Explore animal welfare ↗</a></div></div></section>');
  const close=home.querySelector('.vf-lx-final-cta');
- if(close)close.insertAdjacentHTML('beforebegin','<section class="vf41-gallery" aria-label="Ways to get involved"><div class="vf41-gallery-inner"><div class="vf41-gallery-heading"><div><span class="vf41-page-kicker">CREATE A KINDER TOMORROW</span><h2>Compassion is something we do.</h2></div><p>Choose how to be part of our work. Images are licensed illustrations, not photographs of our beneficiaries.</p></div><div class="vf41-gallery-grid"><a href="#adoption">'+photo('adoption.jpg','Illustrative puppy available for a loving home',false)+'<span><small>OPEN YOUR HEART</small>Adoption ↗</span></a><a href="#volunteer">'+photo('volunteer.jpg','Illustrative people taking part in community activities',false)+'<span><small>GIVE YOUR TIME</small>Volunteering ↗</span></a><a href="#fund-grant">'+photo('community.jpg','Illustrative community welfare support',false)+'<span><small>MAKE SUPPORT MEANINGFUL</small>Fund Grant ↗</span></a></div></div></section>');
+ if(close)close.insertAdjacentHTML('beforebegin','<section class="vf41-gallery" aria-label="Ways to get involved"><div class="vf41-gallery-inner"><div class="vf41-gallery-heading"><div><span class="vf41-page-kicker">CREATE A KINDER TOMORROW</span><h2>Compassion is something we do.</h2></div><p>Choose how to be part of our work. Images are licensed illustrations, not photographs of our beneficiaries.</p></div><div class="vf41-gallery-grid"><a href="#adoption">'+photo('adoption.jpg','Illustrative puppy available for a loving home',true)+'<span><small>OPEN YOUR HEART</small>Adoption ↗</span></a><a href="#volunteer">'+photo('volunteer.jpg','Illustrative people taking part in community activities',true)+'<span><small>GIVE YOUR TIME</small>Volunteering ↗</span></a><a href="#fund-grant">'+photo('community.jpg','Illustrative community welfare support',true)+'<span><small>MAKE SUPPORT MEANINGFUL</small>Fund Grant ↗</span></a></div></div></section>');
  const education=home.querySelector('.vf-lx-education-image');
  if(education){education.style.background='linear-gradient(90deg,#08271d22,#08271d66),url("'+p+'learning.jpg") center/cover';}
 }
@@ -67,11 +67,28 @@ function staff(id){
  const el='<div class="vf41-admin-ribbon" role="navigation" aria-label="Founder workspace quick navigation"><strong>Founder Workspace · Financial & Appeal Operations</strong><nav>'+nav(navs)+'</nav></div>';
  host.insertAdjacentHTML('afterbegin',el);
 }
+function restoreProjectEditorial(id){
+ // Only replace decorative stock photos in the project-directory templates.
+ // Genuine case photographs and uploaded evidence remain completely untouched.
+ const projectFiles={'animal-welfare-appeals':'cow-care.jpg','aashram-education-appeals':'learning.jpg','social-welfare-appeals':'community.jpg'};
+ if(projectFiles[id]){
+   const img=root.querySelector('.vf-lx-appeal-detail > img');
+   if(img&&!img.dataset.vf41Localized){img.dataset.vf41Localized='1';img.removeAttribute('srcset');img.src=p+projectFiles[id];img.alt='Licensed illustrative '+id.replace(/-/g,' ')+' photograph, not a VEGANFARM project record';}
+ }
+ if(id==='appeals'){
+   root.querySelectorAll('a.card > img').forEach(img=>{
+     if(img.dataset.vf41Localized)return;
+     const href=img.closest('a')?.getAttribute('href')||'';
+     let name=href.includes('animal-welfare')?'dog-care.jpg':href.includes('social-welfare')?'community.jpg':'learning.jpg';
+     img.dataset.vf41Localized='1';img.removeAttribute('srcset');img.src=p+name;img.alt='Licensed illustrative welfare project photograph, not a VEGANFARM project record';
+   });
+ }
+}
 let pending=false;
 function decorate(){
  pending=false;
  const id=decodeURIComponent((location.hash||'#home').slice(1).split('?')[0]);
- try{if(id==='home')home();else{other(id);staff(id)}}catch(e){console.warn('Presentation enhancement unavailable',e)}
+ try{if(id==='home')home();else{other(id);staff(id)}restoreProjectEditorial(id)}catch(e){console.warn('Presentation enhancement unavailable',e)}
 }
 function schedule(){if(!pending){pending=true;setTimeout(decorate,80)}}
 const observer=new MutationObserver((records)=>{if(records.some(r=>r.target===root||r.target.parentNode===root))schedule()});
