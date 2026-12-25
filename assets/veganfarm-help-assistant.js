@@ -17,6 +17,7 @@ var topics=[
 var css=[
 '#vf-help-launch{position:fixed;right:22px;bottom:22px;z-index:99990;border:0;border-radius:999px;padding:14px 19px;background:#286b36;color:#fff;font:700 14px Arial,sans-serif;box-shadow:0 12px 35px #173c2740;cursor:pointer;display:flex;align-items:center;gap:9px}',
 '#vf-help-launch span:first-child{font-size:19px}',
+'html.vf-visual-focus #vf-help-launch{opacity:0!important;visibility:hidden!important;pointer-events:none!important}',
 '#vf-help-panel{position:fixed;right:22px;bottom:86px;width:min(390px,calc(100vw - 28px));height:min(590px,calc(100dvh - 120px));z-index:99991;background:#fff;color:#203327;border:1px solid #dce7dd;border-radius:20px;box-shadow:0 22px 70px #132b1d38;display:none;overflow:hidden;font-family:inherit}',
 '#vf-help-panel.vf-open{display:flex;flex-direction:column}',
 '#vf-help-head{background:linear-gradient(130deg,#286b36,#174b2b);color:white;padding:17px 18px;display:flex;align-items:center;gap:12px}',
@@ -41,6 +42,28 @@ var style=document.createElement('style');style.textContent=css;document.head.ap
 var launch=document.createElement('button');launch.id='vf-help-launch';launch.type='button';launch.innerHTML='<span aria-hidden="true">✳</span><span>VEGANFARM Help</span>';
 var panel=document.createElement('section');panel.id='vf-help-panel';panel.setAttribute('aria-label','VEGANFARM website help assistant');panel.innerHTML='<div id="vf-help-head"><div class="vf-mark">✳</div><div><strong>VEGANFARM AI Assistant</strong><small>Ask anything about VEGANFARM Movement</small></div><button id="vf-help-close" type="button" aria-label="Close help">×</button></div><div id="vf-help-messages" aria-live="polite"></div><div id="vf-help-topics"><button type="button" data-topic="Animal adoption">Adoption</button><button type="button" data-topic="Fund Grant">Fund Grant</button><button type="button" data-topic="Donations">Donations</button><button type="button" data-topic="Volunteering">Volunteering</button><button type="button" data-topic="Team portal">Team portal</button></div><form id="vf-help-form"><input id="vf-help-input" type="text" maxlength="500" placeholder="Ask about VEGANFARM..." autocomplete="off" aria-label="Ask about VEGANFARM"><button id="vf-help-send" type="submit">Send</button></form><div id="vf-help-foot">VEGANFARM public information assistant. It cannot access private applications or approve requests.</div>';
 document.body.appendChild(launch);document.body.appendChild(panel);
+/* Keep the floating helper clear of the homepage and anonymous-Founder hero imagery. */
+var visualFocusObserver=null,visualFocusTargets=new Set();
+function refreshVisualFocus(){
+ var app=document.getElementById('app');
+ if(!app||!('IntersectionObserver' in window))return;
+ if(visualFocusObserver)visualFocusObserver.disconnect();
+ visualFocusTargets.clear();
+ var targets=app.querySelectorAll('.vf-lx-home .vf-lx-hero, .vf-about-founder');
+ if(!targets.length){document.documentElement.classList.remove('vf-visual-focus');return;}
+ visualFocusObserver=new IntersectionObserver(function(entries){
+  entries.forEach(function(entry){
+   if(entry.isIntersecting&&entry.intersectionRatio>0.01)visualFocusTargets.add(entry.target);
+   else visualFocusTargets.delete(entry.target);
+  });
+  document.documentElement.classList.toggle('vf-visual-focus',visualFocusTargets.size>0);
+ },{threshold:0.01});
+ targets.forEach(function(target){visualFocusObserver.observe(target);});
+}
+refreshVisualFocus();
+var appRoot=document.getElementById('app');
+if(appRoot&&'MutationObserver' in window)new MutationObserver(refreshVisualFocus).observe(appRoot,{childList:true});
+window.addEventListener('hashchange',refreshVisualFocus);
 var messages=panel.querySelector('#vf-help-messages'),input=panel.querySelector('#vf-help-input');
 function add(text,who,link,label){var d=document.createElement('div');d.className='vf-help-msg '+(who==='user'?'vf-help-user':'vf-help-bot');d.textContent=text;if(link){var a=document.createElement('a');a.className='vf-help-link';a.href=link;a.textContent=label||'Open page';d.appendChild(document.createElement('br'));d.appendChild(a)}messages.appendChild(d);messages.scrollTop=messages.scrollHeight}
 var chatHistory=[];async function answer(q){var loading='Thinking…';add(loading,'bot');var bubble=messages.lastElementChild;try{var response=await fetch('https://isijlklxfdqhrlpjxadj.supabase.co/functions/v1/veganfarm-ai-assistant',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_pfzx6EONVzzemRZ6jegG_Q_qvEqgMjS'},body:JSON.stringify({question:q,history:chatHistory})});var data=await response.json();if(!response.ok)throw new Error(data.error||'The assistant is temporarily unavailable.');var reply=String(data.answer||'I could not prepare an answer.');if(bubble&&bubble.parentNode)bubble.remove();add(reply,'bot');chatHistory.push({role:'user',content:q},{role:'assistant',content:reply});if(chatHistory.length>12)chatHistory=chatHistory.slice(-12)}catch(error){if(bubble&&bubble.parentNode)bubble.remove();add(error.message||'The assistant is temporarily unavailable. Please contact VEGANFARM at +91 98237 62859 or veganfarmmovement@gmail.com.','bot')}}
