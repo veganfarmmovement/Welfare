@@ -7,6 +7,7 @@ on:
       - 'assets/**'
       - 'scripts/browser-audit.mjs'
       - 'scripts/navigation-project-audit.mjs'
+      - 'scripts/directive045-frontend-check.mjs'
       - 'scripts/adoption-deeplink-audit.mjs'
       - 'scripts/test-rescue-photo-security.mjs'
       - 'scripts/test-founder-admin-actions.mjs'
@@ -48,6 +49,7 @@ jobs:
           node --check assets/veganfarm-public-applications.js
           node --check assets/veganfarm-project-routing.js
           node --check scripts/navigation-project-audit.mjs
+          node --check scripts/directive045-frontend-check.mjs
           node --check scripts/browser-audit.mjs
           node --check scripts/adoption-deeplink-audit.mjs
           node --check scripts/public-form-smoke.mjs
@@ -72,6 +74,8 @@ jobs:
         run: node scripts/directive042-visual.mjs
       - name: Verify new welfare photographic corrections
         run: node scripts/directive043-visual-check.mjs
+      - name: Verify Directive 045 viewport layout, map and readability
+        run: node scripts/directive045-frontend-check.mjs
       - name: Upload screenshots and browser audit report
         if: always()
         uses: actions/upload-artifact@v7
