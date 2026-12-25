@@ -141,6 +141,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: veganfarm-directive047-webkit
-          path: artifacts/directive047-webkit/
+          path: |
+            artifacts/directive047-webkit/
+            artifacts/directive048-webkit/
           if-no-files-found: warn
           retention-days: 14
