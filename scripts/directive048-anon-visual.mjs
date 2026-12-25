@@ -31,6 +31,8 @@ try{
     const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
     return !!i&&i.complete&&i.naturalWidth>0&&getComputedStyle(i).objectFit==='contain';
    },null,{timeout:14000});
+   await page.waitForTimeout(700); // Allow the final route decorator and responsive CSS to settle.
+   await page.waitForFunction(()=>{const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');return !!i&&i.complete&&i.naturalWidth>0&&getComputedStyle(i).objectFit==='contain';},null,{timeout:15000});
    const details=await page.evaluate(()=>{
     const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
     const r=i?.getBoundingClientRect();
@@ -38,7 +40,7 @@ try{
     const author=document.querySelector('meta[name="author"]')?.content;
     const og=document.querySelector('meta[property="og:image"]')?.content||'';
     const tw=document.querySelector('meta[name="twitter:image"]')?.content||'';
-    return {naturalWidth:i?.naturalWidth||0,naturalHeight:i?.naturalHeight||0,width:r?.width||0,height:r?.height||0,containsAnonymousFounder:text.includes('Anonymous Founder'),alt:i?.alt||'',author,og,tw,horizontalOverflow:document.documentElement.scrollWidth-innerWidth};
+    return {imageFit:i?getComputedStyle(i).objectFit:null,naturalWidth:i?.naturalWidth||0,naturalHeight:i?.naturalHeight||0,width:r?.width||0,height:r?.height||0,containsAnonymousFounder:text.includes('Anonymous Founder'),alt:i?.alt||'',author,og,tw,horizontalOverflow:document.documentElement.scrollWidth-innerWidth};
    });
    const failures=[];
    if(!details.containsAnonymousFounder)failures.push('missing-anonymous-founder-about-attribution');
@@ -47,8 +49,7 @@ try{
    if(details.author!=='VEGANFARM Movement')failures.push('author-metadata-not-anonymous');
    if(!details.og.includes('/assets/anonymous-founder.png')||!details.tw.includes('/assets/anonymous-founder.png'))failures.push('social-preview-image-mismatch');
    if(details.horizontalOverflow>2)failures.push('horizontal-overflow');
-   const imageFit=await page.locator('#app img[src="assets/anonymous-founder.png"]').evaluate(i=>getComputedStyle(i).objectFit);
-   if(imageFit!=='contain')failures.push('illustration-not-rendered-with-contain');
+   if(details.imageFit!=='contain')failures.push('illustration-not-rendered-with-contain');
    const naturalRatio=details.naturalWidth/details.naturalHeight;
    const frameRatio=details.width/details.height;
    if(!(naturalRatio>0&&frameRatio>0))failures.push('illustration-frame-invalid');
