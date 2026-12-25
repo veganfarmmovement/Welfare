@@ -22,10 +22,11 @@ try{
   if(await map.count()!==1)throw Error('Geographically accurate basemap missing');
   const src=await map.getAttribute('src');
   if(!src?.startsWith('https://www.openstreetmap.org/export/embed.html?'))throw Error('Unexpected geographic map source');
-  const cta=page.locator('.vf-app-wrap:has(.vf-app-cta-grid)');
+  const cta=page.locator('section.vf45-application-next-step');
   await cta.waitFor({state:'visible',timeout:15000});
   const colors=await cta.evaluate(e=>{const title=e.querySelector('.vf-app-title');const style=getComputedStyle(e);return {bg:style.backgroundColor,fg:title?getComputedStyle(title).color:null,headlineFound:!!title,body:e.innerText.slice(0,250)}});
-  if(colors.fg!=='rgb(255, 255, 255)')throw Error('Application title is not white: '+JSON.stringify(colors));
+  if(!colors.headlineFound)throw Error('Application heading absent: '+JSON.stringify(colors));
+  if(colors.fg!=='rgb(255, 255, 255)'||colors.bg!=='rgb(21, 61, 48)')throw Error('Application call to action contrast mismatch: '+JSON.stringify(colors));
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Homepage horizontal overflow at '+width);
   await page.goto(base+'#about',{waitUntil:'domcontentloaded'});
   await page.locator('.vf41-page-hero').waitFor({state:'visible',timeout:20000});
