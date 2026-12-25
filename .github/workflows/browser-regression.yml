@@ -15,6 +15,7 @@ on:
       - 'scripts/directive047-home-photo.mjs'
       - 'scripts/navigation-project-audit.mjs'
       - 'scripts/funding-idle-cache-audit.mjs'
+      - 'scripts/directive065-*.mjs'
       - 'scripts/directive045-frontend-check.mjs'
       - 'scripts/adoption-deeplink-audit.mjs'
       - 'scripts/test-rescue-photo-security.mjs'
@@ -57,6 +58,7 @@ jobs:
           node --check assets/veganfarm-public-applications.js
           node --check assets/veganfarm-directive065.js
           node --check scripts/directive065-logic-audit.mjs
+          node --check scripts/directive065-browser-audit.mjs
           node --check assets/veganfarm-project-routing.js
           node --check scripts/navigation-project-audit.mjs
           node --check scripts/funding-idle-cache-audit.mjs
@@ -89,6 +91,8 @@ jobs:
         run: node scripts/browser-audit.mjs
       - name: Test Directive 065 IST month, financial balance and case classification logic
         run: node scripts/directive065-logic-audit.mjs
+      - name: Test Directive 065 impact and education pages with isolated synthetic records
+        run: node scripts/directive065-browser-audit.mjs
       - name: Test public forms with mocked Supabase responses
         run: node scripts/public-form-smoke.mjs
       - name: Test adoption share links open only the selected animal
@@ -145,6 +149,10 @@ jobs:
         env:
           VF_BROWSER: webkit
         run: node scripts/directive047-home-photo.mjs
+      - name: Verify Directive 065 Impact and Education pages in Safari engine
+        env:
+          VF_BROWSER: webkit
+        run: node scripts/directive065-browser-audit.mjs
       - name: Upload WebKit screenshots and report
         if: always()
         uses: actions/upload-artifact@v7
