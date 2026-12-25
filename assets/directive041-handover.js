@@ -28,7 +28,7 @@ const quick=[['Animal Welfare','animal-welfare-appeals'],['Education','aashram-e
 const clean=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const welfareImages={
 'fund-grant-rupees.jpg':{local:'assets/directive043/photos/fund-grant-rupees.jpg',remote:'https://images.pexels.com/photos/33813215/pexels-photo-33813215.jpeg?auto=compress&cs=tinysrgb&w=1400',fallback:p+'community.jpg'},
-'volunteer-welfare.jpg':{local:'assets/directive043/photos/volunteer-welfare.jpg',remote:'https://images.pexels.com/photos/6646877/pexels-photo-6646877.jpeg?auto=compress&cs=tinysrgb&w=1400',fallback:p+'volunteer.jpg'},
+'volunteer-welfare.jpg':{local:'assets/directive045/volunteer-branded-illustrative.avif',remote:'https://images.pexels.com/photos/6646877/pexels-photo-6646877.jpeg?auto=compress&cs=tinysrgb&w=1400',fallback:p+'volunteer.jpg'},
 'social-food.jpg':{local:'assets/directive043/photos/social-food.jpg',remote:'https://images.pexels.com/photos/6995220/pexels-photo-6995220.jpeg?auto=compress&cs=tinysrgb&w=1400',fallback:p+'community.jpg'},
 'social-stationery.jpg':{local:'assets/directive043/photos/social-stationery.jpg',remote:'https://images.pexels.com/photos/8363564/pexels-photo-8363564.jpeg?auto=compress&cs=tinysrgb&w=1400',fallback:p+'learning.jpg'}
 };
@@ -56,7 +56,7 @@ function home(){
  const trust=home.querySelector('.vf-lx-trustline');
  
  const close=home.querySelector('.vf-lx-final-cta');
- if(close)close.insertAdjacentHTML('beforebegin','<section class="vf41-gallery" aria-label="Ways to get involved"><div class="vf41-gallery-inner"><div class="vf41-gallery-heading"><div><span class="vf41-page-kicker">CREATE A KINDER TOMORROW</span><h2>Compassion is something we do.</h2></div><p>Choose how to be part of our work. Images are licensed illustrations, not photographs of our beneficiaries.</p></div><div class="vf41-gallery-grid"><a href="#adoption">'+photo('adoption.jpg','Illustrative puppy available for a loving home',true)+'<span><small>OPEN YOUR HEART</small>Adoption ↗</span></a><a href="#volunteer">'+photo('volunteer-welfare.jpg','Illustrative stock photograph of volunteers wearing light T-shirts and carrying aid supplies',true)+'<span><small>GIVE YOUR TIME</small>Volunteering ↗</span></a><a href="#fund-grant">'+photo('fund-grant-rupees.jpg','Illustrative stock photograph of Indian rupee notes representing welfare funding',true)+'<span><small>MAKE SUPPORT MEANINGFUL</small>Fund Grant ↗</span></a></div></div></section>');
+ if(close)close.insertAdjacentHTML('beforebegin','<section class="vf41-gallery" aria-label="Ways to get involved"><div class="vf41-gallery-inner"><div class="vf41-gallery-heading"><div><span class="vf41-page-kicker">CREATE A KINDER TOMORROW</span><h2>Compassion is something we do.</h2></div><p>Choose how to be part of our work. Images are licensed illustrations, not photographs of our beneficiaries.</p></div><div class="vf41-gallery-grid"><a href="#adoption">'+photo('adoption.jpg','Illustrative puppy available for a loving home',true)+'<span><small>OPEN YOUR HEART</small>Adoption ↗</span></a><a href="#volunteer">'+photo('volunteer-welfare.jpg','AI-generated illustration of VEGANFARM-branded volunteers distributing food and school supplies, not a real activity photograph',true)+'<span><small>AI-GENERATED ILLUSTRATION · NOT AN ACTUAL EVENT</small>Volunteering ↗</span></a><a href="#fund-grant">'+photo('fund-grant-rupees.jpg','Illustrative stock photograph of Indian rupee notes representing welfare funding',true)+'<span><small>MAKE SUPPORT MEANINGFUL</small>Fund Grant ↗</span></a></div></div></section>');
  const education=home.querySelector('.vf-lx-education-image');
  if(education&&!education.querySelector('img')){education.style.background='linear-gradient(90deg,#08271d22,#08271d66),url("'+p+'learning.jpg") center/cover';}
 }
@@ -64,12 +64,8 @@ function other(id){
  const data=id==='team'?null:routes[id];
  if(!data||root.querySelector(':scope > .vf41-page-hero'))return;
  const [title,tagline,file,desc]=data;
- const banner='<section class="vf41-page-hero" aria-label="'+clean(title)+' photographic introduction">'+photo(file,'Illustrative photograph for '+title,true).replace('<img ','<img class="vf41-page-photo" ')+'<div class="vf41-page-copy"><span class="vf41-page-kicker">VEGANFARM MOVEMENT · CARE IN ACTION</span><h1>'+clean(title)+'</h1><p>'+clean(tagline)+'</p><p>'+clean(desc)+'</p></div><small class="vf41-page-caption">Licensed illustrative photography · not a project record</small></section>';
+ const banner='<section class="vf41-page-hero" aria-label="'+clean(title)+' photographic introduction">'+photo(file,'Illustrative photograph for '+title,true).replace('<img ','<img class="vf41-page-photo" ')+'<div class="vf41-page-copy"><span class="vf41-page-kicker">VEGANFARM MOVEMENT · CARE IN ACTION</span><h1>'+clean(title)+'</h1><p>'+clean(tagline)+'</p><p>'+clean(desc)+'</p></div><small class="vf41-page-caption">'+(id==='volunteer'?'AI-generated illustration · not an actual VEGANFARM activity':'Licensed illustrative photography · not a project record')+'</small></section>';
  root.insertAdjacentHTML('afterbegin',banner);
- if(id==='volunteer'){
-   const hero=root.querySelector(':scope > .vf41-page-hero');
-   if(hero)hero.insertAdjacentHTML('beforeend','<div class="vf43-volunteer-mark" aria-label="VEGANFARM Volunteer illustrative apparel branding"><span class="vf43-shirt-icon" aria-hidden="true">♧</span><b>VEGANFARM</b><small>VOLUNTEER · ILLUSTRATIVE UNIFORM CONCEPT</small></div>');
- }
  if(id==='fund-grant'){
    const hero=root.querySelector(':scope > .vf41-page-hero');
    if(hero)hero.insertAdjacentHTML('beforeend','<span class="vf43-fund-mark" aria-label="Indian rupee financial assistance concept">₹ · Financial Assistance</span>');
