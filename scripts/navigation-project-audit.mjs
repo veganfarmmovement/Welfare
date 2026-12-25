@@ -1,0 +1,52 @@
+import {chromium} from 'playwright';
+const base=process.env.VF_BASE_URL||'http://127.0.0.1:4173/';
+const browser=await chromium.launch();
+const expected=['Home','About','Appeals','Impact'],more=['Team Access','Admin Access','Adoption','Fund Grant'];
+const approved=[
+{appeal_kind:'Fund Grant',status:'approved',type:'Animal rescue',title:'Approved rescue assistance',location:'Mumbai'},
+{appeal_kind:'Fund Grant',status:'approved',type:'Education',title:'Approved education assistance',location:'Virar'},
+{appeal_kind:'Fund Grant',status:'approved',type:'Food / ration assistance',title:'Approved food assistance',location:'Mumbai'},
+{appeal_kind:'Fund Grant',status:'pending_review',type:'Education',title:'UNAPPROVED TEST DATA',location:'Hidden'}
+];
+try{
+ const p=await browser.newPage();
+ await p.route('**/functions/v1/veganfarm-public-applications',async r=>{
+  if(r.request().method()==='OPTIONS')return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST,OPTIONS'},body:''});
+  return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify({ok:true,appeals:approved})});
+ });
+ for(const width of [390,768,1440]){
+  await p.setViewportSize({width,height:900});
+  await p.goto(base+'#home',{waitUntil:'domcontentloaded'});
+  await p.waitForSelector('#menu details.more');
+  const nav=await p.locator('#menu').evaluate(el=>({top:[...el.children].filter(x=>x.tagName==='A').map(x=>x.textContent.trim()),more:[...el.querySelectorAll('details.more .mp a')].map(x=>x.textContent.trim())}));
+  if(JSON.stringify(nav.top)!==JSON.stringify(expected)||JSON.stringify(nav.more)!==JSON.stringify(more))throw Error('Wrong navigation '+JSON.stringify(nav));
+  if(await p.locator('.vf41-home-quicknav:visible').count())throw Error('Duplicate homepage quick navigation');
+  if(await p.locator('.vf2-nav-cta:visible').count())throw Error('Duplicate header CTA remains');
+  if(width<1100)await p.locator('#mb').click();
+  await p.locator('#menu details.more summary').click();
+  if(!(await p.locator('#menu details.more').evaluate(el=>el.open)))throw Error('More does not open '+width);
+  if(!(await p.locator('#menu details.more .mp a').count()===4))throw Error('More not four items');
+  await p.goto(base+'#appeals');
+  await p.locator('.vf-lx-appeal-row').first().waitFor({state:'visible'});
+  if(await p.locator('.vf-lx-appeal-index > a').count()!==3)throw Error('Not exactly three project cards');
+  await p.locator('.vf-lx-appeal-index figure img').evaluateAll(xs=>xs.forEach(x=>x.loading='eager'));
+  await p.waitForFunction(()=>[...document.querySelectorAll('.vf-lx-appeal-index figure img')].length===3&&[...document.querySelectorAll('.vf-lx-appeal-index figure img')].every(x=>x.complete&&x.naturalWidth>0),null,{timeout:20000});
+  for(const [route,title] of [['animal-welfare-appeals','Approved rescue assistance'],['aashram-education-appeals','Approved education assistance'],['social-welfare-appeals','Approved food assistance']]){
+   await p.goto(base+'#'+route);
+   await p.locator('.vf-approved-project-card').first().waitFor({state:'visible',timeout:15000});
+   const items=await p.locator('.vf-approved-project-card strong').allTextContents();
+   if(items.length!==1||items[0]!==title)throw Error('Incorrect approved routing '+route+': '+items);
+   if((await p.locator('#app').innerText()).includes('UNAPPROVED TEST DATA'))throw Error('Unapproved record was exposed');
+  }
+  await p.goto(base+'#fund-grant');
+  const proj=p.locator('#vf-grant-form select[name="project_category"]'),assist=p.locator('#vf-grant-form select[name="assistance_type"]');
+  await proj.waitFor({state:'attached'});
+  for(const [project,choices] of [['Animal Welfare',['Animal medical treatment','Animal rescue']],['Education',['Education']],['Social Welfare',['Medical assistance','Food / ration assistance','Disability support','Other']]]){
+   await proj.evaluate((e,project)=>{e.value=project;e.dispatchEvent(new Event('change',{bubbles:true}));},project);
+   const opts=await assist.locator('option').allTextContents();
+   if(JSON.stringify(opts.slice(1))!==JSON.stringify(choices))throw Error('Wrong form classification '+project+JSON.stringify(opts));
+  }
+  if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Horizontal overflow '+width);
+  console.log('PASS unified navigation, grouped public appeals, project selector',width);
+ }
+}finally{await browser.close()}
