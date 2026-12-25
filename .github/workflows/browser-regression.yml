@@ -8,6 +8,7 @@ on:
       - 'scripts/browser-audit.mjs'
       - 'scripts/directive046-mobile.mjs'
       - 'scripts/directive047-home-photo.mjs'
+      - 'scripts/directive048-privacy-audit.mjs'
       - 'scripts/navigation-project-audit.mjs'
       - 'scripts/directive045-frontend-check.mjs'
       - 'scripts/adoption-deeplink-audit.mjs'
@@ -55,6 +56,7 @@ jobs:
           node --check scripts/browser-audit.mjs
           node --check scripts/directive046-mobile.mjs
           node --check scripts/directive047-home-photo.mjs
+          node --check scripts/directive048-privacy-audit.mjs
           node --check scripts/adoption-deeplink-audit.mjs
           node --check scripts/public-form-smoke.mjs
       - name: Start local static preview
@@ -80,6 +82,8 @@ jobs:
         run: node scripts/directive043-visual-check.mjs
       - name: Verify Directive 046 mobile presentation and capture before-after screenshots
         run: node scripts/directive046-mobile.mjs
+      - name: Verify Directive 048 anonymity and public asset privacy gate
+        run: node scripts/directive048-privacy-audit.mjs
       - name: Verify Directive 047 complete dog photograph and capture screenshots
         run: node scripts/directive047-home-photo.mjs
       - name: Verify Directive 045 viewport layout, map and readability
