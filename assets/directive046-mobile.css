@@ -57,3 +57,33 @@ body>nav.vf2-nav .vf2-menu.open details.more .mp a{color:#153d30!important;opaci
 #app .vf-lx-home .vf-lx-quote-only .vf41-hero-figure figcaption{position:static!important;background:#153d30!important;padding:12px 16px!important;color:#fff!important}
 #app .vf-lx-home .vf-lx-hero.vf-lx-quote-only{min-height:0!important}
 #app .vf-lx-home .vf-lx-quote-layout{padding:clamp(24px,5vw,72px) 0!important}
+
+
+/* Directive 047 QA refinement: eliminate inherited fixed-height/reserved-space photo layout.
+   Scoped strictly to the homepage Founder quotation photograph; original image is unchanged. */
+#app .vf-lx-home .vf-lx-quote-only .vf-lx-hero-visual{
+  position:relative!important;
+  display:block!important;
+  width:100%!important;
+  max-width:540px!important;
+  height:auto!important;
+  min-height:0!important;
+  padding:0!important;
+  margin:0 auto!important;
+  box-sizing:border-box!important;
+}
+#app .vf-lx-home .vf-lx-quote-only .vf41-hero-figure .vf41-hero-photo{
+  position:static!important;
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  object-fit:contain!important;
+  object-position:center!important;
+}
+#app .vf-lx-home .vf-lx-quote-only .vf41-hero-figure{
+  overflow:hidden!important;
+  max-width:100%!important;
+}
