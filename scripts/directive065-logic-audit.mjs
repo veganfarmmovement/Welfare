@@ -35,7 +35,7 @@ assert.ok(founderFunction.indexOf('const session')<monthlyReviewAt,'Founder sess
 assert.ok(founderFunction.slice(monthlyReviewAt,monthlyReviewAt+1000).includes('.eq("status","pending")'),'Only pending months may be reviewed');
 assert.ok(rollover.includes('Asia/Kolkata'));
 assert.ok(rollover.includes('Number(appeal.target_amount)!==7000'));
-assert.ok(rolloverWorkflow.includes("cron: '35 18 28-31 * *'"));
+assert.ok(rolloverWorkflow.includes("cron: '35 18 1,28-31 * *'"));
 assert.ok(performanceAudit.includes('largest-contentful-paint'));
 assert.ok(performanceAudit.includes('first-contentful-paint'));
 console.log('PASS Directive 065 IST boundary, idempotent month creation, verified donations, approved expenses, balances and case classification logic');
