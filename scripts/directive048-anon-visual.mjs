@@ -17,6 +17,9 @@ try{
    await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
    const img=page.locator('#app img[src="assets/anonymous-founder.png"]').first();
    await img.waitFor({state:'visible',timeout:22000});
+   // The approved illustration is intentionally lazy-loaded below the fold.
+   // Move it into the viewport before asserting naturalWidth and taking a screenshot.
+   await img.scrollIntoViewIfNeeded({timeout:22000});
    await page.waitForFunction(()=>{
      const x=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
      return x&&x.complete&&x.naturalWidth>0&&x.naturalHeight>0;
