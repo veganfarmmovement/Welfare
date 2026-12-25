@@ -32,6 +32,12 @@ try{
   const mock={functions:{invoke:async()=>({data:window.__vf065Fixture,error:null})}};
   Object.defineProperty(window,'vfSupabase',{configurable:true,get(){return mock;},set(){}});
  },fixture);
+ await page.goto(base+'appeals/aashram-education/',{waitUntil:'domcontentloaded'});
+ assert.match(await page.locator('body').innerText(),/₹7,000/);
+ assert.ok((await page.locator('a.primary').getAttribute('href')).includes('#education'));
+ assert.ok((await page.locator('#share-whatsapp').getAttribute('href')).includes('wa.me'));
+ await page.locator('#copy-appeal').click();
+ await page.waitForFunction(()=>document.querySelector('#copy-status')?.textContent?.length>0,null,{timeout:4000});
  await page.goto(base+'#education',{waitUntil:'domcontentloaded'});
  await page.locator('#vf065-education-card .vf065-education-stats').waitFor({state:'visible',timeout:20000});
  const education=await page.locator('#vf065-education-card').innerText();
