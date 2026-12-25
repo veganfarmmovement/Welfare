@@ -75,3 +75,5 @@
 #app .vf41-admin-ribbon .vf41-quicklinks a{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative!important;align-items:center!important;width:auto!important;height:auto!important;min-height:36px!important;white-space:nowrap!important}
 
 .vf-lx-home .vf-lx-hero.vf-lx-quote-only{background:transparent!important}.vf-lx-home .vf-lx-hero::before{z-index:0}.vf-lx-home .vf-lx-hero-inner{position:relative;z-index:1}.vf-lx-home .vf-lx-hero .vf-lx-hero-frame{z-index:0}.vf41-home-quicknav{display:flex!important}.vf-lx-home .vf-lx-focus-media:has(>img) .vf-lx-focus-art{display:none!important}
+
+#app .vf-lx-founder-quote-title{font-size:clamp(29px,4.4vw,64px)!important;line-height:1.19!important;overflow-wrap:break-word}
