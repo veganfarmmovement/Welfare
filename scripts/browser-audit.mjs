@@ -51,7 +51,7 @@ try{
       return {text:p?.innerText||'',attribution:f?.innerText||'',visible:!!r&&r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).opacity!=='0',withinViewport:!!r&&r.left>=-1&&r.right<=innerWidth+1,paragraphFits:!!p&&p.scrollWidth<=p.clientWidth+1};
      }).catch(()=>null);
      const expected='Saving one innocent life may not change the whole world, but it proves that humanity still exists.';
-     if(!item.founderQuote||!item.founderQuote.text.includes(expected)||!item.founderQuote.attribution.includes('Harshit Dedhia')||!item.founderQuote.attribution.includes('Founder & Movement Lead · VEGANFARM Movement')||!item.founderQuote.visible||!item.founderQuote.withinViewport||!item.founderQuote.paragraphFits)report.errors.push({type:'founder-quote-hero-check-failed',actual:item.founderQuote,width});
+     if(!item.founderQuote||!item.founderQuote.text.includes(expected)||!item.founderQuote.attribution.includes('Anonymous Founder')||!item.founderQuote.attribution.includes('Founder & Movement Lead · VEGANFARM Movement')||!item.founderQuote.visible||!item.founderQuote.withinViewport||!item.founderQuote.paragraphFits)report.errors.push({type:'founder-quote-hero-check-failed',actual:item.founderQuote,width});
     }
     if(!item.loaded)report.errors.push({type:'blank-route',route,width});
     if(route==='home'){
@@ -135,7 +135,7 @@ try{
  report.assetCacheCheck=await page.evaluate(()=>{
   const required=['veganfarm-luxury-cinematic.css','veganfarm-founder-admin.css','veganfarm-frontend-v2.js','veganfarm-frontend-v2.css','veganfarm-public-applications.js','veganfarm-founder-admin.js','veganfarm-luxury-cinematic.js','veganfarm-private-case-photos.js'];
   const refs=Array.from(document.querySelectorAll('script[src],link[rel="stylesheet"][href]')).map(el=>el.src||el.href);
-  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null,expectedVersion:name==='veganfarm-private-case-photos.js'?'20261214-live-audit-2':name==='veganfarm-luxury-cinematic.css'?'20261222-premium-semantic-hero-1':name==='veganfarm-founder-admin.css'?'20261219-no-white-flash-1':name==='veganfarm-luxury-cinematic.js'?'045-completed-footprint':name==='veganfarm-frontend-v2.js'?'20261222-premium-footer-copy-1':name==='veganfarm-frontend-v2.css'?'20261222-in-person-education-1':name==='veganfarm-public-applications.js'?'045-next-step-contrast':'20261214-live-audit-1'};});
+  return required.map(name=>{const raw=refs.find(url=>new URL(url,location.href).pathname.endsWith('/'+name));return {name,version:raw?new URL(raw,location.href).searchParams.get('v'):null,expectedVersion:name==='veganfarm-private-case-photos.js'?'20261214-live-audit-2':name==='veganfarm-luxury-cinematic.css'?'20261222-premium-semantic-hero-1':name==='veganfarm-founder-admin.css'?'20261219-no-white-flash-1':name==='veganfarm-luxury-cinematic.js'?'047-original-home-dog':name==='veganfarm-frontend-v2.js'?'20261222-premium-footer-copy-1':name==='veganfarm-frontend-v2.css'?'20261222-in-person-education-1':name==='veganfarm-public-applications.js'?'045-next-step-contrast':'20261214-live-audit-1'};});
  });
  const staleAssets=report.assetCacheCheck.filter(x=>x.version!==x.expectedVersion);
  if(staleAssets.length)report.errors.push({type:'stale-asset-cache-versions',assets:staleAssets});

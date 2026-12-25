@@ -22,9 +22,22 @@ try{
   if(JSON.stringify(nav.top)!==JSON.stringify(expected)||JSON.stringify(nav.more)!==JSON.stringify(more))throw Error('Wrong navigation '+JSON.stringify(nav));
   if(await p.locator('.vf41-home-quicknav:visible').count())throw Error('Duplicate homepage quick navigation');
   if(await p.locator('.vf2-nav-cta:visible').count())throw Error('Duplicate header CTA remains');
-  if(width<1100)await p.locator('#mb').click();
-  await p.locator('#menu details.more summary').click();
-  if(!(await p.locator('#menu details.more').evaluate(el=>el.open)))throw Error('More does not open '+width);
+  // Public-data refresh can re-render the header between button and details clicks.
+  // Exercise the visible UI repeatedly rather than bypassing pointer handling.
+  let moreOpened=false;
+  for(let attempt=0;attempt<4&&!moreOpened;attempt++){
+   try{
+    if(width<1100){
+     const isOpen=await p.locator('#menu').evaluate(el=>el.classList.contains('open'));
+     if(!isOpen)await p.locator('#mb').click({timeout:5000});
+    }
+    await p.locator('#menu details.more summary:visible').click({timeout:5500});
+    moreOpened=await p.locator('#menu details.more').evaluate(el=>el.open);
+   }catch(error){
+    if(attempt===3)throw error;
+   }
+  }
+  if(!moreOpened)throw Error('More does not open '+width);
   if(!(await p.locator('#menu details.more .mp a').count()===4))throw Error('More not four items');
   await p.goto(base+'#appeals');
   await p.locator('.vf-lx-appeal-row').first().waitFor({state:'visible'});
