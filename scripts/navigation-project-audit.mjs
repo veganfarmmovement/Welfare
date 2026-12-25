@@ -24,6 +24,9 @@ try{
   if(await p.locator('.vf2-nav-cta:visible').count())throw Error('Duplicate header CTA remains');
   if(width<1100)await p.locator('#mb').click();
   await p.locator('#menu details.more summary').click();
+  await p.evaluate(()=>window.go(true));
+  if(!(await p.locator('#menu details.more').evaluate(el=>el.open)))throw Error('Same-route refresh closed More '+width);
+  if(width<1100&&!(await p.locator('#menu').evaluate(el=>el.classList.contains('open'))))throw Error('Same-route refresh closed mobile navigation '+width);
   if(!(await p.locator('#menu details.more').evaluate(el=>el.open)))throw Error('More does not open '+width);
   if(!(await p.locator('#menu details.more .mp a').count()===4))throw Error('More not four items');
   await p.goto(base+'#appeals');

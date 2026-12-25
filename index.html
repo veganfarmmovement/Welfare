@@ -384,7 +384,8 @@ function tick(){const t=$('#tick'),an=$('#ann'),h=(location.hash||'#home').slice
 setInterval(()=>{ti++;tick()},5000);
 function buildMenu(){const h=(location.hash||'#home').slice(1),m=[['home','Home'],['about','About'],['appeals','Appeals'],['impact','Impact']],mo=[['veganfarm-team','Team Access'],['admin','Admin Access'],['adoption','Adoption'],['fund-grant','Fund Grant']];const l=x=>`<a class="l ${h==x[0]||(x[0]=='cases'&&h.startsWith('case-'))||(x[0]=='veganfarm-team'&&h.startsWith('team'))?'on':''}" href="#${x[0]}">${x[1]}</a>`;$('#menu').innerHTML=m.map(l).join('')+`<details class="more"><summary>More</summary><div class="mp">${mo.map(l).join('')}</div></details>`}
 function togMenu(){const m=$('#menu'),o=m.classList.toggle('open');$('#mb').setAttribute('aria-expanded',o)}
-function navReset(){buildMenu();const m=$('#menu');if(m.classList&&m.classList.remove)m.classList.remove('open')}
+let vfNavRoute=null;
+function navReset(){const route=location.hash||'#home',m=$('#menu');if(vfNavRoute===route&&m.querySelector('details.more'))return;buildMenu();vfNavRoute=route;m.classList.remove('open');$('#mb').setAttribute('aria-expanded','false')}
 /* campaigns */
 const FILT=['All','Treatment','Feeding','Animal Welfare','Education Support','Urgent','Recently Added','Fully Funded'];
 const fund=c=>c.target&&c.got>=c.target;
