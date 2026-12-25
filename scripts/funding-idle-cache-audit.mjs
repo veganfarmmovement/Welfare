@@ -24,18 +24,17 @@ try{
  await page.locator('#vf-funding-appeals .vf-funding-card').first().waitFor({state:'visible',timeout:15000});
  if(!(await page.locator('#vf-funding-appeals').innerText()).includes('Synthetic approved welfare appeal'))throw Error('Initial approved appeal not shown');
  await page.evaluate(()=>{location.hash='#about';});
- await page.locator('#app').getByText('About',{exact:false}).first().waitFor({state:'attached',timeout:10000}).catch(()=>{});
+ await page.waitForFunction(()=>!document.querySelector('#vf-funding-appeals'),null,{timeout:10000});
  const start=Date.now();
  await page.evaluate(()=>{location.hash='#funding';});
  await page.locator('#vf-funding-appeals .vf-funding-card').first().waitFor({state:'visible',timeout:10000});
  const cachedMs=Date.now()-start;
  if(calls<1)throw Error('No initial mocked public funding request');
  console.log('MEASURE synthetic cached approved funding card visible after revisit',cachedMs,'ms');
+ await page.waitForTimeout(650); // Let delayed revalidation finish before simulating a separate idle refresh.
  fail=true;
  await page.evaluate(()=>window.dispatchEvent(new Event('vf-public-idle-refresh')));
- await page.locator('#vf-funding-last-updated').getByText('Showing last loaded appeals',{exact:false}).waitFor({state:'attached',timeout:10000}).catch(async ()=>{
-  await page.waitForFunction(()=>document.querySelector('#vf-funding-last-updated')?.textContent?.includes('Showing last loaded appeals'),null,{timeout:10000});
- });
+ await page.waitForFunction(()=>document.querySelector('#vf-funding-last-updated')?.textContent?.includes('Showing last loaded appeals'),null,{timeout:10000});
  if(await page.locator('#vf-funding-appeals .vf-funding-card').count()!==1)throw Error('Failed background refresh deleted approved records');
  const originalSource=await page.evaluate(()=>[...document.scripts].filter(x=>x.src.includes('veganfarm-funding-dashboard.js')).map(x=>x.src));
  if(!originalSource.length)throw Error('Funding dashboard script missing');
