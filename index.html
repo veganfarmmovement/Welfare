@@ -1512,13 +1512,16 @@ currentUser().then(function(u){
   // Merge access requests with Auth profiles so both request-first and account-first members appear.
   window.vfLoadFounderMore=function(){
     return Promise.resolve(oldFounderLoad&&oldFounderLoad()).then(function(){
-      return client.from('team_access_requests').select('*').order('submitted_at',{ascending:false});
-    }).then(function(result){
+      return Promise.all([client.from('team_access_requests').select('*').order('submitted_at',{ascending:false}),client.auth.getSession()]);
+    }).then(function(loaded){
+      var result=loaded[0],sessionResult=loaded[1];
       if(result.error)throw result.error;
+      var sessionUser=sessionResult&&sessionResult.data&&sessionResult.data.session&&sessionResult.data.session.user;
+      var founderSessionEmail=window.vfRole==='founder'&&sessionUser?String(sessionUser.email||'').trim().toLowerCase():'';
       var profiles=TREQ.slice();
       var merged=(result.data||[]).map(function(req){
         var requestEmail=String(req.email||'').toLowerCase();
-        var isFounderEmail=requestEmail==='hdedhia22@gmail.com'||requestEmail==='veganfarmmovement@gmail.com';
+        var isFounderEmail=Boolean(founderSessionEmail&&requestEmail===founderSessionEmail);
         var profile=profiles.find(function(p){return String(p.email||'').toLowerCase()===requestEmail;});
         return {
           id:req.id,
@@ -2061,9 +2064,7 @@ currentUser().then(function(u){
     }
     if(name.length<3){show('Enter your full name.',true);return;}
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){show('Enter a valid email address.',true);return;}
-    if(email==='hdedhia22@gmail.com'||email==='veganfarmmovement@gmail.com'){
-      show('This is a Founder email. Please use Founder login.',true);return;
-    }
+    // Founder identity is never embedded in public code; role authorization is enforced server-side.
     if(button){button.disabled=true;button.textContent='Sending email...';}
     show('Checking your Team access and preparing your secure sign-in link...',false);
     var request=client.from('team_access_requests').insert({
