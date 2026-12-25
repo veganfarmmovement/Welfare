@@ -24,7 +24,7 @@ try{
   if(!src?.startsWith('https://www.openstreetmap.org/export/embed.html?'))throw Error('Unexpected geographic map source');
   const cta=page.locator('.vf-app-wrap:has(.vf-app-cta-grid)');
   await cta.waitFor({state:'visible',timeout:15000});
-  const colors=await cta.evaluate(e=>{const title=e.querySelector('.vf-app-title');const bg=getComputedStyle(e).backgroundColor;const fg=title?getComputedStyle(title).color:'';return {bg,fg}});
+  const colors=await cta.evaluate(e=>{const title=e.querySelector('.vf-app-title');const style=getComputedStyle(e);return {bg:style.backgroundColor,fg:title?getComputedStyle(title).color:null,headlineFound:!!title,body:e.innerText.slice(0,250)}});
   if(colors.fg!=='rgb(255, 255, 255)')throw Error('Application title is not white: '+JSON.stringify(colors));
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Homepage horizontal overflow at '+width);
   await page.goto(base+'#about',{waitUntil:'domcontentloaded'});
