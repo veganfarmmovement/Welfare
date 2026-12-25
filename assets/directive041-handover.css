@@ -151,3 +151,11 @@
 #app .vf41-gallery-grid a[href="#volunteer"] img{object-fit:cover;object-position:52% 42%}
 #app .vf41-gallery-grid a[href="#volunteer"]>span small{line-height:1.45;max-width:25ch}
 @media(max-width:600px){#app .vf41-page-hero:has(>img[src*="volunteer-branded-illustrative.avif"]){min-height:450px;align-items:flex-start;padding-top:36px;padding-bottom:65px}#app .vf41-page-hero:has(>img[src*="volunteer-branded-illustrative.avif"]) .vf41-page-photo{object-position:53% center}#app .vf41-page-hero:has(>img[src*="volunteer-branded-illustrative.avif"]):after{background:linear-gradient(180deg,rgba(8,35,23,.91),rgba(8,35,23,.58) 48%,rgba(8,35,23,.08) 82%)}}
+
+/* Directive 045 production CTA: explicit selector remains stable across template wrappers. */
+#app section.vf45-application-next-step{background-color:#153d30!important;color:#fff!important;border:1px solid #c5a66a!important;border-radius:16px!important;padding:clamp(26px,4vw,50px)!important;margin:38px auto!important;max-width:1120px!important;box-sizing:border-box!important}
+#app section.vf45-application-next-step .vf-app-eyebrow{color:#e2c58c!important}
+#app section.vf45-application-next-step h2.vf-app-title{color:#fff!important;opacity:1!important}
+#app section.vf45-application-next-step .vf-app-btn{background:#fff!important;color:#153d30!important}
+#app section.vf45-application-next-step .vf-app-btn.secondary{background:#c5a66a!important;color:#153d30!important}
+@media(max-width:480px){#app section.vf45-application-next-step{margin:22px 12px!important;padding:24px 18px!important}}
