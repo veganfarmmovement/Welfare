@@ -60,10 +60,12 @@ function other(id){
  root.insertAdjacentHTML('afterbegin',banner);
 }
 function staff(id){
- if(!/^admin(?:-|$)/.test(id)||root.querySelector('.vf41-admin-ribbon'))return;
+ if(!/^admin(?:-|$)/.test(id))return;
+ const host=root.querySelector('#vf-preview-demo-root .vf-demo-main')||root;
+ if(host.querySelector('.vf41-admin-ribbon'))return;
  const navs=[['Overview','admin'],['Financial Command Centre','admin-finance'],['Donations','admin-donations'],['Settlement Centre','admin-expenses'],['Audit History','admin-audit'],['Appeals','admin-cases'],['Team Workspace','team']];
  const el='<div class="vf41-admin-ribbon" role="navigation" aria-label="Founder workspace quick navigation"><strong>Founder Workspace · Financial & Appeal Operations</strong><nav>'+nav(navs)+'</nav></div>';
- root.insertAdjacentHTML('afterbegin',el);
+ host.insertAdjacentHTML('afterbegin',el);
 }
 let pending=false;
 function decorate(){
