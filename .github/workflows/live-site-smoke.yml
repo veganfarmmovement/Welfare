@@ -36,7 +36,8 @@ jobs:
           READY=0
           for attempt in $(seq 1 36); do
             if curl --fail --silent --show-error "${BASE_URL}?audit=${GITHUB_SHA}" -o /tmp/veganfarm-live.html 2>/dev/null \
-              && grep -q 'directive041-handover.js?v=047' /tmp/veganfarm-live.html; then
+              && grep -q 'directive041-handover.js?v=047' /tmp/veganfarm-live.html \
+              && grep -q 'anonymous-founder-release-2026-12-25' /tmp/veganfarm-live.html; then
               READY=1
               break
             fi
@@ -52,6 +53,16 @@ jobs:
               exit 1
             fi
           done
+      - name: Verify exact live Founder privacy release and retired portrait
+        env:
+          VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
+        run: |
+          node scripts/directive048-privacy-audit.mjs
+          node scripts/directive048-live-privacy.mjs
+      - name: Capture actual live Anonymous Founder screenshots at ten Chromium viewport widths
+        env:
+          VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
+        run: node scripts/directive048-anon-visual.mjs
       - name: Audit all live routes, forms, images and seven viewport widths
         env:
           VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
