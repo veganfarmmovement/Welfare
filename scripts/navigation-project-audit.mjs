@@ -24,6 +24,7 @@ try{
   if(await p.locator('.vf2-nav-cta:visible').count())throw Error('Duplicate header CTA remains');
   if(width<1100){
    await p.locator('#mb').click();
+   await p.waitForFunction(()=>{const el=document.querySelector('#mb'),menu=document.querySelector('#menu');return el?.getAttribute('aria-expanded')==='true'&&!!menu?.classList.contains('open');},null,{timeout:4000});
    const state=await p.locator('#mb').evaluate(el=>{
     const menu=document.querySelector('#menu');
     return {expanded:el.getAttribute('aria-expanded'),open:!!menu?.classList.contains('open')};
@@ -57,6 +58,18 @@ try{
   const proj=p.locator('#vf-grant-form select[name="project_category"]'),assist=p.locator('#vf-grant-form select[name="assistance_type"]');
   await proj.waitFor({state:'attached'});
   await p.locator('#vf-grant-email-form[data-bound="1"]').waitFor({state:'attached'});
+  await p.evaluate(()=>{window.vfSupabase.auth.signInWithOtp=async()=>({data:{},error:null});});
+  await p.locator('#vf-grant-email-form input[name=email]').fill('otp-test@example.com');
+  await p.locator('#vf-grant-email-form button[type=submit]').click();
+  await p.locator('#vf-grant-verify-form input[name=otp]').waitFor({state:'visible'});
+  await p.reload({waitUntil:'domcontentloaded'});
+  await p.locator('#vf-grant-verify-form input[name=otp]').waitFor({state:'visible'});
+  if(await p.locator('#vf-grant-otp-destination').textContent()!=='otp-test@example.com')throw Error('Pending OTP destination lost on reload');
+  if(await p.locator('#vf-grant-continue-panel').isVisible())throw Error('OTP restoration bypassed verification');
+  await p.locator('#vf-grant-change-email').click();
+  if(await p.locator('#vf-grant-verify-form').isVisible())throw Error('Change email did not clear OTP challenge');
+  console.log('PASS Fund Grant OTP challenge survives reload without bypass',width);
+
   for(const [project,choices] of [['Animal Welfare',['Animal medical treatment','Animal rescue']],['Education',['Education']],['Social Welfare',['Medical assistance','Food / ration assistance','Disability support','Other']]]){
    await proj.evaluate((e,project)=>{e.value=project;e.dispatchEvent(new Event('change',{bubbles:true}));},project);
    const opts=await assist.locator('option').allTextContents();
