@@ -120,12 +120,16 @@ async function handle(req: Request) {
   const action=safe(body.action,60);
   try {
     if(action==="list_funding_dashboard") {
-      const [caseResult,grantResult,donationResult]=await Promise.all([
+      const {error:educationEnsureError}=await db.from("education_monthly_appeals").upsert({month:currentMonth,target_amount:7000,status:"pending"},{onConflict:"month",ignoreDuplicates:true});
+      if(educationEnsureError) throw new Error("The monthly education appeal lifecycle could not be loaded.");
+      const [caseResult,grantResult,donationResult,expenseResult,educationRowsResult]=await Promise.all([
         db.from("rescue_cases").select("id,case_code,animal_name,animal_type,location,hospital,condition,medical_condition,treatment,treatment_status,description,kind,status,publication,target_amount,fundraising_target,urgent,photo_path,photo_url,created_at,updated_at,extra").in("publication",["published","archived"]).order("created_at",{ascending:false}).limit(150),
         db.from("fund_grant_applications").select("id,reference_code,assistance_type,city,state,amount_requested,amount_arranged,status,created_at,updated_at").in("status",["approved","assistance_provided"]).order("updated_at",{ascending:false}).limit(150),
-        db.from("donations").select("id,donor_name,show_name,amount,gross_amount,operating_allocation,category,target_label,case_id,fund_grant_application_id,created_at,verified_at").eq("status","verified").order("verified_at",{ascending:false}).limit(5000)
+        db.from("donations").select("id,donor_name,show_name,amount,gross_amount,operating_allocation,category,target_label,case_id,fund_grant_application_id,created_at,verified_at").eq("status","verified").order("verified_at",{ascending:false}).limit(5000),
+        db.from("expenses").select("id,case_id,amount,category,expense_date,status").eq("status","approved").not("case_id","is",null).order("expense_date",{ascending:false}).limit(10000),
+        db.from("education_monthly_appeals").select("month,target_amount,status,created_at,reviewed_at").order("month",{ascending:false}).limit(120)
       ]);
-      if(caseResult.error||grantResult.error||donationResult.error) throw new Error("The approved funding dashboard could not be loaded.");
+      if(caseResult.error||grantResult.error||donationResult.error||expenseResult.error||educationRowsResult.error) throw new Error("The approved funding dashboard could not be loaded.");
       const donations=donationResult.data||[];
       const byCase=new Map<string,Record<string,unknown>[]>(),byGrant=new Map<string,Record<string,unknown>[]>(),byTarget=new Map<string,Record<string,unknown>[]>();
       const add=(map:Map<string,Record<string,unknown>[]>,key:string,row:Record<string,unknown>)=>{if(!key)return;const group=map.get(key)||[];group.push(row);map.set(key,group);};
@@ -134,6 +138,8 @@ async function handle(req: Request) {
         add(byGrant,String(donation.fund_grant_application_id||""),donation);
         add(byTarget,safe(donation.target_label,120),donation);
       }
+      const expensesByCase=new Map<string,Record<string,unknown>[]>();
+      for(const expense of expenseResult.data||[]) add(expensesByCase,String(expense.case_id||""),expense);
       const caseDonations=(row:Record<string,unknown>,label:string)=>[
         ...(byCase.get(String(row.id||""))||[]),
         ...(byTarget.get(label)||[]).filter(d=>!d.case_id&&!d.fund_grant_application_id)
@@ -153,8 +159,12 @@ async function handle(req: Request) {
         return {donor:d.show_name===true?safe(d.donor_name,80)||"Supporter":"Anonymous",gross_amount:gross,operating_allocation:operating,appeal_amount:net,legacy_amount:hasSplit?0:gross,allocation_status:hasSplit?"80_20_applied":"legacy_allocation_not_recorded",category:safe(d.category,80),target_label:safe(d.target_label,120),created_at:d.verified_at||d.created_at};
       };
       const caseCards=[];
+      const seenCaseKeys=new Set<string>();
       for(const row of caseResult.data||[]) {
         if(row.publication==="archived" && !(row.extra && row.extra.completed===true)) continue;
+        const uniqueCaseKey=String(row.id||row.case_code||"");
+        if(!uniqueCaseKey||seenCaseKeys.has(uniqueCaseKey)) continue;
+        seenCaseKeys.add(uniqueCaseKey);
         const isMonthlyFeeding=/feeding/i.test(String(row.kind||""));
         const monthlyLabel=isMonthlyFeeding?"VF-MONTHLY-FEEDING-"+safe(row.case_code,40)+"-"+currentMonth:"";
         const linked=isMonthlyFeeding?(byTarget.get(monthlyLabel)||[]):caseDonations(row,safe(row.case_code,120));
@@ -174,7 +184,38 @@ async function handle(req: Request) {
           else photo=await signed("case-photos",stored,3600)||await signed("rescue-case-photos",stored,3600)||"";
         }
         if(!photo) photo=safe(row.photo_url,1000);
-        caseCards.push({id:row.id,reference:row.case_code||"",case_code:row.case_code||"",title:row.animal_name||"Animal welfare appeal",type:row.kind||"Treatment",animal_type:row.animal_type||"Animal",location:row.location||"",hospital:row.hospital||"",condition:row.medical_condition||row.condition||"",description:"",status:row.status||"Published",target_amount:isMonthlyFeeding?Number(row.extra&&row.extra.monthly_target_amount)||Number(row.target_amount||row.fundraising_target)||0:Number(row.target_amount||row.fundraising_target)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:photo,urgent:row.urgent===true,created_at:row.created_at,pending_amount:Number(row.extra&&row.extra.pending_amount)||0,completed_amount:recordedRaised>0?recordedRaised:Number(row.extra&&row.extra.completed_amount)||0,completed_amount_source:recordedRaised>0?"verified_donations":(Number(row.extra&&row.extra.completed_amount)>0?"founder_recorded":"unavailable"),completed_gross_amount:row.extra&&row.extra.completed===true?gross:0,completed_operating_allocation:row.extra&&row.extra.completed===true?operating:0,completed_at:row.extra&&row.extra.completed_at||null,support_completed:row.extra&&row.extra.completed===true||/^(completed|recovered|closed)$/i.test(String(row.status||"")),completed:row.extra&&row.extra.completed===true||/^(completed|recovered|closed)$/i.test(String(row.status||"")),treatment_completed:row.extra&&row.extra.treatment_completed===true||/^(completed|recovered)$/i.test(String(row.treatment_status||"")),photo_is_illustrative:row.extra&&row.extra.image_is_illustrative===true,target_label:isMonthlyFeeding?monthlyLabel:(row.case_code||""),support_category:"Animal Welfare",monthly:isMonthlyFeeding,support_frequency:isMonthlyFeeding?"Monthly":"One-time",month:currentMonth,donors:monthlyDonors(linked)});
+        const completed=row.extra&&row.extra.completed===true||/^(completed|recovered|closed)$/i.test(String(row.status||""));
+        const approvedCaseExpenses=completed?(expensesByCase.get(String(row.id||""))||[]):[];
+        const completedExpenseTotal=approvedCaseExpenses.reduce((n,e)=>n+(Number(e.amount)||0),0);
+        const expenseCategories=new Map<string,{amount:number,count:number}>();
+        approvedCaseExpenses.forEach(e=>{const key=safe(e.category,80)||"Other approved expense";const v=expenseCategories.get(key)||{amount:0,count:0};v.amount+=Number(e.amount)||0;v.count++;expenseCategories.set(key,v);});
+        const impactSource=safe(row.extra&&row.extra.impact_source_url,1200);
+        const instagramUrl=/^https:\/\/(?:www\.)?instagram\.com\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/?(?:\?.*)?$/.test(impactSource)?impactSource:"";
+        const storageHost=URL.replace(/^https?:\\/\\//,"").split("/")[0];
+        const publicMedia=(Array.isArray(row.extra&&row.extra.impact_media_urls)?row.extra.impact_media_urls:[]).map((v:unknown)=>safe(v,1500)).filter((v:string)=>{
+          try{const u=new globalThis.URL(v);const sameStorage=u.hostname===storageHost&&u.pathname.startsWith("/storage/v1/object/public/")&&!u.search;const pages=u.hostname==="veganfarmmovement.github.io"&&u.pathname.startsWith("/Welfare/assets/")&&!u.search;return u.protocol==="https:"&&(sameStorage||pages);}catch(_){return false;}
+        }).slice(0,8).map((url:string)=>({url,type:/\\.(mp4|webm|mov)(?:$|\\?)/i.test(url)?"video":"image"}));
+        caseCards.push({
+          id:row.id,reference:row.case_code||"",case_code:row.case_code||"",title:row.animal_name||"Animal welfare appeal",
+          type:row.kind||"Treatment",animal_type:row.animal_type||"Animal",location:row.location||"",hospital:row.hospital||"",
+          condition:row.medical_condition||row.condition||"",treatment:safe(row.treatment,1200),description:safe(row.description,2500),
+          status:row.status||"Published",target_amount:isMonthlyFeeding?Number(row.extra&&row.extra.monthly_target_amount)||Number(row.target_amount||row.fundraising_target)||0:Number(row.target_amount||row.fundraising_target)||0,
+          raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:photo,urgent:row.urgent===true,created_at:row.created_at,
+          pending_amount:Number(row.extra&&row.extra.pending_amount)||0,completed_amount:recordedRaised>0?recordedRaised:Number(row.extra&&row.extra.completed_amount)||0,
+          completed_amount_source:recordedRaised>0?"verified_donations":(Number(row.extra&&row.extra.completed_amount)>0?"founder_recorded":"unavailable"),
+          completed_gross_amount:completed?gross:0,completed_project_allocated_amount:completed?recordedRaised:0,
+          completed_operating_allocation:completed?operating:0,completed_expense_total:completed?completedExpenseTotal:null,
+          completed_expense_records:completed?approvedCaseExpenses.length:0,
+          completed_expense_categories:Array.from(expenseCategories.entries()).map(([category,v])=>({category,amount:v.amount,records:v.count})),
+          completed_balance:completed&&approvedCaseExpenses.length?recordedRaised-completedExpenseTotal:null,
+          completed_balance_status:!completed?"not_applicable":!approvedCaseExpenses.length?"not_recorded":recordedRaised>completedExpenseTotal?"balance_remaining":recordedRaised<completedExpenseTotal?"additional_expense":"settled",
+          completed_at:row.extra&&row.extra.completed_at||null,support_completed:completed,completed:completed,
+          treatment_completed:row.extra&&row.extra.treatment_completed===true||/^(completed|recovered)$/i.test(String(row.treatment_status||"")),
+          outcome:safe(row.extra&&row.extra.public_outcome,500)||safe(row.treatment_status||row.status,120),
+          photo_is_illustrative:row.extra&&row.extra.image_is_illustrative===true,instagram_url:instagramUrl,public_media:publicMedia,
+          target_label:isMonthlyFeeding?monthlyLabel:(row.case_code||""),support_category:"Animal Welfare",monthly:isMonthlyFeeding,
+          support_frequency:isMonthlyFeeding?"Monthly":"One-time",month:currentMonth,donors:monthlyDonors(linked)
+        });
       }
       const grantCards=(grantResult.data||[]).map(row=>{
         const linked=grantDonations(row,safe(row.reference_code,120));
@@ -185,15 +226,33 @@ async function handle(req: Request) {
         return {id:row.id,reference:row.reference_code||"",title:row.assistance_type||"Fund Grant appeal",type:row.assistance_type||"Other assistance",appeal_kind:"Fund Grant",location:[row.city,row.state].filter(Boolean).join(", "),description:"An assistance request reviewed and approved by VEGANFARM. Personal and supporting-document details remain private.",status:row.status,target_amount:Number(row.amount_requested)||0,raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:"",urgent:false,created_at:row.created_at,completed_amount:Number(row.amount_arranged)||0,completed:row.status==="assistance_provided",target_label:row.reference_code||"",support_category:"Human Welfare",donors:monthlyDonors(linked)};
       });
       const teacherTargetLabel="VF-MONTHLY-AASHRAM-TEACHER-"+currentMonth;
-      const teacherDonations=byTarget.get(teacherTargetLabel)||[];
-      const teacherCard={id:"monthly-aashram-teacher",reference:teacherTargetLabel,title:"Aashram English-Speaking Classes — Teacher Salary",type:"Education",appeal_kind:"Monthly Education",location:"Maratha Aashram, Virar",description:"Help cover one month of the teacher's salary for free English-speaking classes. Students attend without fees. This appeal renews automatically at the start of each month; only verified donations for the current month are counted.",status:"Founder-approved monthly appeal",target_amount:7000,raised_amount:creditedRaised(teacherDonations),photo_url:"",urgent:false,created_at:new Date().toISOString(),completed:false,target_label:teacherTargetLabel,support_category:"Human Welfare",monthly:true,month:currentMonth,donors:monthlyDonors(teacherDonations)};
+      const educationDonations=donations.filter(d=>/^VF-MONTHLY-AASHRAM-TEACHER-\d{4}-\d{2}$/.test(safe(d.target_label,120))&&!d.case_id&&!d.fund_grant_application_id);
+      const educationByMonth=new Map<string,Record<string,unknown>[]>();
+      for(const d of educationDonations){const month=safe(d.target_label,120).slice("VF-MONTHLY-AASHRAM-TEACHER-".length);add(educationByMonth,month,d);}
+      const educationApprovalByMonth=new Map<string,Record<string,unknown>>();
+      for(const row of educationRowsResult.data||[]) educationApprovalByMonth.set(String(row.month),row);
+      const educationMonths=new Set<string>([...educationByMonth.keys(),...educationApprovalByMonth.keys(),currentMonth]);
+      const educationHistory=Array.from(educationMonths).sort().map(month=>{
+        const rows=educationByMonth.get(month)||[],approval=educationApprovalByMonth.get(month);
+        const raised=creditedRaised(rows),grossReceived=rows.reduce((n,d)=>n+(d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.gross_amount)||0):(Number(d.amount)||0)),0);
+        const target=Number(approval&&approval.target_amount)||7000;
+        return {month,target_amount:target,status:safe(approval&&approval.status,20)||"historical",raised_amount:raised,gross_amount:grossReceived,remaining_amount:Math.max(0,target-raised),verified_contributions:rows.length,progress_percent:target?Math.min(100,Math.round(raised/target*100)):0,reviewed_at:approval&&approval.reviewed_at||null};
+      });
+      const currentEducation=educationHistory.find(x=>x.month===currentMonth)||{month:currentMonth,target_amount:7000,status:"pending",raised_amount:0,gross_amount:0,remaining_amount:7000,verified_contributions:0,progress_percent:0};
+      const teacherDonations=educationByMonth.get(currentMonth)||[];
+      const teacherCard={id:"monthly-aashram-teacher",reference:teacherTargetLabel,title:"Free English-Speaking Classes — Monthly Teacher Support",type:"Education",appeal_kind:"Monthly Education",location:"Maratha Aashram, Virar",description:"Support one month of the teacher cost for free in-person English-speaking classes. Students attend without fees. Only verified contributions are included in progress.",status:"Founder-approved monthly appeal",target_amount:7000,raised_amount:creditedRaised(teacherDonations),gross_amount:currentEducation.gross_amount,verified_contributions:teacherDonations.length,photo_url:"",urgent:false,created_at:(educationApprovalByMonth.get(currentMonth)&&educationApprovalByMonth.get(currentMonth).created_at)||currentMonth+"-01T00:00:00+05:30",completed:false,target_label:teacherTargetLabel,support_category:"Human Welfare",monthly:true,month:currentMonth,donors:monthlyDonors(teacherDonations)};
       const all=donations.map(cleanDonation);
       const splitDonations=donations.filter(d=>d.gross_amount!==null&&d.gross_amount!==undefined);
       const legacyAmount=donations.filter(d=>d.gross_amount===null||d.gross_amount===undefined).reduce((n,d)=>n+(Number(d.amount)||0),0);
       const totalGross=splitDonations.reduce((n,d)=>n+(Number(d.gross_amount)||0),0);
       const totalProject=splitDonations.reduce((n,d)=>n+(Number(d.amount)||0),0);
       const totalOperating=splitDonations.reduce((n,d)=>n+(Number(d.operating_allocation)||0),0);
-      return reply({ok:true,appeals:[teacherCard,...caseCards,...grantCards].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()),donations:all.slice(0,30),totals:{gross_amount:totalGross,appeal_amount:totalProject,operating_allocation:totalOperating,legacy_verified_amount:legacyAmount,verified_donations:donations.length,split_donations:splitDonations.length},generated_at:new Date().toISOString()});
+      const approvedTeacherAppeal=currentEducation.status==="approved"?[teacherCard]:[];
+      const completedCases=caseCards.filter(c=>c.completed);
+      const completedCasesWithExpenses=completedCases.filter(c=>Number(c.completed_expense_records)>0);
+      const completedExpenseTotal=completedCasesWithExpenses.reduce((n,c)=>n+(Number(c.completed_expense_total)||0),0);
+      const maximumCompletedCaseExpense=completedCasesWithExpenses.reduce((n,c)=>Math.max(n,Number(c.completed_expense_total)||0),0);
+      return reply({ok:true,appeals:[...approvedTeacherAppeal,...caseCards,...grantCards].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()),monthly_education:{...currentEducation,approved:currentEducation.status==="approved",history:educationHistory.slice().reverse()},impact_totals:{completed_cases:completedCases.length,completed_cases_with_approved_expenses:completedCasesWithExpenses.length,aggregate_completed_case_expenditure:completedExpenseTotal,maximum_single_completed_case_expenditure:maximumCompletedCaseExpense,expense_coverage:"approved_expenses_only"},donations:all.slice(0,30),totals:{gross_amount:totalGross,appeal_amount:totalProject,operating_allocation:totalOperating,legacy_verified_amount:legacyAmount,verified_donations:donations.length,split_donations:splitDonations.length},generated_at:new Date().toISOString()});
     }
 
     if(action==="list_adoptions") {
