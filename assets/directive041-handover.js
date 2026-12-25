@@ -64,7 +64,7 @@ function staff(id){
  const host=root.querySelector('#vf-preview-demo-root .vf-demo-main')||root;
  if(host.querySelector('.vf41-admin-ribbon'))return;
  const navs=[['Overview','admin'],['Financial Command Centre','admin-finance'],['Donations','admin-donations'],['Settlement Centre','admin-expenses'],['Audit History','admin-audit'],['Appeals','admin-cases'],['Team Workspace','team']];
- const el='<div class="vf41-admin-ribbon" role="navigation" aria-label="Founder workspace quick navigation"><strong>Founder Workspace · Financial & Appeal Operations</strong><nav>'+nav(navs)+'</nav></div>';
+ const el='<div class="vf41-admin-ribbon" role="navigation" aria-label="Founder workspace quick navigation"><strong>Founder Workspace · Financial & Appeal Operations</strong><div class="vf41-quicklinks">'+nav(navs)+'</div></div>';
  host.insertAdjacentHTML('afterbegin',el);
 }
 function restoreProjectEditorial(id){
