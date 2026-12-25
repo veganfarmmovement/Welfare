@@ -84,7 +84,8 @@
         var donors=Array.isArray(a.donors)?a.donors:[];
         var category=a.support_category||(/education|school|learning/i.test(String(a.type||''))?'Human Welfare':'Animal Welfare');
         var targetLabel=String(a.target_label||a.reference||'');
-        var shareMessage='Please support '+String(a.title||'this VEGANFARM appeal')+'. Need: '+money(target)+'. Raised: '+money(raised)+'. Remaining: '+money(remaining)+'. '+(a.location?'Location: '+a.location+'. ':'')+'See the appeal and contribute: https://veganfarmmovement.github.io/Welfare/#funding';
+        var appealUrl=a.appeal_kind==='Monthly Education'?'https://veganfarmmovement.github.io/Welfare/appeals/aashram-education/':'https://veganfarmmovement.github.io/Welfare/#funding';
+        var shareMessage='Please support '+String(a.title||'this VEGANFARM appeal')+'. Need: '+money(target)+'. Raised: '+money(raised)+'. Remaining: '+money(remaining)+'. '+(a.location?'Location: '+a.location+'. ':'')+'See the appeal and contribute: '+appealUrl;
         var shareHref='https://wa.me/?text='+encodeURIComponent(shareMessage);
         var progress=target?Math.min(100,Math.round(raised/target*100)):0;
         return '<article class="vf-funding-card">'+(a.photo_url?'<div class="vf-funding-card-image"><img src="'+esc(a.photo_url)+'" alt="'+esc(a.title)+'" loading="lazy" decoding="async"></div>':'')+
