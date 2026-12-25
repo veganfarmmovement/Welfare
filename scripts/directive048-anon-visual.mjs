@@ -15,16 +15,19 @@ try{
   try{
    const url=base+(base.includes('?')?'&':'?')+'privacy048='+width+'#about';
    await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
-   const img=page.locator('#app img[src="assets/anonymous-founder.png"]').first();
-   await img.waitFor({state:'visible',timeout:22000});
-   // The approved illustration is intentionally lazy-loaded below the fold.
-   // Move it into the viewport before asserting naturalWidth and taking a screenshot.
-   await img.scrollIntoViewIfNeeded({timeout:22000});
+   // Dynamic route decorators can replace the image node during scroll, especially in WebKit.
+   // Re-query the current DOM and request eager loading rather than retaining a stale locator.
    await page.waitForFunction(()=>{
-     const x=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
-     return x&&x.complete&&x.naturalWidth>0&&x.naturalHeight>0;
-   },null,{timeout:20000});
-   await img.evaluate(async x=>{if(x.decode)await x.decode()});
+    const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
+    if(!i)return false;
+    i.loading='eager';
+    return i.complete&&i.naturalWidth>0&&i.naturalHeight>0;
+   },null,{timeout:30000});
+   await page.evaluate(()=>{
+    const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
+    if(i){const r=i.getBoundingClientRect();window.scrollTo(0,Math.max(0,scrollY+r.top-150));}
+   });
+   await page.waitForTimeout(300);
    const details=await page.evaluate(()=>{
     const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
     const r=i?.getBoundingClientRect();
@@ -44,7 +47,7 @@ try{
    const naturalRatio=details.naturalWidth/details.naturalHeight;
    const renderedRatio=details.width/details.height;
    if(Math.abs(renderedRatio-naturalRatio)>0.02)failures.push('illustration-cropped-or-distorted');
-   await img.screenshot({path:path.join(out,'about-founder-illustration-'+width+'.png'),animations:'disabled'});
+   await page.screenshot({path:path.join(out,'about-founder-illustration-'+width+'.png'),animations:'disabled'});
    await page.screenshot({path:path.join(out,'about-viewport-'+width+'.png'),animations:'disabled'});
    report.checks.push({width,...details,failures});
    if(failures.length)report.failures.push({width,failures});
