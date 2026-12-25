@@ -55,6 +55,8 @@ jobs:
           node --check assets/veganfarm-luxury-cinematic.js
           node --check assets/veganfarm-founder-admin.js
           node --check assets/veganfarm-public-applications.js
+          node --check assets/veganfarm-directive065.js
+          node --check scripts/directive065-logic-audit.mjs
           node --check assets/veganfarm-project-routing.js
           node --check scripts/navigation-project-audit.mjs
           node --check scripts/funding-idle-cache-audit.mjs
@@ -85,6 +87,8 @@ jobs:
         run: node scripts/funding-idle-cache-audit.mjs
       - name: Test routes, seven viewport widths, language direction and access gate
         run: node scripts/browser-audit.mjs
+      - name: Test Directive 065 IST month, financial balance and case classification logic
+        run: node scripts/directive065-logic-audit.mjs
       - name: Test public forms with mocked Supabase responses
         run: node scripts/public-form-smoke.mjs
       - name: Test adoption share links open only the selected animal
