@@ -88,5 +88,6 @@ if(!document.getElementById('vf-directive065-style')){var st=document.createElem
 P.impact=function(){bind();setTimeout(loadImpact,100);return impactMarkup();};
 P.education=function(){bind();setTimeout(loadEducation,100);return educationMarkup();};
 bind();
+if((location.hash==='#education'||location.hash==='#impact')&&typeof go==='function')setTimeout(function(){go(true);},0);
 window.VFDirective065={indiaMonth:indiaMonth,monthText:monthText,progress:progress,balanceSummary:balanceSummary,caseCategories:caseCategories};
 })();
