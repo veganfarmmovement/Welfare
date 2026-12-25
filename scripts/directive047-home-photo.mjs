@@ -31,7 +31,7 @@ try {
       await page.locator('#app .vf-lx-home .vf41-hero-figure img').evaluate(async (img) => { if (img.decode) await img.decode(); });
       await page.waitForFunction(()=>{
         const launch=document.querySelector('#vf-help-launch');
-        return !!launch&&getComputedStyle(launch).visibility==='hidden'&&getComputedStyle(launch).pointerEvents==='none';
+        const top=document.querySelector('#vf-back-top');return !!launch&&getComputedStyle(launch).visibility==='hidden'&&getComputedStyle(launch).pointerEvents==='none'&&(!top||(getComputedStyle(top).visibility==='hidden'&&getComputedStyle(top).pointerEvents==='none'));
       },null,{timeout:10000});
       await page.evaluate(async () => { if (document.fonts?.ready) await document.fonts.ready; });
       await page.waitForTimeout(1250);
@@ -95,7 +95,7 @@ try {
       await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
       await page.waitForFunction(()=>{
         const launch=document.querySelector('#vf-help-launch');
-        return !!launch&&getComputedStyle(launch).visibility!=='hidden';
+        const top=document.querySelector('#vf-back-top');return !!launch&&getComputedStyle(launch).visibility!=='hidden'&&(!top||getComputedStyle(top).visibility!=='hidden');
       },null,{timeout:10000});
       report.checks.push({ width, ...check, issues });
       if (issues.length) report.issues.push({ width, issues });
