@@ -1,8 +1,8 @@
 name: Isolated downloadable website preview
 on:
   push:
-    branches: [welfare-development-sprint-01, welfare-directive-036-integration, welfare-directive-037-visible-impact, welfare-directive-038-visible-trust, welfare-directive-039-visible-website-finance]
-    paths: ['.github/workflows/sprint01-preview.yml','scripts/build-isolated-preview.mjs','scripts/preview-shim.js','scripts/preview-browser.mjs','scripts/preview-demo.js','scripts/preview-demo.css','index.html','assets/veganfarm-founder-admin.js','assets/veganfarm-founder-admin.css','assets/veganfarm-luxury-cinematic.js','scripts/preview-browser.mjs','scripts/settlement-dashboard-browser.mjs','scripts/directive037-demo-browser.mjs','scripts/directive037-before-after.mjs']
+    branches: [welfare-development-sprint-01, welfare-directive-036-integration, welfare-directive-037-visible-impact, welfare-directive-038-visible-trust, welfare-directive-039-visible-website-finance, welfare-directive-041-presentation-handover]
+    paths: ['.github/workflows/sprint01-preview.yml','scripts/build-isolated-preview.mjs','scripts/preview-shim.js','scripts/preview-browser.mjs','scripts/preview-demo.js','scripts/preview-demo.css','index.html','assets/veganfarm-founder-admin.js','assets/veganfarm-founder-admin.css','assets/veganfarm-luxury-cinematic.js','scripts/preview-browser.mjs','scripts/settlement-dashboard-browser.mjs','scripts/directive037-demo-browser.mjs','scripts/directive037-before-after.mjs','assets/directive041-handover.css','assets/directive041-handover.js','scripts/directive041-fetch-photos.mjs','scripts/directive041-browser.mjs']
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,7 @@ jobs:
         with:
           persist-credentials: false
       - run: node scripts/build-isolated-preview.mjs
+      - run: node scripts/directive041-fetch-photos.mjs
       - run: |
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
@@ -36,6 +37,7 @@ jobs:
           exit 1
       - run: node scripts/directive037-before-after.mjs
       - run: node scripts/preview-browser.mjs
+      - run: node scripts/directive041-browser.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with:
