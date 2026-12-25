@@ -66,7 +66,7 @@ try {
         };
       });
       const issues = [];
-      if (check.src !== 'assets/directive041/photos/dog-care.jpg') issues.push('original-dog-photo-not-loaded');
+      if (check.src !== 'assets/directive041/photos/adoption.jpg') issues.push('original-dog-photo-not-loaded');
       if (check.pictureCount !== 1) issues.push('unexpected-home-hero-picture-count');
       if (!check.quote?.includes('Saving one innocent life') || !check.quote.includes('humanity still exists')) issues.push('founder-quote-changed');
       if (check.imageWidth < 100 || check.imageHeight < 100) issues.push('image-too-small-or-hidden');
