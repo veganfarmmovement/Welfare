@@ -27,7 +27,10 @@ try{
     const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
     if(i){const r=i.getBoundingClientRect();window.scrollTo(0,Math.max(0,scrollY+r.top-150));}
    });
-   await page.waitForTimeout(300);
+   await page.waitForFunction(()=>{
+    const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
+    return !!i&&i.complete&&i.naturalWidth>0&&getComputedStyle(i).objectFit==='contain';
+   },null,{timeout:14000});
    const details=await page.evaluate(()=>{
     const i=document.querySelector('#app img[src="assets/anonymous-founder.png"]');
     const r=i?.getBoundingClientRect();
