@@ -67,3 +67,7 @@
 #app .vf41-gallery .vf41-page-kicker{color:#dab97c!important}
 #app .vf41-gallery-grid img{display:block!important;opacity:1!important;visibility:visible!important}
 #app .vf-lx-appeal-detail>img{width:100%;max-height:400px;object-fit:cover;border-radius:8px}
+
+/* The photographed section hero replaces the older, duplicated text-only heading. */
+#app > .vf41-page-hero + .sec.head{display:none!important}
+#app > .vf41-page-hero + .sec.head + .sec{padding-top:clamp(24px,4vw,56px)!important}
