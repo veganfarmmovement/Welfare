@@ -41,8 +41,15 @@ try{
  assert.match(await page.locator('#vf065-education-history').innerText(),/November 2026/);
  assert.match(await page.locator('#vf065-education-history').innerText(),/December 2026/);
  assert.ok((await page.locator('#vf065-whatsapp-share').getAttribute('href')).includes('wa.me'));
-
  assert.equal(await page.locator('[data-vf065-support]').count(),1);
+ await page.context().grantPermissions(['clipboard-read','clipboard-write']).catch(()=>{});
+ await page.locator('[data-vf065-copy]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-vf065-copy]')?.textContent==='Copied',null,{timeout:4000});
+ await page.locator('[data-vf065-support]').click();
+ await page.waitForFunction(()=>location.hash==='#donate',null,{timeout:5000});
+ await page.locator('#tg').waitFor({state:'visible',timeout:10000});
+ await page.waitForFunction(()=>document.getElementById('tg')?.value==='VF-MONTHLY-AASHRAM-TEACHER-2026-12',null,{timeout:5000});
+ await page.evaluate(()=>{location.hash='#education';});
  await page.evaluate(()=>{window.__vf065Fixture.monthly_education.status='pending';window.__vf065Fixture.monthly_education.approved=false;location.hash='#home';});
  await page.waitForTimeout(150);
  await page.evaluate(()=>{location.hash='#education';});
