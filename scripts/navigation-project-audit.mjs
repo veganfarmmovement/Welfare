@@ -30,14 +30,22 @@ try{
    });
    if(state.expanded!=='true'||!state.open)throw Error('Mobile Menu button did not open navigation '+width+': '+JSON.stringify(state));
   }
-  const moreSummary=p.locator('#menu details.more summary');
-  const moreState=await moreSummary.evaluate(el=>{
-   const menu=el.closest('#menu'),r=el.getBoundingClientRect(),m=menu.getBoundingClientRect(),cs=getComputedStyle(el),ms=getComputedStyle(menu);
+  await p.waitForFunction(()=>{
+   const menu=document.querySelector('#menu'),summary=menu?.querySelector('details.more summary');
+   if(!menu||!summary)return false;
+   const r=summary.getBoundingClientRect(),cs=getComputedStyle(summary),ms=getComputedStyle(menu);
+   const animations=menu.getAnimations({subtree:true});
+   return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&ms.display!=='none'&&ms.visibility!=='hidden'&&animations.every(a=>a.playState!=='running');
+  },null,{timeout:10000});
+  const moreState=await p.evaluate(()=>{
+   const menu=document.querySelector('#menu'),summary=menu?.querySelector('details.more summary');
+   if(!menu||!summary)return {missing:true};
+   const r=summary.getBoundingClientRect(),m=menu.getBoundingClientRect(),cs=getComputedStyle(summary),ms=getComputedStyle(menu);
    return {menuClass:menu.className,menuDisplay:ms.display,menuVisibility:ms.visibility,menuRect:{x:m.x,y:m.y,width:m.width,height:m.height},summaryDisplay:cs.display,summaryVisibility:cs.visibility,summaryRect:{x:r.x,y:r.y,width:r.width,height:r.height}};
   });
   console.log('MORE MENU RENDER STATE',width,JSON.stringify(moreState));
-  if(moreState.summaryRect.width<1||moreState.summaryRect.height<1||moreState.summaryVisibility==='hidden'||moreState.menuDisplay==='none'||moreState.menuVisibility==='hidden')throw Error('More menu is not visibly rendered '+width+': '+JSON.stringify(moreState));
-  await moreSummary.evaluate(el=>el.click());
+  if(moreState.missing||moreState.summaryRect.width<1||moreState.summaryRect.height<1||moreState.summaryVisibility==='hidden'||moreState.menuDisplay==='none'||moreState.menuVisibility==='hidden')throw Error('More menu is not visibly rendered '+width+': '+JSON.stringify(moreState));
+  await p.evaluate(()=>document.querySelector('#menu details.more summary')?.click());
   await p.waitForFunction(()=>document.querySelector('#menu details.more')?.open===true,null,{timeout:3000});
   if(!(await p.locator('#menu details.more').evaluate(el=>el.open)))throw Error('More does not open '+width);
   if(!(await p.locator('#menu details.more .mp a').count()===4))throw Error('More not four items');
