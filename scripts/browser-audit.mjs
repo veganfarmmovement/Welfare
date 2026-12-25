@@ -56,13 +56,13 @@ try{
     if(!item.loaded)report.errors.push({type:'blank-route',route,width});
     if(route==='home'){
      item.navigation=await page.evaluate(()=>{const menu=document.querySelector('#menu');const primary=Array.from(menu?.children||[]).filter(el=>el.tagName==='A').map(el=>el.textContent.trim());const more=Array.from(menu?.querySelectorAll('details.more .mp a')||[]).map(el=>el.textContent.trim());return {primary,more};});
-     const requiredPrimary=['Home','About','Rescue Cases','Appeals','Impact','Stories'];
+     const requiredPrimary=['Home','About','Appeals','Impact'];
      const missingPrimary=requiredPrimary.filter(x=>!item.navigation.primary.includes(x));
-     const forbiddenPrimary=['Transparency','Projects','Education','Animal Adoption','Adoption','Fund Grant','Funding Dashboard','Team Access','Admin Access'];
+     const forbiddenPrimary=['Rescue Cases','Stories','Transparency','Projects','Education','Animal Adoption','Adoption','Fund Grant','Funding Dashboard','Team Access','Admin Access'];
      const exposedPrimary=forbiddenPrimary.filter(x=>item.navigation.primary.includes(x));
-     const requiredMore=['Animal Welfare Appeals','Aashram Education Appeals','Social Welfare Appeals','Animal Adoption','Fund Grant','Funding Dashboard','Team Access','Admin Access','Financial Transparency'];
+     const requiredMore=['Team Access','Admin Access','Adoption','Fund Grant'];
      const missingMore=requiredMore.filter(x=>!item.navigation.more.includes(x));
-     if(missingPrimary.length||exposedPrimary.length||missingMore.length)report.errors.push({type:'primary-navigation-structure-failed',missingPrimary,exposedPrimary,missingMore,actual:item.navigation});
+     if(missingPrimary.length||exposedPrimary.length||missingMore.length||item.navigation.primary.length!==4||item.navigation.more.length!==4||item.navigation.primary.some((x,i)=>x!==requiredPrimary[i])||item.navigation.more.some((x,i)=>x!==requiredMore[i]))report.errors.push({type:'primary-navigation-structure-failed',missingPrimary,exposedPrimary,missingMore,actual:item.navigation});
     }
     if(['appeals','animal-welfare-appeals','aashram-education-appeals','social-welfare-appeals'].includes(route)){
      const body=await page.locator('#app').innerText();

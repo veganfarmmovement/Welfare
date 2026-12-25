@@ -91,3 +91,28 @@
 #app .vf43-social-photo-strip figcaption{position:absolute;bottom:0;left:0;right:0;color:#fff;font:700 clamp(15px,2vw,22px)/1.3 Arial,sans-serif;background:linear-gradient(transparent,#09281ef5);padding:36px 22px 18px}
 #app .vf43-social-photo-strip figcaption small{display:block;font:500 11px/1.5 Arial,sans-serif;letter-spacing:.02em;margin-top:5px;color:#f1deba}
 @media(max-width:600px){#app .vf43-volunteer-mark{right:10px;top:10px;width:120px;padding:8px 6px}#app .vf43-volunteer-mark .vf43-shirt-icon{width:55px;height:47px}#app .vf43-volunteer-mark b{font-size:10px}#app .vf43-volunteer-mark small{font-size:8px}#app .vf43-fund-mark{right:12px;top:12px;padding:9px 11px}#app .vf43-social-photo-strip{grid-template-columns:1fr;padding:0 14px;gap:12px;margin:20px auto}#app .vf43-social-photo-strip img{height:235px}}
+
+.vf41-home-quicknav{display:none!important} .vf-lx-appeal-index .vf-lx-appeal-row{position:relative;overflow:hidden} .vf-lx-appeal-index .vf-lx-appeal-row img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px} .vf-lx-appeal-index .vf-lx-appeal-row figure{margin:0;min-width:0} .vf-lx-appeal-index .vf-lx-appeal-row figcaption{font-size:11px} 
+
+/* Directive 044: unified navigation and photographic three-project Appeals grid. */
+.vf41-home-quicknav{display:none!important}
+.vf-lx-appeal-index{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:20px!important;border-top:0!important;width:min(1180px,calc(100% - 36px));max-width:1180px!important}
+.vf-lx-appeal-index .vf-lx-appeal-row{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:0 0 22px!important;border:1px solid rgba(29,61,44,.17)!important;border-radius:15px!important;overflow:hidden!important;background:#fffefa!important;box-shadow:0 14px 38px rgba(15,39,27,.08)!important;min-width:0!important;transition:transform .2s ease,box-shadow .2s ease!important}
+.vf-lx-appeal-index .vf-lx-appeal-row:hover{transform:translateY(-4px)!important;box-shadow:0 20px 45px rgba(15,39,27,.14)!important}
+.vf-lx-appeal-index .vf-lx-appeal-row figure{margin:0!important;width:100%!important;position:relative!important;aspect-ratio:4/3!important;flex:none!important;overflow:hidden!important}
+.vf-lx-appeal-index .vf-lx-appeal-row figure img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;aspect-ratio:auto!important;border-radius:0!important}
+.vf-lx-appeal-index .vf-lx-appeal-row figure figcaption{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(12,32,23,.78));color:#fff!important;padding:22px 12px 10px;font-size:10px!important;letter-spacing:.03em!important}
+.vf-lx-appeal-index .vf-lx-appeal-row>span{padding:7px 22px 0!important;margin:0!important;font-size:1rem!important}
+.vf-lx-appeal-index .vf-lx-appeal-row>div{padding:0 22px!important;flex:1!important;min-width:0!important}
+.vf-lx-appeal-index .vf-lx-appeal-row>div h2{font-size:clamp(1.65rem,2.25vw,2.45rem)!important;line-height:1.13!important}
+.vf-lx-appeal-index .vf-lx-appeal-row>div p{line-height:1.6!important}
+.vf-lx-appeal-index .vf-lx-appeal-row>b{margin:3px 22px 0!important;align-self:flex-start!important;color:#245b35!important;font-size:.72rem!important}
+.vf-approved-project-cases{margin:32px 0;padding:24px;background:#f7f6ef;border:1px solid #e3e2d7;border-radius:12px}
+.vf-approved-project-cases h3{margin:0 0 8px!important;font-size:clamp(1.5rem,3vw,2.2rem)!important}
+.vf-approved-project-cases .vf-approved-note{margin:0 0 16px;color:#69766d;font-size:.9rem}
+.vf-approved-project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.vf-approved-project-card{padding:17px;background:#fffefa;border:1px solid #e1dfd3;border-radius:10px}
+.vf-approved-project-card strong{display:block;font-size:1.05rem;color:#193b29;overflow-wrap:anywhere}
+.vf-approved-project-card p{margin:7px 0;color:#657368;font-size:.82rem}
+.vf-approved-project-card a{display:inline-flex;margin-top:6px;font-weight:700;color:#286b36}
+@media(max-width:850px){.vf-lx-appeal-index{grid-template-columns:1fr!important;max-width:560px!important}.vf-lx-appeal-index .vf-lx-appeal-row figure{aspect-ratio:16/10!important}}

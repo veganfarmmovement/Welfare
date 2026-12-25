@@ -6,6 +6,7 @@ on:
       - 'index.html'
       - 'assets/**'
       - 'scripts/browser-audit.mjs'
+      - 'scripts/navigation-project-audit.mjs'
       - 'scripts/adoption-deeplink-audit.mjs'
       - 'scripts/test-rescue-photo-security.mjs'
       - 'scripts/test-founder-admin-actions.mjs'
@@ -45,6 +46,8 @@ jobs:
           node --check assets/veganfarm-luxury-cinematic.js
           node --check assets/veganfarm-founder-admin.js
           node --check assets/veganfarm-public-applications.js
+          node --check assets/veganfarm-project-routing.js
+          node --check scripts/navigation-project-audit.mjs
           node --check scripts/browser-audit.mjs
           node --check scripts/adoption-deeplink-audit.mjs
           node --check scripts/public-form-smoke.mjs
@@ -57,6 +60,8 @@ jobs:
           done
           cat /tmp/veganfarm-preview.log
           exit 1
+      - name: Verify simplified navigation and project classification
+        run: node scripts/navigation-project-audit.mjs
       - name: Test routes, seven viewport widths, language direction and access gate
         run: node scripts/browser-audit.mjs
       - name: Test public forms with mocked Supabase responses
