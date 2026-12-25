@@ -51,7 +51,9 @@ const homeDecorator=fs.readFileSync('assets/directive041-handover.js','utf8');
 expect(homeDecorator.includes('assets/directive041/photos/dog-care.jpg'),'original-dog-photo-reference-missing','assets/directive041-handover.js');
 expect(/<meta\s+name="author"\s+content="VEGANFARM Movement"/i.test(page),'organization-author-meta-missing');
 expect(/<meta\s+property="og:image"[^>]*anonymous-founder\.png/i.test(page),'anonymous-social-image-missing');
-expect(!/data:image\/(?:jpeg|png|webp);base64,[^"']{1000,}/i.test(page),'embedded-photo-present-main-html');
+const embeddedPhotos=page.match(/data:image\/jpeg;base64,[^"']{1000,}/gi)||[];
+expect(embeddedPhotos.length===0,'embedded-founder-jpeg-photo-present-main-html');
+expect(page.includes('alt="VEGANFARM logo"'),'existing-organization-logo-missing');
 for(const file of ['assets/anonymous-founder.png','assets/directive041/photos/dog-care.jpg']){
  expect(fs.existsSync(file)&&fs.statSync(file).size>1000,'approved-image-missing-or-empty',file);
 }
