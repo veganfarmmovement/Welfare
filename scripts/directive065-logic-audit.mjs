@@ -6,6 +6,7 @@ const publicFunction=fs.readFileSync('supabase/functions/veganfarm-public-applic
 const migration=fs.readFileSync('supabase/migrations/20261225143000_education_monthly_appeal_lifecycle.sql','utf8');
 const rollover=fs.readFileSync('scripts/education-monthly-rollover.mjs','utf8');
 const rolloverWorkflow=fs.readFileSync('.github/workflows/education-monthly-rollover.yml','utf8');
+const performanceAudit=fs.readFileSync('scripts/directive065-production-performance.mjs','utf8');
 const listeners={};
 const document={getElementById:()=>null,addEventListener:(name,fn)=>{listeners[name]=fn;},querySelectorAll:()=>[],head:{appendChild(){}},createElement:()=>({}),body:{appendChild(){}}};
 const window={vfSupabase:null,addEventListener(){},location:{hash:'#home'}};
@@ -29,4 +30,6 @@ assert.ok(migration.includes('on conflict (month) do nothing'));
 assert.ok(rollover.includes('Asia/Kolkata'));
 assert.ok(rollover.includes('target_amount!==7000'));
 assert.ok(rolloverWorkflow.includes("cron: '35 18 28-31 * *'"));
+assert.ok(performanceAudit.includes('largest-contentful-paint'));
+assert.ok(performanceAudit.includes('first-contentful-paint'));
 console.log('PASS Directive 065 IST boundary, idempotent month creation, verified donations, approved expenses, balances and case classification logic');

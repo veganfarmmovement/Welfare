@@ -17,6 +17,7 @@ on:
       - 'scripts/funding-idle-cache-audit.mjs'
       - 'scripts/directive065-*.mjs'
       - 'scripts/education-monthly-rollover.mjs'
+      - 'scripts/directive065-production-performance.mjs'
       - '.github/workflows/education-monthly-rollover.yml'
       - 'scripts/directive045-frontend-check.mjs'
       - 'scripts/adoption-deeplink-audit.mjs'
@@ -62,6 +63,7 @@ jobs:
           node --check scripts/directive065-logic-audit.mjs
           node --check scripts/directive065-browser-audit.mjs
           node --check scripts/education-monthly-rollover.mjs
+          node --check scripts/directive065-production-performance.mjs
           node --check assets/veganfarm-project-routing.js
           node --check scripts/navigation-project-audit.mjs
           node --check scripts/funding-idle-cache-audit.mjs
@@ -110,6 +112,8 @@ jobs:
         run: node scripts/directive047-home-photo.mjs
       - name: Verify Directive 045 viewport layout, map and readability
         run: node scripts/directive045-frontend-check.mjs
+      - name: Measure live production FCP, LCP, API and gallery loading on mobile and desktop
+        run: node scripts/directive065-production-performance.mjs
       - name: Upload screenshots and browser audit report
         if: always()
         uses: actions/upload-artifact@v7
