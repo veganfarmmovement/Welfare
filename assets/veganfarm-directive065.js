@@ -67,7 +67,8 @@ async function loadEducation(){
 }
 function copyText(value,button){
  var old=button.textContent,fallback=function(){var field=document.createElement('textarea');field.value=value;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();var ok=document.execCommand('copy');field.remove();if(!ok)throw new Error('Copy unavailable');};
- Promise.resolve(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(value):fallback()).then(function(){button.textContent='Copied';}).catch(function(){button.textContent='Please try again';}).finally(function(){setTimeout(function(){button.textContent=old;},1600);});
+ var operation=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(value).catch(function(){fallback();}):(fallback(),Promise.resolve());
+ Promise.resolve(operation).then(function(){button.textContent='Copied';}).catch(function(){button.textContent='Please try again';}).finally(function(){setTimeout(function(){button.textContent=old;},1600);});
 }
 function bind(){
  if(bound)return;bound=true;

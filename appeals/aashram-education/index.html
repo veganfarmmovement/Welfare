@@ -46,7 +46,7 @@
  var message='Please support free English-speaking classes at Maratha Aashram, Virar. Monthly requirement ₹7,000. Appeal period '+month+'. View verified progress and monthly history: '+url;
  var share=document.getElementById('share-whatsapp');if(share)share.href='https://wa.me/?text='+encodeURIComponent(message);
  var copy=document.getElementById('copy-appeal'),status=document.getElementById('copy-status');
- if(copy)copy.addEventListener('click',async function(){try{await navigator.clipboard.writeText(url);status.textContent='Appeal link copied.';}catch(e){status.textContent='Copy is unavailable. Please copy the page address.';}});
+ if(copy)copy.addEventListener('click',async function(){try{await navigator.clipboard.writeText(url);status.textContent='Appeal link copied.';}catch(e){try{var field=document.createElement('textarea');field.value=url;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();var ok=document.execCommand('copy');field.remove();status.textContent=ok?'Appeal link copied.':'Copy is unavailable. Please copy the page address.';}catch(err){status.textContent='Copy is unavailable. Please copy the page address.';}}});
  
 })();
 </script>
