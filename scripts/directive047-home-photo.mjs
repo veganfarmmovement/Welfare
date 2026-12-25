@@ -29,6 +29,10 @@ try {
         return !!(i?.complete && i.naturalWidth > 0 && i.naturalHeight > 0);
       }, null, { timeout: 20000 });
       await page.locator('#app .vf-lx-home .vf41-hero-figure img').evaluate(async (img) => { if (img.decode) await img.decode(); });
+      await page.waitForFunction(()=>{
+        const launch=document.querySelector('#vf-help-launch');
+        return !!launch&&getComputedStyle(launch).visibility==='hidden'&&getComputedStyle(launch).pointerEvents==='none';
+      },null,{timeout:10000});
       await page.evaluate(async () => { if (document.fonts?.ready) await document.fonts.ready; });
       await page.waitForTimeout(1250);
       const check = await page.evaluate(() => {
@@ -88,6 +92,11 @@ try {
         }
       }
       if (!heroCaptured) throw Error('Unable to capture stable homepage section after repeated dynamic re-renders');
+      await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+      await page.waitForFunction(()=>{
+        const launch=document.querySelector('#vf-help-launch');
+        return !!launch&&getComputedStyle(launch).visibility!=='hidden';
+      },null,{timeout:10000});
       report.checks.push({ width, ...check, issues });
       if (issues.length) report.issues.push({ width, issues });
       console.log((issues.length ? 'FAIL ' : 'PASS ') + browserName + ' homepage photograph ' + width + 'px', issues);
