@@ -3,6 +3,10 @@
 'use strict';
 var sb=window.vfSupabase, endpoint='veganfarm-public-applications';
 var adoptionCache=[],adoptionCacheLoaded=false,adoptionLoading=false,adoptionDeepLinkHandled=false,adoptionDeepLinkAttempts=0,adoptionDeepLinkRetryTimer=null,adoptionLoadedTarget=null,waDigits='919823762859',grantEmail='',grantOtpSent=false;
+var grantPendingKey='vf-grant-pending-email-v1';
+function rememberGrantPending(email){try{sessionStorage.setItem(grantPendingKey,JSON.stringify({email:email,at:Date.now()}));}catch(e){}}
+function clearGrantPending(){grantOtpSent=false;try{sessionStorage.removeItem(grantPendingKey);}catch(e){}}
+function restoreGrantPending(){try{var p=JSON.parse(sessionStorage.getItem(grantPendingKey)||'null');if(p&&typeof p.email==='string'&&Date.now()-p.at<3600000){grantEmail=p.email;grantOtpSent=true;}}catch(e){}if(!grantOtpSent)return;var ef=document.getElementById('vf-grant-email-form'),vf=document.getElementById('vf-grant-verify-form');if(!ef||!vf)return;ef.elements.email.value=grantEmail;vf.hidden=false;document.getElementById('vf-grant-otp-destination').textContent=grantEmail;var st=document.getElementById('vf-grant-email-status');st.hidden=false;st.textContent='Enter the latest verification code from your email, or resend it if needed.';}
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 var css=`
 .vf-app-wrap{max-width:1120px;margin:0 auto;padding:30px 20px 70px}
@@ -168,7 +172,7 @@ return '<section class="vf-app-wrap"><div class="vf2-page-hero"><span class="vf-
 }
 function bindGrant(){
 var emailForm=document.getElementById('vf-grant-email-form'),verifyForm=document.getElementById('vf-grant-verify-form'),grantForm=document.getElementById('vf-grant-form'),trackForm=document.getElementById('vf-grant-track-form');
-if(!emailForm||emailForm.dataset.bound)return;emailForm.dataset.bound='1';
+if(!emailForm||emailForm.dataset.bound)return;emailForm.dataset.bound='1';restoreGrantPending();
 var otpInput=verifyForm&&verifyForm.elements.otp;
 var vfProjectChoices={'Animal Welfare':['Animal medical treatment','Animal rescue'],'Education':['Education'],'Social Welfare':['Medical assistance','Food / ration assistance','Disability support','Other']};
 var vfProject=grantForm&&grantForm.elements.project_category,vfAssistance=grantForm&&grantForm.elements.assistance_type;
@@ -193,18 +197,18 @@ async function requestGrantOtp(){
  try{
   var result=await sb.auth.signInWithOtp({email:grantEmail,options:{shouldCreateUser:true}});
   if(result.error)throw result.error;
-  grantOtpSent=true;verifyForm.hidden=false;document.getElementById('vf-grant-otp-destination').textContent=grantEmail;verifyForm.elements.otp.value='';verifyForm.elements.otp.focus();
+  grantOtpSent=true;rememberGrantPending(grantEmail);bindGrant();restoreGrantPending();var currentVerify=document.getElementById('vf-grant-verify-form');if(currentVerify){currentVerify.elements.otp.value='';currentVerify.elements.otp.focus();}
   status.textContent='Verification email requested for '+grantEmail+'. Enter the latest verification code from the email. Check Spam and Promotions if it is not in your inbox.';
  }catch(error){status.className='vf-app-status error';status.textContent=error.message||'Could not request a verification email.';throw error;}
  finally{sendButton.disabled=false;}
 }
 emailForm.addEventListener('submit',async function(e){e.preventDefault();try{await requestGrantOtp();}catch(error){}});
 document.getElementById('vf-grant-resend').addEventListener('click',async function(){var button=this;button.disabled=true;try{await requestGrantOtp();}catch(error){}finally{button.disabled=false;}});
-document.getElementById('vf-grant-change-email').addEventListener('click',function(){grantOtpSent=false;verifyForm.hidden=true;emailForm.querySelector('input[name=email]').focus();var status=document.getElementById('vf-grant-email-status');status.hidden=true;status.className='vf-app-status';});
+document.getElementById('vf-grant-change-email').addEventListener('click',function(){clearGrantPending();verifyForm.hidden=true;emailForm.querySelector('input[name=email]').focus();var status=document.getElementById('vf-grant-email-status');status.hidden=true;status.className='vf-app-status';});
 var grantOtpPanel=document.getElementById('vf-grant-otp-panel'),grantContinuePanel=document.getElementById('vf-grant-continue-panel'),grantFormPanel=document.getElementById('vf-grant-form-panel'),grantContinueButton=document.getElementById('vf-grant-continue');
 function openGrantForm(){grantContinuePanel.hidden=true;grantFormPanel.hidden=false;grantFormPanel.scrollIntoView({behavior:'smooth',block:'start'});}
 grantContinueButton.addEventListener('click',openGrantForm,{once:true});
-/* Always require a fresh OTP request and code entry when opening Fund Grant. Existing browser sessions do not skip this step. */
+/* Restore only the pending email challenge, never an OTP or verified session. Code verification remains mandatory. */
 verifyForm.addEventListener('submit',async function(e){
  e.preventDefault();
  var button=verifyForm.querySelector('button[type=submit]'),otp=verifyForm.elements.otp.value.replace(/\s/g,''),status=document.getElementById('vf-grant-email-status');
@@ -218,7 +222,7 @@ verifyForm.addEventListener('submit',async function(e){
   if(!session||!user||!user.email_confirmed_at)throw new Error('The code was accepted without a confirmed email session. Request a new code and try again.');
   var current=await sb.auth.getUser();
   if(current.error||!current.data.user||current.data.user.id!==user.id||!current.data.user.email_confirmed_at)throw new Error('Email session could not be confirmed. Please request a new code.');
-  grantOtpSent=false;verifyForm.elements.otp.value='';grantOtpPanel.hidden=true;grantContinuePanel.hidden=false;
+  clearGrantPending();verifyForm.elements.otp.value='';grantOtpPanel.hidden=true;grantContinuePanel.hidden=false;
   document.getElementById('vf-grant-verified-email').textContent='Email verified: '+grantEmail+'. Continue to complete your Fund Grant application.';
  }catch(error){
   status.hidden=false;status.className='vf-app-status error';var message=String(error&&error.message||'Verification failed.');
@@ -241,6 +245,6 @@ window.addEventListener('hashchange',function(){setTimeout(function(){injectNav(
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='vf-adoption-refresh')loadAdoptions(true);var shareButton=e.target&&e.target.closest?e.target.closest('[data-share-adoption]'):null;if(shareButton){var code=shareButton.getAttribute('data-share-adoption'),item=adoptionCache.find(function(c){return String(c.case_code)===String(code);});if(item)shareAdoptionCase(item,shareButton);}});
 async function shareAdoptionCase(c,button){var caseCode=String(c.case_code||''),animal=String(c.animal_name||'Animal'),locationText=String(c.animal_location||c.applicant_city||'Location not specified'),shareUrl=window.location.origin+window.location.pathname+'?a='+encodeURIComponent(caseCode)+'#adoption',copyText='🐾 '+animal+' is looking for a loving home.\n📍 Location: '+locationText+'\nVEGANFARM Adoption Case: '+caseCode+'\nView photos and details: '+shareUrl;var payload={title:'Adopt '+animal+' | VEGANFARM Movement',text:copyText};try{if(window.navigator&&typeof window.navigator.share==='function'){await window.navigator.share(payload);}else if(window.navigator&&window.navigator.clipboard&&window.isSecureContext){await window.navigator.clipboard.writeText(copyText);var old=button.textContent;button.textContent='Copied adoption message';setTimeout(function(){button.textContent=old;},2200);}else{window.prompt('Copy this adoption message:',copyText);}}catch(error){if(error&&error.name!=='AbortError'){try{window.prompt('Copy this adoption message:',copyText);}catch(ignore){}}}}
 setInterval(function(){if(location.hash==='#adoption'&&document.visibilityState==='visible')loadAdoptions(true);},20000);
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&location.hash==='#adoption')loadAdoptions(true);});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&location.hash==='#adoption')loadAdoptions(true);if(document.visibilityState==='visible'&&location.hash==='#fund-grant'){bindGrant();restoreGrantPending();}});
 injectNav();loadWa();if(!location.hash||location.hash==='#home'||location.hash==='#adoption'||location.hash==='#fund-grant'){if(typeof window.go==='function')window.go(true);}if(location.hash==='#adoption'){scheduleAdoptionLoad();}if(location.hash==='#fund-grant')bindGrant();
 })();
