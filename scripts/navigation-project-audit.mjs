@@ -30,6 +30,9 @@ try{
     return {expanded:el.getAttribute('aria-expanded'),open:!!menu?.classList.contains('open')};
    });
    if(state.expanded!=='true'||!state.open)throw Error('Mobile Menu button did not open navigation '+width+': '+JSON.stringify(state));
+   await p.evaluate(()=>{for(let i=0;i<3;i++)window.go(true);});
+   const afterRefresh=await p.locator('#mb').evaluate(el=>({expanded:el.getAttribute('aria-expanded'),open:document.querySelector('#menu')?.classList.contains('open')}));
+   if(afterRefresh.expanded!=='true'||!afterRefresh.open)throw Error('Background render unexpectedly closed mobile navigation '+width+': '+JSON.stringify(afterRefresh));
   }
   const moreSummary=p.locator('#menu details.more summary');
   const moreState=await moreSummary.evaluate(el=>{
