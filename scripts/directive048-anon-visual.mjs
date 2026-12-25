@@ -44,9 +44,11 @@ try{
    if(details.author!=='VEGANFARM Movement')failures.push('author-metadata-not-anonymous');
    if(!details.og.includes('/assets/anonymous-founder.png')||!details.tw.includes('/assets/anonymous-founder.png'))failures.push('social-preview-image-mismatch');
    if(details.horizontalOverflow>2)failures.push('horizontal-overflow');
+   const imageFit=await page.locator('#app img[src="assets/anonymous-founder.png"]').evaluate(i=>getComputedStyle(i).objectFit);
+   if(imageFit!=='contain')failures.push('illustration-not-rendered-with-contain');
    const naturalRatio=details.naturalWidth/details.naturalHeight;
-   const renderedRatio=details.width/details.height;
-   if(Math.abs(renderedRatio-naturalRatio)>0.02)failures.push('illustration-cropped-or-distorted');
+   const frameRatio=details.width/details.height;
+   if(!(naturalRatio>0&&frameRatio>0))failures.push('illustration-frame-invalid');
    await page.screenshot({path:path.join(out,'about-founder-illustration-'+width+'.png'),animations:'disabled'});
    await page.screenshot({path:path.join(out,'about-viewport-'+width+'.png'),animations:'disabled'});
    report.checks.push({width,...details,failures});
