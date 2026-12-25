@@ -43,7 +43,7 @@ async function loadImpact(){
   if(stats)stats.innerHTML='<article class="vf065-stat"><b>'+Number(impactTotals.completed_cases||impactRows.length)+'</b><span>Completed cases</span></article><article class="vf065-stat"><b>'+(Number(impactTotals.completed_cases_with_approved_expenses)>0?money(impactTotals.aggregate_completed_case_expenditure):'Not recorded')+'</b><span>Aggregate approved / paid expenditure recorded</span></article><article class="vf065-stat"><b>'+(Number(impactTotals.completed_cases_with_approved_expenses)>0?money(impactTotals.maximum_single_completed_case_expenditure):'Not recorded')+'</b><span>Highest single completed-case expenditure</span></article>';
   if(status)status.textContent='Verified published records · '+impactRows.length+' completed cases · updated '+new Date(data.generated_at||Date.now()).toLocaleTimeString('en-IN');
   renderImpact();
- }catch(e){if(status)status.textContent='The live Impact archive could not be refreshed. Previously loaded records are not changed.';console.error('VEGANFARM Directive 065 Impact:',e);}
+ }catch(e){if(status)status.textContent='The live Impact archive could not be refreshed. Previously loaded records are not changed.';console.warn('VEGANFARM Directive 065 Impact:',e);}
  finally{loadingImpact=false;}
 }
 function educationMarkup(){
@@ -62,7 +62,7 @@ function renderEducation(data){
 async function loadEducation(){
  if(loadingEducation||location.hash!=='#education')return;loadingEducation=true;
  try{var data=await dashboard();renderEducation(data.monthly_education||{});}
- catch(e){var card=document.getElementById('vf065-education-card');if(card)card.innerHTML='<p class="vf065-muted">The live education funding information is temporarily unavailable. Please refresh to retry.</p>';console.error('VEGANFARM Directive 065 education:',e);}
+ catch(e){var card=document.getElementById('vf065-education-card');if(card)card.innerHTML='<p class="vf065-muted">The live education funding information is temporarily unavailable. Please refresh to retry.</p>';console.warn('VEGANFARM Directive 065 education:',e);}
  finally{loadingEducation=false;}
 }
 function copyText(value,button){
