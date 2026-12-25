@@ -30,5 +30,7 @@ jobs:
             echo "Photographs already committed"
           else
             git commit -m "assets: bundle licensed and optimized presentation photographs for Directive 041"
+            git fetch origin refs/heads/welfare-directive-041-presentation-handover
+            git rebase FETCH_HEAD
             git push origin HEAD:refs/heads/welfare-directive-041-presentation-handover
           fi
