@@ -57,6 +57,10 @@ try{
     await page.locator('#mb').click();
     const nav=await page.evaluate(()=>({open:document.querySelector('#menu')?.classList.contains('open'),links:[...document.querySelectorAll('#menu>a')].map(x=>x.textContent.trim()),more:[...document.querySelectorAll('#menu details.more .mp a')].map(x=>x.textContent.trim())}));
     if(!nav.open||nav.links.join('|')!=='Home|About|Appeals|Impact'||nav.more.join('|')!=='Team Access|Admin Access|Adoption|Fund Grant')issues.push('mobile-navigation');
+    if(width<=360){
+      const header=await page.evaluate(()=>{const b=document.querySelector('body>nav .vf2-brand')||document.querySelector('body>nav .logo'),m=document.querySelector('#mb');const r=b&&b.getBoundingClientRect(),t=m&&m.getBoundingClientRect();return {logoY:r?.top||0,menuY:t?.top||0,delta:r&&t?Math.abs(r.top-t.top):999};});
+      if(header.delta>24)issues.push('mobile-header-wrap');
+    }
     await page.locator('#mb').click();
    }
    if(width===390||width===1440)signatures[route+'-'+width]=await routeImage(page);
