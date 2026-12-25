@@ -51,7 +51,7 @@ try{
       return {text:p?.innerText||'',attribution:f?.innerText||'',visible:!!r&&r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).opacity!=='0',withinViewport:!!r&&r.left>=-1&&r.right<=innerWidth+1,paragraphFits:!!p&&p.scrollWidth<=p.clientWidth+1};
      }).catch(()=>null);
      const expected='Saving one innocent life may not change the whole world, but it proves that humanity still exists.';
-     if(!item.founderQuote||!item.founderQuote.text.includes(expected)||!item.founderQuote.attribution.includes('Harshit Dedhia')||!item.founderQuote.attribution.includes('Founder & Movement Lead · VEGANFARM Movement')||!item.founderQuote.visible||!item.founderQuote.withinViewport||!item.founderQuote.paragraphFits)report.errors.push({type:'founder-quote-hero-check-failed',actual:item.founderQuote,width});
+     if(!item.founderQuote||!item.founderQuote.text.includes(expected)||!item.founderQuote.attribution.includes('Veganfarm Anonymous Founder')||!item.founderQuote.visible||!item.founderQuote.withinViewport||!item.founderQuote.paragraphFits)report.errors.push({type:'founder-quote-hero-check-failed',actual:item.founderQuote,width});
     }
     if(!item.loaded)report.errors.push({type:'blank-route',route,width});
     if(route==='home'){
