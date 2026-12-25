@@ -184,7 +184,7 @@ async function handle(req: Request) {
           else photo=await signed("case-photos",stored,3600)||await signed("rescue-case-photos",stored,3600)||"";
         }
         if(!photo) photo=safe(row.photo_url,1000);
-        const completed=row.extra&&row.extra.completed===true||/^(completed|recovered|closed)$/i.test(String(row.status||""));
+        const completed=row.extra&&row.extra.completed===true;
         const approvedCaseExpenses=completed?(expensesByCase.get(String(row.id||""))||[]):[];
         const completedExpenseTotal=approvedCaseExpenses.reduce((n,e)=>n+(Number(e.amount)||0),0);
         const expenseCategories=new Map<string,{amount:number,count:number}>();
@@ -203,8 +203,8 @@ async function handle(req: Request) {
           raised_amount:raised,gross_amount:gross,operating_allocation:operating,legacy_amount:legacy,photo_url:photo,urgent:row.urgent===true,created_at:row.created_at,
           pending_amount:Number(row.extra&&row.extra.pending_amount)||0,completed_amount:recordedRaised>0?recordedRaised:Number(row.extra&&row.extra.completed_amount)||0,
           completed_amount_source:recordedRaised>0?"verified_donations":(Number(row.extra&&row.extra.completed_amount)>0?"founder_recorded":"unavailable"),
-          completed_gross_amount:completed?gross:0,completed_project_allocated_amount:completed?recordedRaised:0,
-          completed_operating_allocation:completed?operating:0,completed_expense_total:completed?completedExpenseTotal:null,
+          completed_gross_amount:row.extra&&row.extra.completed===true?gross:0,completed_project_allocated_amount:completed?recordedRaised:0,
+          completed_operating_allocation:row.extra&&row.extra.completed===true?operating:0,completed_expense_total:completed?completedExpenseTotal:null,
           completed_expense_records:completed?approvedCaseExpenses.length:0,
           completed_expense_categories:Array.from(expenseCategories.entries()).map(([category,v])=>({category,amount:v.amount,records:v.count})),
           completed_balance:completed&&approvedCaseExpenses.length?recordedRaised-completedExpenseTotal:null,
