@@ -66,12 +66,17 @@ for(const entry of ['Index','VEGANFARM_index_fixed.html','appeals/animal-welfare
  if(content.toLowerCase().includes(formerPortrait))fileFindings.push('former-founder-portrait-reference');
  for(const category of fileFindings)findings.push({file:entry,category});
 }
-for(const match of page.matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)){
+let ldCursor=0;
+while((ldCursor=page.indexOf('type="application/ld+json"',ldCursor))>=0){
+ const start=page.indexOf('>',ldCursor)+1;
+ const end=page.indexOf('</script>',start);
+ if(start===0||end<0){findings.push({file:'index.html',category:'invalid-jsonld-metadata'});break;}
  try{
-  const data=JSON.parse(match[1]);
+  const data=JSON.parse(page.slice(start,end));
   const nodes=Array.isArray(data)?data:(data['@graph']||[data]);
   for(const node of nodes)if(node&&node['@type']==='Person')findings.push({file:'index.html',category:'personal-person-jsonld'});
  }catch{findings.push({file:'index.html',category:'invalid-jsonld-metadata'});}
+ ldCursor=end+9;
 }
 for(const file of ['assets/anonymous-founder.png','assets/directive041/photos/dog-care.jpg']){
  expect(fs.existsSync(file)&&fs.statSync(file).size>1000,'approved-image-missing-or-empty',file);
