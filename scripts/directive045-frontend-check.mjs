@@ -24,8 +24,21 @@ try{
   if(!src?.startsWith('https://www.openstreetmap.org/export/embed.html?'))throw Error('Unexpected geographic map source');
   const cta=page.locator('section.vf45-application-next-step');
   await cta.waitFor({state:'visible',timeout:15000});
-  const colors=await cta.evaluate(e=>{const title=e.querySelector('.vf-app-title');const style=window.getComputedStyle(e);return {bg:style.backgroundColor,fg:title?window.getComputedStyle(title).color:null,headlineFound:!!title,body:e.innerText.slice(0,250),stylesheetCount:document.styleSheets.length,selectorMatch:e.matches('#app section.vf45-application-next-step')}});
-  if(!colors.headlineFound)throw Error('Application heading absent: '+JSON.stringify(colors));
+  // The public-data refresh re-renders #app. A Playwright locator can briefly resolve
+  // a detached CTA node; computed styles on detached nodes are empty strings.
+  // Read a connected element after the render settles, without weakening color checks.
+  await page.waitForFunction(()=>{
+    const e=document.querySelector('#app section.vf45-application-next-step');
+    const title=e?.querySelector('.vf-app-title');
+    return !!(e?.isConnected&&title?.isConnected&&getComputedStyle(e).backgroundColor);
+  },null,{timeout:15000});
+  const colors=await page.evaluate(()=>{
+    const e=document.querySelector('#app section.vf45-application-next-step');
+    const title=e?.querySelector('.vf-app-title');
+    return {bg:e?.isConnected?getComputedStyle(e).backgroundColor:null,
+      fg:title?.isConnected?getComputedStyle(title).color:null,
+      connected:!!e?.isConnected,headlineFound:!!title};
+  });
   if(colors.fg!=='rgb(255, 255, 255)'||colors.bg!=='rgb(21, 61, 48)')throw Error('Application call to action contrast mismatch: '+JSON.stringify(colors));
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Homepage horizontal overflow at '+width);
   await page.goto(base+'#about',{waitUntil:'domcontentloaded'});
