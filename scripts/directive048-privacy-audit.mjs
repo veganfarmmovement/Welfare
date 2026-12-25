@@ -26,6 +26,7 @@ function walk(p){
  if(!extensions.has(path.extname(p))&&path.basename(p)!=='Index')return;
  const raw=fs.readFileSync(p),file=path.relative(root,p).split(path.sep).join('/');
  const source=raw.toString('latin1');
+ if(file==='scripts/directive048-privacy-audit.mjs')return; // Scanner contains anonymized fingerprints, not public identity data.
  visited.push(file);
  const words=source.match(/[A-Za-z]+/g)||[];
  if(words.some(word=>bannedFounderFingerprints.has(fingerprint(word)))||
