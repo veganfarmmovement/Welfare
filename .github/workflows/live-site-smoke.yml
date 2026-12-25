@@ -72,6 +72,10 @@ jobs:
         env:
           VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
         run: node scripts/directive043-visual-check.mjs
+      - name: Verify Directive 045 live visual corrections
+        env:
+          VF_BASE_URL: https://veganfarmmovement.github.io/Welfare/
+        run: node scripts/directive045-frontend-check.mjs
       - name: Upload live browser audit report and screenshots
         if: always()
         uses: actions/upload-artifact@v7
