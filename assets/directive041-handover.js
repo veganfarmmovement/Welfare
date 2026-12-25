@@ -41,7 +41,7 @@ const photo=(f,alt,priority)=>{
 const nav=(items)=>items.map(([text,id])=>'<a href="#'+id+'">'+clean(text)+'</a>').join('');
 function home(){
  const home=root.querySelector('.vf-lx-home');
- if(!home||home.querySelector('.vf41-home-quicknav'))return;
+ if(!home||home.querySelector('.vf41-feature'))return;
  const hero=home.querySelector('.vf-lx-hero-visual-editorial');
  if(hero){
   hero.innerHTML='<figure class="vf41-hero-figure">'+photo('dog-care.jpg','Illustrative photograph of a dog, not an actual VEGANFARM case',true)+'<figcaption>Every life deserves compassion <small>Illustrative licensed photography · not a case record</small></figcaption></figure>';
@@ -54,7 +54,7 @@ function home(){
   }
  });
  const trust=home.querySelector('.vf-lx-trustline');
- if(trust)trust.insertAdjacentHTML('afterend','<div class="vf41-home-quicknav" role="navigation" aria-label="Explore all welfare sections">'+nav(quick)+'</div>');
+ 
  const focus=home.querySelector('.vf-lx-focus');
  if(focus)focus.insertAdjacentHTML('afterend','<section class="vf41-feature" aria-label="Animal welfare and kindness"><div class="vf41-feature-grid"><figure>'+photo('cow-care.jpg','Illustrative photograph of a cow, representing compassionate animal care',false)+'<figcaption>Illustrative editorial image · not a VEGANFARM project photograph</figcaption></figure><div class="vf41-feature-copy"><span>JEEVDAYA · COMPASSION IN ACTION</span><h2>Every life has <em>immeasurable value.</em></h2><p>From helping an injured street animal receive veterinary attention to supporting dignity and learning, our work begins with the belief that care should be practical, verifiable and humane.</p><p>Explore published appeals and understand what assistance is needed before offering support.</p><a class="vf41-btn" href="#animal-welfare-appeals">Explore animal welfare ↗</a></div></div></section>');
  const close=home.querySelector('.vf-lx-final-cta');
