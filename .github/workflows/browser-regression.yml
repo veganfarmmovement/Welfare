@@ -60,14 +60,14 @@ jobs:
           done
           cat /tmp/veganfarm-preview.log
           exit 1
+      - name: Verify simplified navigation and project classification
+        run: node scripts/navigation-project-audit.mjs
       - name: Test routes, seven viewport widths, language direction and access gate
         run: node scripts/browser-audit.mjs
       - name: Test public forms with mocked Supabase responses
         run: node scripts/public-form-smoke.mjs
       - name: Test adoption share links open only the selected animal
         run: node scripts/adoption-deeplink-audit.mjs
-      - name: Verify simplified navigation and project classification
-        run: node scripts/navigation-project-audit.mjs
       - name: Verify photographic release
         run: node scripts/directive042-visual.mjs
       - name: Verify new welfare photographic corrections
