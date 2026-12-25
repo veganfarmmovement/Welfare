@@ -24,6 +24,7 @@ try{
   if(await p.locator('.vf2-nav-cta:visible').count())throw Error('Duplicate header CTA remains');
   if(width<1100){
    await p.locator('#mb').click();
+   await p.waitForFunction(()=>{const el=document.querySelector('#mb'),menu=document.querySelector('#menu');return el?.getAttribute('aria-expanded')==='true'&&!!menu?.classList.contains('open');},null,{timeout:4000});
    const state=await p.locator('#mb').evaluate(el=>{
     const menu=document.querySelector('#menu');
     return {expanded:el.getAttribute('aria-expanded'),open:!!menu?.classList.contains('open')};
