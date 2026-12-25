@@ -49,7 +49,10 @@ function home(){
   hero.classList.remove('vf-lx-hero-visual-authentic');
   hero.classList.add('vf-lx-hero-visual-editorial');
   hero.setAttribute('aria-label','Illustrative dog photograph for animal welfare');
-  hero.innerHTML='<figure class="vf41-hero-figure">'+photo('dog-care.jpg','Illustrative photograph of a dog, not an actual VEGANFARM case',true)+'<figcaption>Every life deserves compassion <small>Illustrative licensed photography · not a case record</small></figcaption></figure>';
+  // Preserve the image node created directly by homepage() to avoid blank-frame reloading.
+  if(!hero.querySelector('.vf41-hero-figure img[src="assets/directive041/photos/dog-care.jpg"]')){
+   hero.innerHTML='<figure class="vf41-hero-figure">'+photo('dog-care.jpg','Illustrative photograph of a dog, not an actual VEGANFARM case',true)+'<figcaption>Every life deserves compassion <small>Illustrative licensed photography · not a case record</small></figcaption></figure>';
+  }
  }
  const projectPics=['dog-care.jpg','social-food.jpg','learning.jpg'];
  [...home.querySelectorAll('.vf-lx-focus-media')].forEach((media,i)=>{
