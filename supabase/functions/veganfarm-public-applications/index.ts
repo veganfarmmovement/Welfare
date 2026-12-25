@@ -120,6 +120,8 @@ async function handle(req: Request) {
   const action=safe(body.action,60);
   try {
     if(action==="list_funding_dashboard") {
+      const monthParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit"}).formatToParts(new Date());
+      const currentMonth=monthParts.find(p=>p.type==="year")!.value+"-"+monthParts.find(p=>p.type==="month")!.value;
       const {error:educationEnsureError}=await db.from("education_monthly_appeals").upsert({month:currentMonth,target_amount:7000,status:"pending"},{onConflict:"month",ignoreDuplicates:true});
       if(educationEnsureError) throw new Error("The monthly education appeal lifecycle could not be loaded.");
       const [caseResult,grantResult,donationResult,expenseResult,educationRowsResult]=await Promise.all([
@@ -148,8 +150,6 @@ async function handle(req: Request) {
         ...(byGrant.get(String(row.id||""))||[]),
         ...(byTarget.get(label)||[]).filter(d=>!d.case_id&&!d.fund_grant_application_id)
       ];
-      const monthParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit"}).formatToParts(new Date());
-      const currentMonth=monthParts.find(p=>p.type==="year")!.value+"-"+monthParts.find(p=>p.type==="month")!.value;
       const monthlyDonors=(rows:Record<string,unknown>[])=>rows.map(d=>({donor:d.show_name===true?safe(d.donor_name,80)||"Supporter":"Anonymous",amount:d.gross_amount!==null&&d.gross_amount!==undefined?(Number(d.gross_amount)||0):(Number(d.amount)||0),created_at:d.verified_at||d.created_at}));
       const creditedRaised=(rows:Record<string,unknown>[])=>rows.reduce((n,d)=>n+(Number(d.amount)||0),0);
       const cleanDonation=(d:Record<string,unknown>)=>{
@@ -240,7 +240,8 @@ async function handle(req: Request) {
       });
       const currentEducation=educationHistory.find(x=>x.month===currentMonth)||{month:currentMonth,target_amount:7000,status:"pending",raised_amount:0,gross_amount:0,remaining_amount:7000,verified_contributions:0,progress_percent:0};
       const teacherDonations=educationByMonth.get(currentMonth)||[];
-      const teacherCard={id:"monthly-aashram-teacher",reference:teacherTargetLabel,title:"Free English-Speaking Classes — Monthly Teacher Support",type:"Education",appeal_kind:"Monthly Education",location:"Maratha Aashram, Virar",description:"Support one month of the teacher cost for free in-person English-speaking classes. Students attend without fees. Only verified contributions are included in progress.",status:"Founder-approved monthly appeal",target_amount:7000,raised_amount:creditedRaised(teacherDonations),gross_amount:currentEducation.gross_amount,verified_contributions:teacherDonations.length,photo_url:"",urgent:false,created_at:(educationApprovalByMonth.get(currentMonth)&&educationApprovalByMonth.get(currentMonth).created_at)||currentMonth+"-01T00:00:00+05:30",completed:false,target_label:teacherTargetLabel,support_category:"Human Welfare",monthly:true,month:currentMonth,donors:monthlyDonors(teacherDonations)};
+      const currentApproval=educationApprovalByMonth.get(currentMonth);
+      const teacherCard={id:"monthly-aashram-teacher",reference:teacherTargetLabel,title:"Free English-Speaking Classes — Monthly Teacher Support",type:"Education",appeal_kind:"Monthly Education",location:"Maratha Aashram, Virar",description:"Support one month of the teacher cost for free in-person English-speaking classes. Students attend without fees. Only verified contributions are included in progress.",status:"Founder-approved monthly appeal",target_amount:7000,raised_amount:creditedRaised(teacherDonations),gross_amount:currentEducation.gross_amount,verified_contributions:teacherDonations.length,photo_url:"",urgent:false,created_at:(currentApproval&&currentApproval.created_at)||currentMonth+"-01T00:00:00+05:30",completed:false,target_label:teacherTargetLabel,support_category:"Human Welfare",monthly:true,month:currentMonth,donors:monthlyDonors(teacherDonations)};
       const all=donations.map(cleanDonation);
       const splitDonations=donations.filter(d=>d.gross_amount!==null&&d.gross_amount!==undefined);
       const legacyAmount=donations.filter(d=>d.gross_amount===null||d.gross_amount===undefined).reduce((n,d)=>n+(Number(d.amount)||0),0);
