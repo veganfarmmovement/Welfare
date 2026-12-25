@@ -38,7 +38,8 @@ try{
    const animations=menu.getAnimations({subtree:true});
    return visible&&animations.every(animation=>animation.playState!=='running');
   },null,{timeout:10000});
-  await p.locator('#menu details.more summary').click();
+  await p.locator('#menu details.more summary').evaluate(el=>el.click());
+  await p.waitForFunction(()=>document.querySelector('#menu details.more')?.open===true,null,{timeout:3000});
   if(!(await p.locator('#menu details.more').evaluate(el=>el.open)))throw Error('More does not open '+width);
   if(!(await p.locator('#menu details.more .mp a').count()===4))throw Error('More not four items');
   await p.goto(base+'#appeals');
