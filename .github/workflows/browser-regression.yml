@@ -14,8 +14,6 @@ on:
       - 'scripts/directive046-mobile.mjs'
       - 'scripts/directive047-home-photo.mjs'
       - 'scripts/navigation-project-audit.mjs'
-        run: node scripts/funding-idle-cache-audit.mjs
-          node --check scripts/funding-idle-cache-audit.mjs
       - 'scripts/funding-idle-cache-audit.mjs'
       - 'scripts/directive045-frontend-check.mjs'
       - 'scripts/adoption-deeplink-audit.mjs'
@@ -59,9 +57,7 @@ jobs:
           node --check assets/veganfarm-public-applications.js
           node --check assets/veganfarm-project-routing.js
           node --check scripts/navigation-project-audit.mjs
-        run: node scripts/funding-idle-cache-audit.mjs
           node --check scripts/funding-idle-cache-audit.mjs
-      - 'scripts/funding-idle-cache-audit.mjs'
           node --check scripts/directive045-frontend-check.mjs
           node --check scripts/browser-audit.mjs
           node --check scripts/directive048-privacy-audit.mjs
@@ -85,9 +81,8 @@ jobs:
         run: node scripts/directive048-anon-visual.mjs
       - name: Verify simplified navigation and project classification
         run: node scripts/navigation-project-audit.mjs
+      - name: Test Funding Dashboard cached appeals and failed-refresh preservation
         run: node scripts/funding-idle-cache-audit.mjs
-          node --check scripts/funding-idle-cache-audit.mjs
-      - 'scripts/funding-idle-cache-audit.mjs'
       - name: Test routes, seven viewport widths, language direction and access gate
         run: node scripts/browser-audit.mjs
       - name: Test public forms with mocked Supabase responses
