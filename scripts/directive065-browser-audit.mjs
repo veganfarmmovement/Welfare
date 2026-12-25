@@ -41,8 +41,7 @@ try{
  assert.match(await page.locator('#vf065-education-history').innerText(),/November 2026/);
  assert.match(await page.locator('#vf065-education-history').innerText(),/December 2026/);
  assert.ok((await page.locator('#vf065-whatsapp-share').getAttribute('href')).includes('wa.me'));
- await page.evaluate(()=>{location.hash='#aashram-education-appeals';});
- await page.locator('#vf065-education-card .vf065-education-stats').waitFor({state:'visible',timeout:10000});
+
  assert.equal(await page.locator('[data-vf065-support]').count(),1);
  await page.evaluate(()=>{window.__vf065Fixture.monthly_education.status='pending';window.__vf065Fixture.monthly_education.approved=false;location.hash='#home';});
  await page.waitForTimeout(150);

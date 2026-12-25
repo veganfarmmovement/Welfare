@@ -318,7 +318,7 @@ console.log("Case-photo upload call sites:", appUploads.length);
 
 for(const [path,title,route] of [
  ["../appeals/animal-welfare/index.html","Animal Welfare Appeals","animal-welfare-appeals"],
- ["../appeals/aashram-education/index.html","Aashram Education Appeals","aashram-education-appeals"],
+ ["../appeals/aashram-education/index.html","Aashram Education Appeals","education"],
  ["../appeals/social-welfare/index.html","Social Welfare Appeals","social-welfare-appeals"]
 ]){
  const page=read(path);
