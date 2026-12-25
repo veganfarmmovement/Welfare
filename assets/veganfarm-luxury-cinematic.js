@@ -88,7 +88,7 @@ function dashboard(){
 function homepage(){
  var live=publishedCases();
  var featuredCase=live.find(function(c){return typeof c.photo==='string'&&c.photo.length>0});
- var heroVisual='<div class="vf-lx-hero-visual vf-lx-hero-visual-editorial" aria-label="Original illustrative dog photograph"><figure class="vf41-hero-figure"><img class="vf41-hero-photo" src="assets/directive041/photos/dog-care.jpg" alt="Golden dog seated with a flower, full portrait photograph" width="1250" height="2004" fetchpriority="high" loading="eager" decoding="async"><figcaption>Every life deserves compassion <small>Illustrative licensed photography · not a case record</small></figcaption></figure></div>';
+ var heroVisual='<div class="vf-lx-hero-visual vf-lx-hero-visual-editorial" aria-label="Illustrative animal welfare photograph"><figure class="vf41-hero-figure"><img class="vf41-hero-photo" src="assets/directive041/photos/adoption.jpg" alt="Illustrative photograph of a dog, not an actual VEGANFARM case" fetchpriority="high" loading="eager" decoding="async"><figcaption>Every life deserves compassion <small>Illustrative licensed photography · not a case record</small></figcaption></figure></div>';
  var cards=[
   {n:'01',title:'Animal Welfare',copy:'Support independent rescuers through verified veterinary treatment and case-specific assistance.',kind:'animal',href:'#animal-welfare-appeals',link:'Explore animal appeals'},
   {n:'02',title:'Social Welfare',copy:'Learn about practical community support and confirmed project requirements before contributing.',kind:'social',href:'#social-welfare-appeals',link:'Explore social welfare'},

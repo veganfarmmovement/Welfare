@@ -50,7 +50,7 @@ expect(page.includes('A mission beyond identity. A movement driven by compassion
 expect(page.includes('Let the work speak, not the name.'),'approved-founder-closing-missing');
 expect(page.includes('assets/anonymous-founder.png'),'approved-illustration-reference-missing');
 const homeDecorator=fs.readFileSync('assets/directive041-handover.js','utf8');
-expect(homeDecorator.includes('assets/directive041/photos/dog-care.jpg'),'original-dog-photo-reference-missing','assets/directive041-handover.js');
+expect(homeDecorator.includes('assets/directive041/photos/adoption.jpg'),'compact-home-animal-photo-reference-missing','assets/directive041-handover.js');
 expect(/<meta\s+name="author"\s+content="VEGANFARM Movement"/i.test(page),'organization-author-meta-missing');
 expect(/<meta\s+property="og:image"[^>]*anonymous-founder\.png/i.test(page),'anonymous-social-image-missing');
 const embeddedPhotos=page.match(/data:image\/jpeg;base64,[^"']{1000,}/gi)||[];
