@@ -1,0 +1,25 @@
+name: VEGANFARM monthly education appeal rollover
+
+on:
+  schedule:
+    - cron: '35 18 28-31 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ensure-ist-month:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out production source
+        uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Ensure current IST education appeal period exists
+        run: node scripts/education-monthly-rollover.mjs

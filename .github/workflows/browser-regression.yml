@@ -16,6 +16,8 @@ on:
       - 'scripts/navigation-project-audit.mjs'
       - 'scripts/funding-idle-cache-audit.mjs'
       - 'scripts/directive065-*.mjs'
+      - 'scripts/education-monthly-rollover.mjs'
+      - '.github/workflows/education-monthly-rollover.yml'
       - 'scripts/directive045-frontend-check.mjs'
       - 'scripts/adoption-deeplink-audit.mjs'
       - 'scripts/test-rescue-photo-security.mjs'
@@ -59,6 +61,7 @@ jobs:
           node --check assets/veganfarm-directive065.js
           node --check scripts/directive065-logic-audit.mjs
           node --check scripts/directive065-browser-audit.mjs
+          node --check scripts/education-monthly-rollover.mjs
           node --check assets/veganfarm-project-routing.js
           node --check scripts/navigation-project-audit.mjs
           node --check scripts/funding-idle-cache-audit.mjs
