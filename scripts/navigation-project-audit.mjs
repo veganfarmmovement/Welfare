@@ -12,7 +12,11 @@ try{
  const p=await browser.newPage();
  await p.route('**/functions/v1/veganfarm-public-applications',async r=>{
   if(r.request().method()==='OPTIONS')return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST,OPTIONS'},body:''});
-  return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify({ok:true,appeals:approved})});
+  let body={};try{body=JSON.parse(r.request().postData()||'{}');}catch(_){}
+  const image='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+  const cases=[{case_code:'VF-AD-SYNTH-1',animal_name:'Synthetic Test Animal 1',animal_type:'Dog',animal_location:'Test City',photos:[image]},{case_code:'VF-AD-SYNTH-2',animal_name:'Synthetic Test Animal 2',animal_type:'Cat',animal_location:'Test City',photos:[image]}];
+  const payload=body.action==='list_adoptions'?{ok:true,cases}:{ok:true,appeals:approved};
+  return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify(payload)});
  });
  for(const width of [390,768,1440]){
   await p.setViewportSize({width,height:900});
@@ -83,6 +87,12 @@ try{
    const opts=await assist.locator('option').allTextContents();
    if(JSON.stringify(opts.slice(1))!==JSON.stringify(choices))throw Error('Wrong form classification '+project+JSON.stringify(opts));
   }
+  const start=Date.now();
+  await p.goto(base+'#adoption');
+  await p.locator('#vf-adoption-list .vf-app-card img').first().waitFor({state:'visible',timeout:15000});
+  const thumbnails=await p.locator('#vf-adoption-list .vf-app-card img').evaluateAll(xs=>xs.map(x=>({loading:x.loading,decoding:x.decoding,priority:x.getAttribute('fetchpriority')})));
+  if(thumbnails.length!==2||thumbnails[0].loading!=='eager'||thumbnails[1].loading!=='lazy'||thumbnails.some(x=>x.decoding!=='async'))throw Error('Adoption photo priority invalid '+width+': '+JSON.stringify(thumbnails));
+  console.log('MEASURE synthetic adoption initial records visible',width,Date.now()-start,'ms');
   if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Horizontal overflow '+width);
   console.log('PASS unified navigation, grouped public appeals, project selector',width);
  }
