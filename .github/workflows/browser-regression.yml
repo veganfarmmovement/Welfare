@@ -40,6 +40,8 @@ jobs:
       - name: Validate frontend and browser audit syntax
         run: |
           node --check assets/veganfarm-frontend-v2.js
+          node --check assets/directive041-handover.js
+          node --check scripts/directive043-visual-check.mjs
           node --check assets/veganfarm-luxury-cinematic.js
           node --check assets/veganfarm-founder-admin.js
           node --check assets/veganfarm-public-applications.js
