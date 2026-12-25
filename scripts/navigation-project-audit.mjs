@@ -22,7 +22,18 @@ try{
   if(JSON.stringify(nav.top)!==JSON.stringify(expected)||JSON.stringify(nav.more)!==JSON.stringify(more))throw Error('Wrong navigation '+JSON.stringify(nav));
   if(await p.locator('.vf41-home-quicknav:visible').count())throw Error('Duplicate homepage quick navigation');
   if(await p.locator('.vf2-nav-cta:visible').count())throw Error('Duplicate header CTA remains');
-  if(width<1100)await p.locator('#mb').click();
+  if(width<1100){
+   await p.locator('#mb').click();
+   await p.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('open'),null,{timeout:8000});
+  }
+  await p.waitForFunction(()=>{
+   const menu=document.querySelector('#menu'),summary=menu?.querySelector('details.more summary');
+   if(!summary)return false;
+   const rect=summary.getBoundingClientRect();
+   const visible=rect.width>0&&rect.height>0&&getComputedStyle(summary).visibility!=='hidden';
+   const animations=menu.getAnimations({subtree:true});
+   return visible&&animations.every(animation=>animation.playState!=='running');
+  },null,{timeout:10000});
   await p.locator('#menu details.more summary').click();
   if(!(await p.locator('#menu details.more').evaluate(el=>el.open)))throw Error('More does not open '+width);
   if(!(await p.locator('#menu details.more .mp a').count()===4))throw Error('More not four items');
