@@ -41,6 +41,7 @@ try{
   await p.goto(base+'#fund-grant');
   const proj=p.locator('#vf-grant-form select[name="project_category"]'),assist=p.locator('#vf-grant-form select[name="assistance_type"]');
   await proj.waitFor({state:'attached'});
+  await p.locator('#vf-grant-email-form[data-bound="1"]').waitFor({state:'attached'});
   for(const [project,choices] of [['Animal Welfare',['Animal medical treatment','Animal rescue']],['Education',['Education']],['Social Welfare',['Medical assistance','Food / ration assistance','Disability support','Other']]]){
    await proj.evaluate((e,project)=>{e.value=project;e.dispatchEvent(new Event('change',{bubbles:true}));},project);
    const opts=await assist.locator('option').allTextContents();
