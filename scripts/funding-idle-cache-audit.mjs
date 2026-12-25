@@ -1,4 +1,6 @@
 import { chromium } from 'playwright';
+import fs from 'node:fs';
+if(fs.readFileSync('assets/veganfarm-funding-dashboard.js','utf8').includes('setInterval(load,30000)'))throw Error('Legacy 30-second funding polling still enabled');
 
 const base=process.env.VF_BASE_URL||'http://127.0.0.1:4173/';
 const browser=await chromium.launch({headless:true});
