@@ -75,7 +75,19 @@ try {
       if (check.heroTop === null || check.heroTop > 900 || check.heroBottom < 80) issues.push('home-hero-not-in-initial-viewport');
       if (check.visibleAncestors.some(a => a && (a.opacity === '0' || a.visibility === 'hidden' || a.display === 'none'))) issues.push('photo-or-quote-not-visible');
       await page.screenshot({ path: path.join(out, 'homepage-' + width + '.png'), fullPage: false, animations: 'disabled', timeout: 25000 });
-      await page.locator('#app .vf-lx-home .vf-lx-quote-only').screenshot({ path: path.join(out, 'hero-full-' + width + '.png'), animations: 'disabled', timeout: 25000 });
+      // Dynamic public data can replace the hero between Playwright's element lookup and capture.
+      // Retry only the screenshot on a detached element; DOM/photo assertions above stay strict.
+      let heroCaptured = false;
+      for (let attempt = 0; attempt < 5 && !heroCaptured; attempt++) {
+        try {
+          await page.locator('#app .vf-lx-home .vf-lx-quote-only').screenshot({ path: path.join(out, 'hero-full-' + width + '.png'), animations: 'disabled', timeout: 15000 });
+          heroCaptured = true;
+        } catch (error) {
+          if (!/not attached to the DOM|Element is not attached/.test(String(error.message))) throw error;
+          await page.waitForTimeout(450);
+        }
+      }
+      if (!heroCaptured) throw Error('Unable to capture stable homepage section after repeated dynamic re-renders');
       report.checks.push({ width, ...check, issues });
       if (issues.length) report.issues.push({ width, issues });
       console.log((issues.length ? 'FAIL ' : 'PASS ') + browserName + ' homepage photograph ' + width + 'px', issues);
