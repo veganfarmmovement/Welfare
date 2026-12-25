@@ -1,0 +1,34 @@
+name: Directive 041 localize licensed editorial photos
+on:
+  push:
+    branches: [welfare-directive-041-presentation-handover]
+    paths: ['.github/workflows/directive041-localize-photos.yml']
+permissions:
+  contents: write
+jobs:
+  localize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+      - name: Download width-limited, optimized Unsplash JPEGs
+        run: |
+          node scripts/build-isolated-preview.mjs
+          node scripts/directive041-fetch-photos.mjs
+          mkdir -p assets/directive041/photos
+          cp preview-build/assets/directive041/photos/*.jpg assets/directive041/photos/
+      - name: Commit image files ONLY on the isolated handover branch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "welfare-directive-041-presentation-handover"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/directive041/photos
+          if git diff --cached --quiet; then
+            echo "Photographs already committed"
+          else
+            git commit -m "assets: bundle licensed and optimized presentation photographs for Directive 041"
+            git push origin HEAD:refs/heads/welfare-directive-041-presentation-handover
+          fi
