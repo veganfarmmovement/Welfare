@@ -41,7 +41,7 @@ const photo=(f,alt,priority)=>{
 const nav=(items)=>items.map(([text,id])=>'<a href="#'+id+'">'+clean(text)+'</a>').join('');
 function home(){
  const home=root.querySelector('.vf-lx-home');
- if(!home||home.querySelector('.vf41-feature'))return;
+ if(!home||home.dataset.vf41Decorated)return;home.dataset.vf41Decorated='1';
  const hero=home.querySelector('.vf-lx-hero-visual-editorial');
  if(hero){
   hero.innerHTML='<figure class="vf41-hero-figure">'+photo('dog-care.jpg','Illustrative photograph of a dog, not an actual VEGANFARM case',true)+'<figcaption>Every life deserves compassion <small>Illustrative licensed photography · not a case record</small></figcaption></figure>';
@@ -55,8 +55,6 @@ function home(){
  });
  const trust=home.querySelector('.vf-lx-trustline');
  
- const focus=home.querySelector('.vf-lx-focus');
- if(focus)focus.insertAdjacentHTML('afterend','<section class="vf41-feature" aria-label="Animal welfare and kindness"><div class="vf41-feature-grid"><figure>'+photo('cow-care.jpg','Illustrative photograph of a cow, representing compassionate animal care',false)+'<figcaption>Illustrative editorial image · not a VEGANFARM project photograph</figcaption></figure><div class="vf41-feature-copy"><span>JEEVDAYA · COMPASSION IN ACTION</span><h2>Every life has <em>immeasurable value.</em></h2><p>From helping an injured street animal receive veterinary attention to supporting dignity and learning, our work begins with the belief that care should be practical, verifiable and humane.</p><p>Explore published appeals and understand what assistance is needed before offering support.</p><a class="vf41-btn" href="#animal-welfare-appeals">Explore animal welfare ↗</a></div></div></section>');
  const close=home.querySelector('.vf-lx-final-cta');
  if(close)close.insertAdjacentHTML('beforebegin','<section class="vf41-gallery" aria-label="Ways to get involved"><div class="vf41-gallery-inner"><div class="vf41-gallery-heading"><div><span class="vf41-page-kicker">CREATE A KINDER TOMORROW</span><h2>Compassion is something we do.</h2></div><p>Choose how to be part of our work. Images are licensed illustrations, not photographs of our beneficiaries.</p></div><div class="vf41-gallery-grid"><a href="#adoption">'+photo('adoption.jpg','Illustrative puppy available for a loving home',true)+'<span><small>OPEN YOUR HEART</small>Adoption ↗</span></a><a href="#volunteer">'+photo('volunteer-welfare.jpg','Illustrative stock photograph of volunteers wearing light T-shirts and carrying aid supplies',true)+'<span><small>GIVE YOUR TIME</small>Volunteering ↗</span></a><a href="#fund-grant">'+photo('fund-grant-rupees.jpg','Illustrative stock photograph of Indian rupee notes representing welfare funding',true)+'<span><small>MAKE SUPPORT MEANINGFUL</small>Fund Grant ↗</span></a></div></div></section>');
  const education=home.querySelector('.vf-lx-education-image');
@@ -66,8 +64,7 @@ function other(id){
  const data=id==='team'?null:routes[id];
  if(!data||root.querySelector(':scope > .vf41-page-hero'))return;
  const [title,tagline,file,desc]=data;
- const links=(id==='team')?[['Founder Workspace','admin'],['Appeal Cases','appeals'],['Home','home']]:quick.filter(x=>x[1]!==id).slice(0,3);
- const banner='<section class="vf41-page-hero" aria-label="'+clean(title)+' photographic introduction">'+photo(file,'Illustrative photograph for '+title,true).replace('<img ','<img class="vf41-page-photo" ')+'<div class="vf41-page-copy"><span class="vf41-page-kicker">VEGANFARM MOVEMENT · CARE IN ACTION</span><h1>'+clean(title)+'</h1><p>'+clean(tagline)+'</p><p>'+clean(desc)+'</p><div class="vf41-page-links">'+nav(links)+'</div></div><small class="vf41-page-caption">Licensed illustrative photography · not a project record</small></section>';
+ const banner='<section class="vf41-page-hero" aria-label="'+clean(title)+' photographic introduction">'+photo(file,'Illustrative photograph for '+title,true).replace('<img ','<img class="vf41-page-photo" ')+'<div class="vf41-page-copy"><span class="vf41-page-kicker">VEGANFARM MOVEMENT · CARE IN ACTION</span><h1>'+clean(title)+'</h1><p>'+clean(tagline)+'</p><p>'+clean(desc)+'</p></div><small class="vf41-page-caption">Licensed illustrative photography · not a project record</small></section>';
  root.insertAdjacentHTML('afterbegin',banner);
  if(id==='volunteer'){
    const hero=root.querySelector(':scope > .vf41-page-hero');
