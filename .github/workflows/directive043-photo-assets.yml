@@ -33,7 +33,17 @@ jobs:
             echo "Photographs already committed"
           else
             git commit -m "assets: add four optimized illustrative welfare photographs"
-            git fetch origin welfare-founder-quote-correction
-            git rebase origin/welfare-founder-quote-correction
-            git push origin HEAD:welfare-founder-quote-correction
+            # Never overwrite concurrently pushed website changes. Rebase/retry.
+            for attempt in $(seq 1 8); do
+              git fetch origin +refs/heads/welfare-founder-quote-correction:refs/remotes/origin/welfare-founder-quote-correction
+              git rebase origin/welfare-founder-quote-correction
+              if git push origin HEAD:welfare-founder-quote-correction; then
+                echo "Licensed photographs committed successfully"
+                exit 0
+              fi
+              echo "Branch moved during photo push; retrying safely"
+              sleep 3
+            done
+            echo "Could not push photographs after retries"
+            exit 1
           fi
