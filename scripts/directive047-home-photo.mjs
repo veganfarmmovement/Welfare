@@ -5,7 +5,7 @@ import path from 'node:path';
 const browserName = process.env.VF_BROWSER === 'webkit' ? 'webkit' : 'chromium';
 const engine = browserName === 'webkit' ? webkit : chromium;
 const base = process.env.VF_BASE_URL || 'http://127.0.0.1:4173/';
-const widths = browserName === 'webkit' ? [375, 390, 430, 768, 1024] : [320, 360, 375, 390, 414, 430, 768, 1024, 1440];
+const widths = [320, 360, 375, 390, 414, 430, 768, 1024, 1440, 1920];
 const out = path.resolve('artifacts/directive047-' + browserName);
 fs.mkdirSync(out, { recursive: true });
 const browser = await engine.launch({ headless: true });

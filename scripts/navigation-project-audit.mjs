@@ -22,8 +22,23 @@ try{
   if(JSON.stringify(nav.top)!==JSON.stringify(expected)||JSON.stringify(nav.more)!==JSON.stringify(more))throw Error('Wrong navigation '+JSON.stringify(nav));
   if(await p.locator('.vf41-home-quicknav:visible').count())throw Error('Duplicate homepage quick navigation');
   if(await p.locator('.vf2-nav-cta:visible').count())throw Error('Duplicate header CTA remains');
-  if(width<1100)await p.locator('#mb').click();
-  await p.locator('#menu details.more summary').click();
+  if(width<1100){
+   await p.locator('#mb').click();
+   const state=await p.locator('#mb').evaluate(el=>{
+    const menu=document.querySelector('#menu');
+    return {expanded:el.getAttribute('aria-expanded'),open:!!menu?.classList.contains('open')};
+   });
+   if(state.expanded!=='true'||!state.open)throw Error('Mobile Menu button did not open navigation '+width+': '+JSON.stringify(state));
+  }
+  const moreSummary=p.locator('#menu details.more summary');
+  const moreState=await moreSummary.evaluate(el=>{
+   const menu=el.closest('#menu'),r=el.getBoundingClientRect(),m=menu.getBoundingClientRect(),cs=getComputedStyle(el),ms=getComputedStyle(menu);
+   return {menuClass:menu.className,menuDisplay:ms.display,menuVisibility:ms.visibility,menuRect:{x:m.x,y:m.y,width:m.width,height:m.height},summaryDisplay:cs.display,summaryVisibility:cs.visibility,summaryRect:{x:r.x,y:r.y,width:r.width,height:r.height}};
+  });
+  console.log('MORE MENU RENDER STATE',width,JSON.stringify(moreState));
+  if(moreState.summaryRect.width<1||moreState.summaryRect.height<1||moreState.summaryVisibility==='hidden'||moreState.menuDisplay==='none'||moreState.menuVisibility==='hidden')throw Error('More menu is not visibly rendered '+width+': '+JSON.stringify(moreState));
+  await moreSummary.evaluate(el=>el.click());
+  await p.waitForFunction(()=>document.querySelector('#menu details.more')?.open===true,null,{timeout:3000});
   if(!(await p.locator('#menu details.more').evaluate(el=>el.open)))throw Error('More does not open '+width);
   if(!(await p.locator('#menu details.more .mp a').count()===4))throw Error('More not four items');
   await p.goto(base+'#appeals');
