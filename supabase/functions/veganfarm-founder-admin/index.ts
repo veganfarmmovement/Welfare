@@ -41,7 +41,12 @@ async function signedCasePhoto(p:string) {
   return typeof c.photo_url==="string"?c.photo_url:null;
 }
 async function load() {
+  const monthParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit"}).formatToParts(new Date());
+  const currentMonth=monthParts.find(p=>p.type==="year")!.value+"-"+monthParts.find(p=>p.type==="month")!.value;
+  const {error:monthEnsureError}=await db!.from("education_monthly_appeals").upsert({month:currentMonth,target_amount:7000,status:"pending"},{onConflict:"month",ignoreDuplicates:true});
+  if(monthEnsureError) throw new Error("Could not initialise the current education funding period.");
   const names = [
+    ["education_monthly_appeals",db!.from("education_monthly_appeals").select("*").order("month",{ascending:false}).limit(120)],
     ["cases",db!.from("rescue_cases").select("*").order("created_at",{ascending:false})],
     ["case_private",db!.from("case_private").select("*")],
     ["documents",db!.from("case_documents").select("*").order("created_at",{ascending:false})],
@@ -127,6 +132,15 @@ Deno.serve(async (req:Request)=>{
     if(error)return reply({error:"Could not revoke the Founder session."},500);
     return reply({ok:true});
   }
+  if(action==="education_monthly_review") {
+    const month=safe(body.month,7),status=safe(body.status,20),note=safe(body.review_note,500);
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!["approved","rejected"].includes(status)) return reply({error:"Choose a valid month and approval decision."},400);
+    const now=new Date().toISOString();
+    const {data,error}=await db.from("education_monthly_appeals").update({status,reviewed_at:now,updated_at:now,review_note:note}).eq("month",month).eq("status","pending").select("month,status").maybeSingle();
+    if(error||!data) return reply({error:error?.message||"This monthly appeal is no longer pending. Refresh the dashboard."},409);
+    await audit("Education","Monthly appeal "+status,month,"Founder reviewed the "+month+" education funding period as "+status);
+    return reply({ok:true,appeal:data});
+  }
   if(action==="case_review") {
     const id=safe(body.id,80), publication=safe(body.publication,30);
     if(!id || !["published","rejected","unpublished","archived","pending_review"].includes(publication)) return reply({error:"Invalid case review request."},400);
@@ -143,6 +157,22 @@ Deno.serve(async (req:Request)=>{
       const {data:current,error:currentError}=await db.from("rescue_cases").select("extra,photo_path,photo_url").eq("id",id).maybeSingle();
       if(currentError||!current) return reply({error:"Case not found."},404);
       const extra=(current.extra&&typeof current.extra==="object")?{...current.extra}:{};
+      if(body.impact_source_url!==undefined) {
+        const source=safe(body.impact_source_url,1200);
+        if(source&&!/^https:\/\/(?:www\.)?instagram\.com\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/?(?:\?.*)?$/.test(source)) return reply({error:"Use a public Instagram post or reel URL."},400);
+        if(source) extra.impact_source_url=source; else delete extra.impact_source_url;
+      }
+      if(body.impact_media_urls!==undefined) {
+        const urls=String(body.impact_media_urls||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,8);
+        const storageHost=URL.replace(/^https?:\/\//,"").split("/")[0];
+        for(const value of urls) {
+          let u:URL;try{u=new globalThis.URL(value);}catch{return reply({error:"One or more public media URLs are invalid."},400);}
+          const sameStorage=u.hostname===storageHost&&u.pathname.startsWith("/storage/v1/object/public/")&&!u.search;
+          const pages=u.hostname==="veganfarmmovement.github.io"&&u.pathname.startsWith("/Welfare/assets/")&&!u.search;
+          if(u.protocol!=="https:"||(!sameStorage&&!pages)) return reply({error:"Impact gallery media must use a public VEGANFARM storage or website asset URL. Private or signed file links are not allowed."},400);
+        }
+        extra.impact_media_urls=urls;
+      }
       if(isComplete) {
         const rawCompletedAmount=body.completed_amount;
         const hasCompletedAmount=rawCompletedAmount!==undefined && rawCompletedAmount!==null && String(rawCompletedAmount).trim()!=="";

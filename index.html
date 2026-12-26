@@ -1141,7 +1141,7 @@ if(window.vfPublicRefreshTimer)clearInterval(window.vfPublicRefreshTimer);
 /* One refresh per visible idle period, excluding application and private routes. */
 (function(){
  var timer, idle=300000;
- function eligible(){return document.visibilityState==='visible'&&/^(#(?:home|appeals|cases|animal-welfare-appeals|aashram-education-appeals|social-welfare-appeals|adoption|impact))?$/.test(location.hash)&&!document.querySelector('#app form:not([hidden])');}
+ function eligible(){return document.visibilityState==='visible'&&/^(#(?:home|appeals|cases|animal-welfare-appeals|aashram-education-appeals|social-welfare-appeals|adoption|impact|funding))?$/.test(location.hash)&&!document.querySelector('#app form:not([hidden])');}
  function reset(){clearTimeout(timer);if(document.visibilityState==='visible')timer=setTimeout(function(){if(eligible()){window.dispatchEvent(new Event('vf-public-idle-refresh'));Promise.resolve().then(refreshPublicAppeals).catch(function(e){console.warn('Public refresh failed',e)});}},idle);}
  ['pointermove','pointerdown','keydown','scroll','touchstart'].forEach(function(event){window.addEventListener(event,reset,{passive:true});});
  document.addEventListener('visibilitychange',reset);window.addEventListener('hashchange',reset);reset();
@@ -2718,10 +2718,10 @@ currentUser().then(function(u){
 
 <script src="assets/veganfarm-private-case-photos.js?v=20261214-live-audit-2"></script>
 
-<script src="assets/veganfarm-funding-dashboard.js?v=20261202-donors-whatsapp-monthly"></script>
+<script src="assets/veganfarm-funding-dashboard.js?v=funding-education-specific-share-20261225"></script>
 <script src="assets/veganfarm-frontend-v2.js?v=nav-stable-refresh-20261225"></script>
 <script src="assets/veganfarm-luxury-cinematic.js?v=home-compact-initial-20261225"></script>
 <script src="assets/veganfarm-public-applications.js?v=adoption-image-priority-20261225"></script>
 <script src="assets/veganfarm-founder-admin.js?v=20261214-live-audit-1" defer></script>
 <script src="assets/veganfarm-help-assistant.js?v=20261130-performance-1" defer></script>\n<script src="assets/directive041-handover.js?v=home-compact-landscape-20261225" defer></script>
-<script src="assets/veganfarm-project-routing.js?v=044" defer></script></body></html>
+<script src="assets/veganfarm-project-routing.js?v=044" defer></script><script src="assets/veganfarm-directive065.js?v=directive065-impact-education-20261225" defer></script></body></html>

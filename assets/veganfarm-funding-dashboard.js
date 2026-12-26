@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   if(typeof P==='undefined')return;
-  var sb=window.vfSupabase,cache=null,loading=false,timer=null,filter='all',bound=false;
+  var sb=window.vfSupabase,cache=null,loading=false,filter='all',bound=false;
   var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   var money=function(v){return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(v)||0);};
   var date=function(v){if(!v)return 'Date not available';var d=new Date(v);return isNaN(d.getTime())?'Date not available':d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});};
@@ -84,7 +84,8 @@
         var donors=Array.isArray(a.donors)?a.donors:[];
         var category=a.support_category||(/education|school|learning/i.test(String(a.type||''))?'Human Welfare':'Animal Welfare');
         var targetLabel=String(a.target_label||a.reference||'');
-        var shareMessage='Please support '+String(a.title||'this VEGANFARM appeal')+'. Need: '+money(target)+'. Raised: '+money(raised)+'. Remaining: '+money(remaining)+'. '+(a.location?'Location: '+a.location+'. ':'')+'See the appeal and contribute: https://veganfarmmovement.github.io/Welfare/#funding';
+        var appealUrl=a.appeal_kind==='Monthly Education'?'https://veganfarmmovement.github.io/Welfare/appeals/aashram-education/':'https://veganfarmmovement.github.io/Welfare/#funding';
+        var shareMessage='Please support '+String(a.title||'this VEGANFARM appeal')+'. Need: '+money(target)+'. Raised: '+money(raised)+'. Remaining: '+money(remaining)+'. '+(a.location?'Location: '+a.location+'. ':'')+'See the appeal and contribute: '+appealUrl;
         var shareHref='https://wa.me/?text='+encodeURIComponent(shareMessage);
         var progress=target?Math.min(100,Math.round(raised/target*100)):0;
         return '<article class="vf-funding-card">'+(a.photo_url?'<div class="vf-funding-card-image"><img src="'+esc(a.photo_url)+'" alt="'+esc(a.title)+'" loading="lazy" decoding="async"></div>':'')+
@@ -110,7 +111,7 @@
       var r=await sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}});
       if(r.error)throw r.error;if(!r.data||r.data.ok!==true)throw new Error(r.data&&r.data.error||'The funding dashboard could not be loaded.');
       cache=r.data;render();
-    }catch(e){if(area)area.innerHTML='<div class="vf-funding-error">The live funding dashboard could not be loaded. Please use Refresh dashboard to try again.</div>';console.error('VEGANFARM funding dashboard:',e);}
+    }catch(e){if(cache){render();var notice=document.getElementById('vf-funding-last-updated');if(notice)notice.textContent='Showing last loaded appeals. Could not refresh; retry when connected.';}else if(area)area.innerHTML='<div class="vf-funding-error">The live funding dashboard could not be loaded. Please refresh the page to try again.</div>';console.error('VEGANFARM funding dashboard:',e);}
     finally{loading=false;}
   }
   function loadGrantOptions(){
@@ -124,7 +125,7 @@
     if(window.vfApprovedGrantOptions){append();return;}
     sb.functions.invoke('veganfarm-public-applications',{body:{action:'list_funding_dashboard'}}).then(function(r){if(r.data&&r.data.ok){window.vfApprovedGrantOptions=(r.data.appeals||[]).filter(function(a){return a.appeal_kind==='Fund Grant';}).map(function(a){return {reference:a.reference,label:a.type+' · '+a.location};});append();}}).catch(function(){});
   }
-  P.funding=function(){setTimeout(load,120);if(!bound){bound=true;document.addEventListener('click',function(e){var f=e.target.closest('[data-vf-funding-filter]');if(f){filter=f.getAttribute('data-vf-funding-filter');render();}if(e.target.closest('#vf-funding-refresh'))load();});document.addEventListener('change',function(e){if(e.target&&e.target.name==='cat')setTimeout(loadGrantOptions,80);});window.addEventListener('hashchange',function(){if(location.hash==='#funding'){setTimeout(load,100);if(timer)clearInterval(timer);timer=setInterval(load,30000);}else{if(timer){clearInterval(timer);timer=null;}if(location.hash==='#donate')setTimeout(loadGrantOptions,150);}});document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#funding')load();});
+  P.funding=function(){setTimeout(function(){if(cache)render();load();},120);if(!bound){bound=true;document.addEventListener('click',function(e){var f=e.target.closest('[data-vf-funding-filter]');if(f){filter=f.getAttribute('data-vf-funding-filter');render();}if(e.target.closest('#vf-funding-refresh'))load();});document.addEventListener('change',function(e){if(e.target&&e.target.name==='cat')setTimeout(loadGrantOptions,80);});window.addEventListener('hashchange',function(){if(location.hash==='#funding'){setTimeout(load,100);}else{if(location.hash==='#donate')setTimeout(loadGrantOptions,150);}});document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#funding'&&!cache)load();});
   document.addEventListener('click',function(e){
     var support=e.target&&e.target.closest?e.target.closest('[data-vf-funding-support]'):null;
     if(!support)return;
@@ -146,7 +147,7 @@
     setTimeout(selectAppeal,350);
     setTimeout(selectAppeal,750);
   });}
-    if(timer)clearInterval(timer);timer=setInterval(load,30000);return markup();};
+    return markup();};
   if(typeof P.donate==='function'){var originalDonate=P.donate;P.donate=function(){var out=originalDonate.apply(this,arguments);setTimeout(loadGrantOptions,150);return out;};}
   if(location.hash==='#funding'&&typeof go==='function')go(true);
 })();
